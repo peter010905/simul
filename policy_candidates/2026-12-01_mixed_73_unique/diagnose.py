@@ -98,6 +98,40 @@ def missed_strong_arrivals(root, choices, goals, registration):
     return evidence
 
 
+def named_views(choices, goals, decisions, poses, targets, registration):
+    views=[]
+    for index, row in enumerate(choices):
+        ident=row.get('bearing_advance_id')
+        stamp=round(row['elapsed'],3)
+        if ident is None or stamp not in goals or stamp not in decisions:
+            continue
+        frame=poses[np.argmin(abs(poses[:,0]-stamp))]
+        if abs(frame[0]-stamp)>.30:
+            continue
+        record=dict(id=ident,decision_s=stamp,tier=row.get('bearing_tier'),pixels=row.get('bearing_pixels'),
+                    used_measured_normal=row.get('bearing_face_map') is not None,
+                    expected_id=ident in targets)
+        views.append(record)
+        if ident not in targets:
+            continue
+        target=targets[ident]
+        xy=np.array([target['x'],target['y']])
+        point=transformed(decisions[stamp],goals[stamp],frame)
+        delta=point-xy
+        axis=math.atan2(delta[1],delta[0])
+        yaw=goals[stamp][2]+frame[3]-decisions[stamp]['heading']
+        record.update(goal_world=point.round(3).tolist(),goal_marker_distance_m=round(math.hypot(*delta),3),
+            goal_face_incidence_deg=round(abs(math.degrees(math.remainder(axis-target['yaw'],math.tau))),2),
+            goal_body_bearing_deg=round(abs(math.degrees(math.remainder(axis+math.pi-yaw,math.tau))),2))
+        end=choices[index+1]['elapsed'] if index+1<len(choices) else poses[-1,0]
+        segment=poses[(poses[:,0]>=stamp)&(poses[:,0]<=end)]
+        if len(segment):
+            record['actual_closest_to_goal_m']=round(float(np.linalg.norm(segment[:,1:3]-point,axis=1).min()),3)
+        if stamp<=registration.get(ident,math.inf)<=end:
+            record['registered_before_next_choice_s']=round(registration[ident],3)
+    return views
+
+
 def diagnose(root, fixture):
     h=np.atleast_2d(np.genfromtxt(root/'headings.csv',delimiter=',',skip_header=1))
     h=h[np.isfinite(h).all(axis=1)]
@@ -168,6 +202,8 @@ def diagnose(root, fixture):
     return dict(contacts=contacts(fixture,h,events,zero),floor_depth=last_status.get('floor_depth'),
                 initial_rejected_decisions=rejected_start(root/'native/policy_decisions'),
                 planner_failures=dict(failures),planner_bt=planner_evidence(evidence),
+                checked_start_dispatches=log.count('Starting through scan-checked departure corridor'),
+                named_views=named_views(choices,goals,decisions,h,targets,registration),
                 weak_returns_near_registered=revisits,interior_to_wall=switches,
                 missed_strong_arrivals=missed_strong_arrivals(root,choices,goals,registration),
                 repeated_wall_runs=wall_runs(choices,h[-1,0],registration),
