@@ -25,3 +25,20 @@ def test_delayed_focus_counts_one_outstanding_interval_per_named_target(tmp_path
     assert [v['id'] for v in delayed]==[3,12]
     assert delayed[0]['outstanding_s']==130 and delayed[0]['followup_dispatches']==2
     assert delayed[1]['registered_s'] is None and delayed[1]['outstanding_s']==110
+
+
+def test_continuations_require_registration_during_the_same_native_action():
+    from diagnose import continued_actions
+    log='\n'.join([
+        '[1.0] [bt_navigator]: Begin navigating from a to b',
+        '[2.0] [mission]: Continuing active bearing goal for ranged marker 159',
+        '[5.0] [bt_navigator]: Goal succeeded',
+        '[6.0] [bt_navigator]: Begin navigating from b to c',
+        '[6.5] [mission]: Continuing active bearing goal for ranged marker 891',
+        '[7.0] [bt_navigator]: Begin navigating from b to d',
+        '[8.0] [bt_navigator]: Goal canceled',
+        '[9.0] [mission]: Continuing active bearing goal for ranged marker 99',
+    ])
+    first,second=continued_actions(log,lambda t:t,{159:4.5,891:7.5})
+    assert first['registered_while_active_s']==4.5 and first['outcome']=='Goal succeeded'
+    assert second['outcome']=='preempted' and 'registered_while_active_s' not in second

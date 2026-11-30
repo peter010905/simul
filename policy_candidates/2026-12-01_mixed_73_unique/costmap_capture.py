@@ -14,6 +14,7 @@ from sensor_msgs.msg import LaserScan
 from rclpy.time import Time
 from tf2_ros import Buffer, TransformListener, TransformException
 from bt_evidence import tree_records
+from metric_trace import subscribe as record_metric_hints
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 
@@ -44,6 +45,7 @@ def capture(root):
         node.create_subscription(OccupancyGrid,f'/{name}_costmap/costmap',receiver(history[name]),qos_profile_sensor_data)
     out=root.parent.parent/'costmap_evidence'/root.name
     out.mkdir(parents=True,exist_ok=True)
+    metric_stream=record_metric_hints(node,out)
     events_path=out/'bt-events.jsonl'
     def tree_events(message):
         records=tree_records(message)
@@ -125,6 +127,8 @@ def capture(root):
                 handled.add(path.name)
     finally:
         node.destroy_node()
+        if metric_stream:
+            metric_stream.close()
         if rclpy.ok():
             rclpy.shutdown()
 

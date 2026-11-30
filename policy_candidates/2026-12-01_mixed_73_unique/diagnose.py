@@ -156,6 +156,34 @@ def delayed_focus(root, choices, registration, end):
     return result
 
 
+def continued_actions(log, align, registration):
+    """Match each same-ID continuation to its own Nav2 action and observer registration."""
+    pattern = (r'\[([0-9.]+)\] \[(?:bt_navigator|mission)\]: '
+               r'(Begin navigating[^\n]*|Goal (?:succeeded|canceled|aborted|failed)|Navigation failed'
+               r'|Continuing active bearing goal for ranged marker [0-9]+)')
+    events = sorted((float(epoch),msg) for epoch,msg in re.findall(pattern,log))
+    active = None
+    pending = []
+    results = []
+    for epoch,msg in events:
+        stamp = align(epoch)
+        begins = msg.startswith('Begin navigating')
+        if msg.startswith('Continuing'):
+            if active is not None:
+                item = dict(id=int(msg.split()[-1]),began_s=round(active,3),continued_s=round(stamp,3))
+                pending.append((item,stamp))
+                results.append(item)
+            continue
+        for item,continued in pending:
+            item.update(ended_s=round(stamp,3),outcome='preempted' if begins else msg)
+            when=registration.get(item['id'],math.inf)
+            if continued<=when<=stamp:
+                item['registered_while_active_s']=round(when,3)
+        pending.clear()
+        active = stamp if begins else None
+    return results
+
+
 def diagnose(root, fixture):
     h=np.atleast_2d(np.genfromtxt(root/'headings.csv',delimiter=',',skip_header=1))
     h=h[np.isfinite(h).all(axis=1)]
@@ -223,7 +251,11 @@ def diagnose(root, fixture):
     failures=Counter(re.findall(r'\[planner_server\]: (\w+) plugin failed to plan from',log))
     evidence=root.parent.parent/'costmap_evidence'/root.name/'bt-events.jsonl'
     last_status=json.loads((root/'metrics.json').read_text()).get('last_policy_status',{})
-    return dict(contacts=contacts(fixture,h,events,zero),floor_depth=last_status.get('floor_depth'),
+    maintained = []
+    if 'Continuing active bearing goal for ranged marker' in log:
+        from evaluate import clocks
+        maintained = continued_actions(log,clocks(root),registration)
+    return dict(continued_metric_actions=maintained,contacts=contacts(fixture,h,events,zero),floor_depth=last_status.get('floor_depth'),
                 initial_rejected_decisions=rejected_start(root/'native/policy_decisions'),
                 planner_failures=dict(failures),planner_bt=planner_evidence(evidence),
                 continued_metric_bearing_ids=[int(i) for i in re.findall(r'Continuing active bearing goal for ranged marker (\d+)',log)],
