@@ -1,0 +1,199 @@
+{
+  "assignment": {
+    "seed": 730157,
+    "host": "v100",
+    "version": "73.11",
+    "phase": "development",
+    "profile": "pillars-debris",
+    "start": {
+      "x": -5.975,
+      "y": 4.425000000000001,
+      "yaw": 2.488965236464184
+    },
+    "world_sha256": "efc3a214b43caad6df0bac271cc7abd27c98d8c1b304869f7582014d3d995950",
+    "source_settings_sha256": "b37705f11a45cc92efbcfba105a852f4443763b15eb36f763589d0ac606da9f2"
+  },
+  "policy_git_commit": "6248871e7ee5c49c8248a081cd6d7ab2e9963a76",
+  "receipt": {
+    "seed": 730157,
+    "host": "v100",
+    "phase": "development",
+    "version": "73.11",
+    "profile": "pillars-debris",
+    "world_sha256": "efc3a214b43caad6df0bac271cc7abd27c98d8c1b304869f7582014d3d995950",
+    "source_settings_sha256": "b37705f11a45cc92efbcfba105a852f4443763b15eb36f763589d0ac606da9f2",
+    "actual_start": [
+      -5.976118986375203,
+      4.425616246897059,
+      2.4889694600650265
+    ],
+    "strict_pass": true,
+    "raw_strict_pass": true,
+    "evaluator_sha256": "4183d0860e5d15b8467a8ca36165163759efe8f1fb6db1c40c6a1070c65ab442",
+    "all_gates": true,
+    "elapsed_sim_s": 324.128,
+    "reason": "all_targets_found",
+    "saved_ids": [
+      296,
+      737,
+      966
+    ],
+    "unexpected_ids": [],
+    "saved_errors_m": {
+      "296": 0.014147394260285715,
+      "737": 0.009998622845421317,
+      "966": 0.0808861713322255
+    },
+    "bumper_events": 0,
+    "freeze_pct": 14.01915292723863,
+    "max_no_navigate_s": 4.518798353023811,
+    "raw_registered_pose_witness": {
+      "737": {
+        "sim_s": 323.124,
+        "distance_m": 1.0348968900097597
+      },
+      "296": {
+        "sim_s": 250.824,
+        "distance_m": 1.4985736811420174
+      },
+      "966": {
+        "sim_s": 134.104,
+        "distance_m": 1.266520408385054
+      }
+    },
+    "onboard_proof_s": {
+      "966": 134.136,
+      "296": 251.128,
+      "737": 323.692
+    },
+    "metrics_sha256": "d9d80967422e9ef46dc5b814ae9248392c4637cd04450e14842edeeaa95a6468",
+    "bottlenecks": {
+      "contacts": [],
+      "floor_depth": {
+        "frames": 1487,
+        "frames_with_points": 83,
+        "active_cells": 0,
+        "peak_cells": 11
+      },
+      "initial_rejected_decisions": [],
+      "planner_failures": {
+        "GridBased": 1
+      },
+      "planner_bt": {
+        "captured": true,
+        "transitions": 5071,
+        "confirmed_retries": 1,
+        "secondary_paths": 1,
+        "retries": [
+          {
+            "primary_failed_stamp_s": 309.128,
+            "secondary_stamp_s": 309.128,
+            "primary_uid": 6,
+            "secondary_uid": 10,
+            "secondary_result": "SUCCESS"
+          }
+        ]
+      },
+      "checked_start_dispatches": 0,
+      "named_views": [
+        {
+          "id": 966,
+          "decision_s": 80.744,
+          "tier": "strong",
+          "pixels": 6.0,
+          "used_measured_normal": false,
+          "expected_id": true,
+          "goal_world": [
+            5.805,
+            -1.893
+          ],
+          "goal_marker_distance_m": 4.577,
+          "goal_face_incidence_deg": 33.79,
+          "goal_body_bearing_deg": 0.11,
+          "actual_closest_to_goal_m": 0.184
+        },
+        {
+          "id": 966,
+          "decision_s": 121.184,
+          "tier": "strong",
+          "pixels": 10.0,
+          "used_measured_normal": false,
+          "expected_id": true,
+          "goal_world": [
+            3.839,
+            -5.197
+          ],
+          "goal_marker_distance_m": 0.766,
+          "goal_face_incidence_deg": 49.22,
+          "goal_body_bearing_deg": 0.44,
+          "actual_closest_to_goal_m": 1.251
+        },
+        {
+          "id": 296,
+          "decision_s": 238.684,
+          "tier": "strong",
+          "pixels": 11.0,
+          "used_measured_normal": false,
+          "expected_id": true,
+          "goal_world": [
+            -3.052,
+            0.82
+          ],
+          "goal_marker_distance_m": 0.59,
+          "goal_face_incidence_deg": 20.97,
+          "goal_body_bearing_deg": 1.35,
+          "actual_closest_to_goal_m": 2.549
+        },
+        {
+          "id": 296,
+          "decision_s": 245.704,
+          "tier": "strong",
+          "pixels": 16.0,
+          "used_measured_normal": false,
+          "expected_id": true,
+          "goal_world": [
+            -3.194,
+            0.863
+          ],
+          "goal_marker_distance_m": 0.737,
+          "goal_face_incidence_deg": 19.4,
+          "goal_body_bearing_deg": 0.87,
+          "actual_closest_to_goal_m": 1.372,
+          "registered_before_next_choice_s": 247.6
+        }
+      ],
+      "weak_returns_near_registered": [],
+      "interior_to_wall": [],
+      "missed_strong_arrivals": [],
+      "repeated_wall_runs": [],
+      "nav_cancel_reasons": {
+        "marker_hint": 6,
+        "navigation_stalled": 1,
+        "readable_marker": 1
+      },
+      "stationary_over_2s": 2,
+      "longest_stationary_spells": [
+        {
+          "start": 185.984,
+          "end": 191.784,
+          "duration": 5.8,
+          "world": [
+            -5.445,
+            -4.124
+          ],
+          "last_selected_reason": "quick_perimeter_pass"
+        },
+        {
+          "start": 191.804,
+          "end": 194.404,
+          "duration": 2.6,
+          "world": [
+            -5.446,
+            -4.125
+          ],
+          "last_selected_reason": "quick_perimeter_pass"
+        }
+      ]
+    }
+  }
+}
