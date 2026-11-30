@@ -1,0 +1,52 @@
+--- a/src/osp_mission/osp_mission/unserved_boxes.py
++++ b/src/osp_mission/osp_mission/unserved_boxes.py
+@@ -59,6 +59,7 @@
+         self.attempts = []
+         self.last = -math.inf
+         self.ids = set()
++        self.last_wall_roster = ()
+         self.last_registration = -math.inf
+ 
+     def observe(self, fits, pose, transform, elapsed, ids):
+@@ -75,7 +76,24 @@
+             elif elapsed-prior['stamp'] >= 1. and math.dist(observer, prior['observer']) >= .25:
+                 prior['stable'] = True
+ 
++    def prefer_near_wall(self, wall, marked_components, elapsed):
++        """Give one already selected wall a turn when all registered prints are on distinct boxes."""
++        roster = tuple(sorted(self.ids))
++        if (len(roster) < 2 or roster == self.last_wall_roster or elapsed >= 420.
++                or wall.get('r32_kind') != 'wall_surface' or not wall.get('cluster_m')
++                or wall.get('route_m', wall.get('distance', math.inf)) > 3.):
++            return False
++        labels = []
++        for ident in roster:
++            matches = [label for label, ids in marked_components.items() if ident in ids]
++            if len(matches) != 1:
++                return False
++            labels.append(matches[0])
++        return len(set(labels)) == len(roster)
++
+     def dispatched(self, goal, elapsed):
++        if 'wall_before_extra_box' in goal:
++            self.last_wall_roster = tuple(goal['wall_before_extra_box'])
+         surface = goal.get('surface_odom')
+         if goal.get('r32_kind') == 'interior_surface' and surface is not None:
+             self.surfaces.append(tuple(surface))
+--- a/src/osp_mission/osp_mission/phased_hybrid.py
++++ b/src/osp_mission/osp_mission/phased_hybrid.py
+@@ -186,8 +186,12 @@
+             unserved = self.unserved.choose(objects, grid, cost, nav, routes, clearance, viewed,
+                 pose, transform, owner.targets.values(), elapsed, owner.p('duration')-elapsed, veto)
+             if unserved is not None:
+-                self.schedule.phase, self.schedule.reason = 'interior', 'unserved_fitted_box'
+-                goal = unserved
++                if self.unserved.prefer_near_wall(goal, self.schedule.marked_boxes.by_component, elapsed):
++                    goal = dict(goal, wall_before_extra_box=tuple(sorted(self.unserved.ids)))
++                    self.schedule.phase, self.schedule.reason = 'wall', 'near_wall_after_marked_boxes'
++                else:
++                    self.schedule.phase, self.schedule.reason = 'interior', 'unserved_fitted_box'
++                    goal = unserved
+         if goal is not None:
+             if goal.get('region_action') == 'resume':
+                 goal['region_destination_odom'] = list(self.schedule.region_transit.anchor)

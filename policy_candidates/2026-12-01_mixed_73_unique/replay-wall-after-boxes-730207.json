@@ -1,0 +1,81 @@
+{
+  "seed": 730207,
+  "decision_s": 205.184,
+  "native_registered": [
+    761,
+    951
+  ],
+  "native_marked_box_ids": [
+    761,
+    951
+  ],
+  "recorded_range_source_stamps": {
+    "761": 81.088,
+    "951": 160.888
+  },
+  "map_reconstructed_marked_components": {
+    "33": [
+      761
+    ],
+    "97": [
+      951
+    ]
+  },
+  "parent_wall_route_m": 2.0500000305473804,
+  "parent_wall_world": [
+    1.627,
+    3.736
+  ],
+  "unserved_goal_world": [
+    -1.249,
+    2.319
+  ],
+  "unserved_surface_world": [
+    -2.063,
+    2.002
+  ],
+  "unserved_box": [
+    "movable_2"
+  ],
+  "next_choices": [
+    [
+      215.184,
+      "second_side_of_arrived_object"
+    ],
+    [
+      225.184,
+      "wall_box_gain_per_second"
+    ]
+  ],
+  "actions": [
+    {
+      "t": 205.754,
+      "action": "Begin navigating from current location (-57.87, 14.92) to (-56.84, 13.52)"
+    },
+    {
+      "t": 214.559,
+      "action": "Goal succeeded"
+    },
+    {
+      "t": 215.744,
+      "action": "Begin navigating from current location (-56.90, 13.68) to (-58.15, 12.46)"
+    },
+    {
+      "t": 224.734,
+      "action": "Goal succeeded"
+    },
+    {
+      "t": 225.746,
+      "action": "Begin navigating from current location (-58.12, 12.44) to (-56.73, 11.08)"
+    }
+  ],
+  "remaining_marker": {
+    "id": 86,
+    "surface": "south_wall",
+    "x": -7.314347184244936,
+    "y": -5.797,
+    "distance_from_retained_viewpoint_m": 13.07
+  },
+  "revised_prefers_original_short_wall": true,
+  "scope": "Frozen policy arbitration on the original wall bid and independently reconstructed SLAM components using the latest recorded nonprovisional observations for already registered IDs. The retained viewpoint has not been driven in this scene. Its visibility of the remaining marker is not asserted."
+}
