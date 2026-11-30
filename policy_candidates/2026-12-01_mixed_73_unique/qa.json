@@ -51,6 +51,14 @@
     "stage-mixed73-r3": {
       "passed": 371,
       "failed": 33
+    },
+    "stage-mixed73-r4": {
+      "passed": 371,
+      "failed": 33
+    },
+    "stage-mixed73-r5": {
+      "passed": 371,
+      "failed": 33
     }
   },
   "new_failures": [],
@@ -64,6 +72,12 @@
     },
     "73.3": {
       "passed": 26
+    },
+    "73.4": {
+      "passed": 27
+    },
+    "73.5": {
+      "passed": 28
     }
   },
   "v100_focused": {
@@ -76,6 +90,12 @@
     },
     "73.3": {
       "passed": 19
+    },
+    "73.4": {
+      "passed": 20
+    },
+    "73.5": {
+      "passed": 21
     }
   }
 }

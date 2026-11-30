@@ -36,7 +36,7 @@ class Worker:
         seed=j['seed']
         trial=self.suite/'runs'/str(seed)
         base=self.home if self.vm else self.suite.parent
-        stages = ('mixed722-escape-backup0','mixed73-r1-q','mixed73-r2-q','mixed73-r3') if self.vm else ('stage-mixed73-r0','stage-mixed73-r1-q','stage-mixed73-r2-q','stage-mixed73-r3')
+        stages = ('mixed722-escape-backup0','mixed73-r1-q','mixed73-r2-q','mixed73-r3','mixed73-r4','mixed73-r5') if self.vm else ('stage-mixed73-r0','stage-mixed73-r1-q','stage-mixed73-r2-q','stage-mixed73-r3','stage-mixed73-r4','stage-mixed73-r5')
         ws=base/stages[int(j['version'].split('.')[1])]
         if source_hash(ws)!=j['source_settings_sha256']:
             raise ValueError(f'Frozen policy mismatch for {seed}')

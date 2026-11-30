@@ -18,7 +18,7 @@ def test_every_version_sees_each_profile_with_different_world_and_pose():
     assert len({p['world_sha256'] for p in F.values()}) == len(F)
     assert len({tuple(p['start'].values()) for p in F.values()}) == len(F)
     js=initial(F)
-    assert len(set(j['seed'] for j in js))==32
+    assert len(set(j['seed'] for j in js))==48
     for v in VERSIONS:
         group=[j for j in js if j['version']==v]
         assert len(group)==len({j['profile'] for j in group})==8
@@ -43,9 +43,9 @@ def test_finalist_locked_before_holdout_and_no_partial_ranking():
         if j['version']!='73.2':
             scores[str(j['seed'])]['freeze_pct']=16.
     out=next_plan(jobs,scores,F)
-    assert len(out)==64 and {j['version'] for j in out[32:]}=={'73.2'}
-    assert len({j['seed'] for j in out})==64
-    assert Counter(j['phase'] for j in out)==dict(development=32,confirmation=16,blind=16)
+    assert len(out)==80 and {j['version'] for j in out[48:]}=={'73.2'}
+    assert len({j['seed'] for j in out})==80
+    assert Counter(j['phase'] for j in out)==dict(development=48,confirmation=16,blind=16)
     assert next_plan(out,scores,F)==out
 
 
@@ -53,8 +53,8 @@ def test_infrastructure_replacement_spends_a_new_seed_in_same_case():
     js=initial(F)
     scores={'730001':dict(infra_error='Launcher exited 125')}
     out=next_plan(js,scores,F)
-    assert len(out)==33 and out[-1]['replaces']==730001
+    assert len(out)==49 and out[-1]['replaces']==730001
     for k in ('phase','profile','version','host'):
         assert out[0][k]==out[-1][k]
-    assert len(effective(out))==32 and next_plan(out,scores,F)==out
+    assert len(effective(out))==48 and next_plan(out,scores,F)==out
     assert next_plan(js,{'730001':dict(infra_error='Score unavailable')},F)==js

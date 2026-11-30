@@ -26,7 +26,10 @@ def stage(parent, out, version):
     if out.exists() or parent in out.parents or source_hash(parent) != BASE:
         raise ValueError('Expected the frozen escape parent and a new sibling workspace')
     patches = {'1.5.2.73.1': ['roster.patch'], '1.5.2.73.2': ['roster.patch', 'fresh_focus.patch'],
-               '1.5.2.73.3': ['roster.patch', 'fresh_focus.patch', 'drive_clock.patch']}[version]
+               '1.5.2.73.3': ['roster.patch', 'fresh_focus.patch', 'drive_clock.patch'],
+               '1.5.2.73.4': ['roster.patch', 'fresh_focus.patch', 'drive_clock.patch', 'weak_wall_cost.patch'],
+               '1.5.2.73.5': ['roster.patch', 'fresh_focus.patch', 'drive_clock.patch', 'weak_wall_cost.patch',
+                              'adjacent_face.patch']}[version]
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         ws = Path(tmp)/'stage'
         ws.mkdir()
@@ -52,6 +55,6 @@ if __name__ == '__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('parent',type=Path)
     p.add_argument('out',type=Path)
-    p.add_argument('version',choices=['1.5.2.73.1','1.5.2.73.2','1.5.2.73.3'])
+    p.add_argument('version',choices=['1.5.2.73.1','1.5.2.73.2','1.5.2.73.3','1.5.2.73.4','1.5.2.73.5'])
     a=p.parse_args()
     print(stage(a.parent,a.out,a.version))

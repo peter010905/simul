@@ -1,0 +1,160 @@
+--- /dev/null
++++ b/src/osp_mission/osp_mission/adjacent_face.py
+@@ -0,0 +1,57 @@
++"""One connected second look after arriving at the first side of a compact obstacle."""
++import math
++import numpy as np
++
++from osp_mission.box_orbit import to_grid, to_odom
++
++
++class AdjacentFace:
++    def __init__(self):
++        self.arrival = None
++        self.attempted = []
++
++    def arrived(self, goal, elapsed):
++        self.arrival = None
++        if (goal.get('r32_kind') == 'interior_surface' and not goal.get('completed_box')
++                and not goal.get('wall_jog') and not goal.get('adjacent_face')
++                and goal.get('surface_odom') is not None):
++            self.arrival = (tuple(goal['surface_odom']), elapsed)
++
++    def dispatched(self, goal):
++        center = goal.get('adjacent_center')
++        if center is not None:
++            self.attempted.append(tuple(center))
++            self.arrival = None
++
++    def choose(self, objects, orbit, known, grid, costmap, nav, distances, clearance, transform, veto, pose, elapsed):
++        if self.arrival is None or objects is None or not 0 <= elapsed-self.arrival[1] <= 35.:
++            return None
++        surface = to_grid(self.arrival[0], transform)
++        component = objects.compact_surface(surface)
++        if component is None:
++            return None
++        ident, middle = component
++        center = to_odom(middle, transform)
++        if math.dist(pose[:2], middle)>2.2 or any(math.dist(center,p)<.65 for p in self.attempted):
++            return None
++        for p in known:
++            match = objects.compact_surface(to_grid(p, transform))
++            if match is not None and match[0] == ident:
++                return None
++        # Aim at another side of the measured component, before bidding for a distant wall.
++        angle = math.atan2(pose[1]-middle[1], pose[0]-middle[0])+transform[2]
++        item = dict(center=center, bearings=[angle], blocked=[])
++        views = []
++        for offset in (math.pi, math.pi/2, -math.pi/2):
++            candidate = orbit.viewpoint(item, angle+offset, grid, costmap, nav, distances,
++                                        clearance, transform, veto, pose)
++            if candidate is None:
++                continue
++            walk, goal = candidate
++            if walk <= 4.5:
++                views.append((walk + (.6 if abs(offset)<math.pi else 0.),goal))
++        if not views:
++            return None
++        _, goal = min(views,key=lambda entry:entry[0])
++        goal.pop('box_orbit',None)
++        return dict(goal, adjacent_face=True, adjacent_center=center.tolist(), box_view_scope='adjacent_face')
+--- a/src/osp_mission/osp_mission/center_wall.py
++++ b/src/osp_mission/osp_mission/center_wall.py
+@@ -18,6 +18,7 @@
+ from osp_mission.box_batch import BoxBatch
+ from osp_mission.box_continuity import BoxContinuity
+ from osp_mission.box_orbit import BoxOrbit
++from osp_mission.adjacent_face import AdjacentFace
+ from osp_mission.interior_priority import InteriorPriority, hinted
+ from osp_mission.work_rules import RULES, FaceWork
+ from osp_mission.wall_coverage_map import WallCoverageMap, nbv_score
+@@ -154,6 +155,7 @@
+         self.tracked_faces = TrackedFaces()
+         self.batch = BoxBatch()
+         self.continuity = BoxContinuity()
++        self.adjacent = AdjacentFace()
+         self.orbit = BoxOrbit()   # .70: every side of a tracked box
+         self.work = FaceWork()
+         self.interior_priority = InteriorPriority()
+@@ -509,6 +511,14 @@
+                 name: (None if goal is None else dict(route_m=float(goal.get('route_m',goal['distance'])),
+                     score=float(nbv_score(goal,pose)),goal=[float(goal['x']),float(goal['y'])]))
+                 for name,goal in [('wall',wall),('orbit',orbit)]}
++            adjacent = self.adjacent.choose(self.objects,self.orbit,self.weak_known,grid,costmap,nav,
++                box_distances,clearance,transform,veto,pose,elapsed)
++            self.wall_box_options['adjacent'] = (None if adjacent is None else
++                dict(route_m=float(adjacent['route_m']),score=float(nbv_score(adjacent,pose)),
++                     goal=[float(adjacent['x']),float(adjacent['y'])]))
++            if adjacent is not None and duration-elapsed >= adjacent['route_m']/.26+8.:
++                self.phase,self.reason = 'interior','second_side_of_arrived_object'
++                return adjacent
+             if orbit is not None or wall is not None:
+                 options = [g for g in (wall, orbit) if g is not None]
+                 chosen = max(options, key=lambda g: nbv_score(g, pose))
+@@ -649,6 +659,7 @@
+         self.on_cluster_exit = bool(goal.get('cluster_exit'))
+         self.cluster.dispatched(goal,elapsed)
+         self.batch.dispatched(goal)
++        self.adjacent.dispatched(goal)
+         self.orbit.dispatched(goal, elapsed)
+         self.box_recovery.record_pick(goal, elapsed)
+         self.box_recovery.dispatched(goal)
+--- a/src/osp_mission/osp_mission/live_obstacles.py
++++ b/src/osp_mission/osp_mission/live_obstacles.py
+@@ -16,12 +16,17 @@
+     def __init__(self, grid):
+         self.grid = grid
+         labels, count = ndimage.label(grid.cells >= 65, np.ones((3, 3)))
++        self.component_labels = labels
++        self.compact_centers = {}
+         classes = np.zeros(count+1, np.uint8)
+         centers, ids = [], []
+         for ident, region in enumerate(ndimage.find_objects(labels), 1):
+             extent = max(s.stop-s.start for s in region)*grid.resolution
+             if extent >= .30-1e-9:
+                 classes[ident] = 1
++                height, width = ((s.stop-s.start)*grid.resolution for s in region)
++                if max(height,width) <= 1.65 and min(height,width) >= .30 and max(height,width) <= 3*min(height,width):
++                    self.compact_centers[ident] = grid.world(*[(s.start+s.stop-1)/2 for s in region])
+             elif extent < .25-1e-9:
+                 pixels = np.argwhere(labels[region] == ident).mean(axis=0)
+                 centers.append(grid.world(*(pixels + [s.start for s in region])))
+@@ -43,6 +48,27 @@
+             self.virtual = ndimage.binary_fill_holes(self.virtual)
+         self.chair_distance = (ndimage.distance_transform_edt(~self.virtual)*grid.resolution
+                                if dense.any() else np.full(dense.shape, np.inf))
++
++    def compact_surface(self, point):
++        row,col = self.grid.index(*point)
++        if not self.grid.inside(row,col) or self.chair(point,.15):
++            return None
++        # The LOS endpoint lies just in front of the occupied pixels; do not join adjacent components.
++        n = math.ceil(.18/self.grid.resolution)
++        rows = slice(max(0,row-n),row+n+1)
++        cols = slice(max(0,col-n),col+n+1)
++        label = self.component_labels[rows,cols]
++        y,x = np.nonzero(label)
++        if not len(x):
++            return None
++        dist = np.hypot(y+rows.start-row,x+cols.start-col)*self.grid.resolution
++        near = int(dist.argmin())
++        ident = int(label[y[near],x[near]])
++        if dist[near]>.18 or ident not in self.compact_centers:
++            return None
++        if np.any((label[y,x]!=ident) & (dist<=dist[near]+.075)):
++            return None
++        return ident,self.compact_centers[ident]
+ 
+     def chair(self, point, margin=0.):
+         cell = self.grid.index(*point)
+--- a/src/osp_mission/osp_mission/mission.py
++++ b/src/osp_mission/osp_mission/mission.py
+@@ -905,6 +905,8 @@
+             inspection = getattr(self, 'inspection_goal', None)
+             if result.status == 4 and inspection and schedule is not None:
+                 schedule.walls.arrived(inspection)
++                if getattr(schedule, 'adjacent', None) is not None:
++                    schedule.adjacent.arrived(inspection, self.now()-self.started)
+             if result.status == 4 and needs_dwell(inspection) and not (
+                     inspection.get('wall_lap') and (self.p('use_sim_time') or self.rate.fps > 6.5)):
+                 self.dwell.arrive(self.inspection_goal, self.clock_seconds(), self.rate.fps)

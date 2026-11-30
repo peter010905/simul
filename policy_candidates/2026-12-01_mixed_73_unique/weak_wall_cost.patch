@@ -1,0 +1,74 @@
+--- a/src/osp_mission/osp_mission/center_wall.py
++++ b/src/osp_mission/osp_mission/center_wall.py
+@@ -189,6 +189,7 @@
+         self.counts = {}
+ 
+     def decide(self, grid, costmap, pose, transform, viewed, elapsed, duration, veto, choices=(), fitted=(), probe_only=False, pending_approach=None):
++        self.wall_box_options = None
+         self.wall_lap.expire(elapsed,duration)
+         self.walls.early = self.wall_lap.phase == 'perimeter'
+         self.exploration_routes = None
+@@ -504,6 +505,10 @@
+                                      veto, self.objects, self.front_snap) if self.objects is not None else None
+             orbit = self.orbit.choose(self.batch.centers, self.batch.completed, self.continuity.box,
+                 grid, costmap, nav, box_distances, clearance, transform, veto, pose, elapsed)
++            self.wall_box_options = {
++                name: (None if goal is None else dict(route_m=float(goal.get('route_m',goal['distance'])),
++                    score=float(nbv_score(goal,pose)),goal=[float(goal['x']),float(goal['y'])]))
++                for name,goal in [('wall',wall),('orbit',orbit)]}
+             if orbit is not None or wall is not None:
+                 options = [g for g in (wall, orbit) if g is not None]
+                 chosen = max(options, key=lambda g: nbv_score(g, pose))
+--- a/src/osp_mission/osp_mission/phased_hybrid.py
++++ b/src/osp_mission/osp_mission/phased_hybrid.py
+@@ -95,6 +95,9 @@
+         # An identified print completes object service; 1.5m mission proof is separate.
+         identified = [odom_point(point, transform) for point in owner.targets.values()]
+         self.schedule.weak_known = [odom_point(point,transform) for point in owner.targets.values()]
++        self.schedule.weak.verified_positions = [
++            odom_point(point, transform) for ident, point in owner.targets.items()
++            if owner.approach.verified(ident, point)]
+         self.schedule.weak_clock = clock
+         self.schedule.survey.travel_memory = getattr(owner, 'exploration_memory', None)
+         self.schedule.survey.camera = getattr(owner, 'inspection_camera', None)
+@@ -200,6 +203,8 @@
+                    region_action=goal.get('region_action'), region_destination_odom=goal.get('region_destination_odom'),
+                    cluster_exit=bool(goal.get('cluster_exit')),
+                    crowded_centers=[list(c) for c in self.schedule.cluster.crowded_centers(elapsed)],
++                   weak_wall_candidates_deferred=self.schedule.weak.deferred_known_wall,
++                   wall_box_options=getattr(self.schedule,'wall_box_options',None),
+                    weak_wall=bool(goal.get('weak_wall')),local_batch=goal.get('local_batch'), completed_box=goal.get('completed_box'),
+                    batch_box=goal.get('batch_box'), marker_id=goal.get('approach_id',goal.get('focus_id')),
+                    bearing_advance_id=goal.get('bearing_advance_id'), bearing_pixels=goal.get('bearing_pixels'),
+--- a/src/osp_mission/osp_mission/wall_bearings.py
++++ b/src/osp_mission/osp_mission/wall_bearings.py
+@@ -24,6 +24,8 @@
+     def __init__(self):
+         self.tracks = []
+         self.tried = []
++        self.verified_positions = []
++        self.deferred_known_wall = 0
+ 
+     def observe(self, stamp, now, origin, bearing, size, structured=False):
+         if (not all(map(math.isfinite, (*origin,bearing,stamp,now,size))) or
+@@ -49,6 +51,7 @@
+         t.last=stamp
+ 
+     def choose(self, walls, grid, transform, known, now, time_left, camera, marker_m):
++        self.deferred_known_wall = 0
+         if not walls or time_left<8 or len(self.tried)>=2 or camera is None or marker_m<=0:
+             return None
+         focal_px = camera[0]
+@@ -109,6 +112,12 @@
+                 continue
+             _, goal = walls[i]
+             cost = goal['wall_path_m']
++            # A long anonymous revisit near a close-verified ID can wait for a nearby
++            # pass or the recovery phase. Decoded-ID approaches have their own scheduler.
++            if (cost > 3. and time_left > 180.
++                    and any(math.dist(goal['surface_odom'], p) <= 1.2 for p in self.verified_positions)):
++                self.deferred_known_wall += 1
++                continue
+             score = cost + min(e for _,e in supports) + (0. if stronger else 1.)
+             if best is None or score < best[0]:
+                 best = (score,goal,[(t.samples[0][0],t.samples[0][2]) for t in tracks])

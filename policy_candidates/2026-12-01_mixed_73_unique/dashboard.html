@@ -4,7 +4,7 @@
 *{box-sizing:border-box}body{font:15px system-ui,sans-serif;background:#f4f6f7;color:#1e3138;margin:0}main{max-width:1120px;margin:30px auto;padding:0 20px}h1{font-size:29px;margin:0}h2{font-size:19px}header,section{margin-bottom:18px}section{background:#fff;border:1px solid #d2dce0;border-radius:9px;padding:16px}select{font:inherit;padding:5px}canvas{width:100%;aspect-ratio:23/14;background:#fbfcfd;display:block}.stat{font-weight:650;color:#15545b}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:7px;text-align:left;border-bottom:1px solid #e1e6e8;white-space:nowrap}div.scroll{overflow-x:auto}small{color:#53686d}a{color:#08678a}#legend{line-height:1.7}button{cursor:pointer}
 </style><main><header><h1>Mixed 시드 평가</h1><p id="stats">기록 불러오는 중</p><small id="health"></small></header>
 <section><label>주행 <select id="sel"></select></label> <span id="now" class="stat"></span><canvas id="map" width="1100" height="670"></canvas>
-<small id="legend">월드 충돌 형상 · 청록색 선은 실제 궤적 · 빨간 화살표는 로봇 정면 · 노란 점은 등록된 마커 · 빈 점은 미등록 마커</small></section>
+<p id="intent"></p><small id="legend">월드 충돌 형상 · 청록색 선은 실제 궤적 · 빨간 화살표는 로봇 정면 · 노란 점은 등록된 마커 · 빈 점은 미등록 마커 · 보라색 사각형은 최근 선택한 관찰점(월드 환산)</small><p><a href="audit-730002/wall-detour.png">730002의 벽 재방문 구간</a> · <a href="audit-730002/camera-00409.jpg">40.8초 카메라</a> · <a href="audit-730002/camera-01733.jpg">173.2초 카메라</a></p></section>
 <section><h2>시드별 결과</h2><div class="scroll"><table><thead><tr><th>시드</th><th>정책</th><th>조건</th><th>단계</th><th>Strict</th><th>정지 비율</th><th>최장 목표 공백</th><th>경과</th><th>기록</th></tr></thead><tbody id="rows"></tbody></table></div></section></main>
 <script>
 const $=s=>document.querySelector(s), c=$('#map').getContext('2d'),geometry=new Map();
@@ -17,6 +17,8 @@ $('#now').textContent=j.version+' · '+profiles[j.profile]+' · '+fmt(last[0],'�
 c.clearRect(0,0,1100,670);for(const [kind,x,y,a,w,h,round] of m.geometry){c.save();c.translate(sx(x),sy(y));c.rotate(-a);c.fillStyle=({wall:'#49565e',chair:'#b4c1c6',box:'#96967d',furniture:'#d4dbdf'})[kind];if(round){c.beginPath();c.ellipse(0,0,23*w,23*h,0,0,7);c.fill()}else c.fillRect(-23*w,-23*h,46*w,46*h);c.restore()}
 c.strokeStyle='#157c87';c.lineWidth=3;c.beginPath();t.points.forEach((p,i)=>c[i?'lineTo':'moveTo'](sx(p[1]),sy(p[2])));c.stroke();
 for(const [id,x,y] of m.targets){c.fillStyle=t.ids.includes(id)?'#efbd46':'white';c.strokeStyle='#705a2d';c.lineWidth=2;c.beginPath();c.arc(sx(x),sy(y),6,0,7);c.fill();c.stroke();c.fillStyle='#30332d';c.font='bold 15px system-ui';c.fillText(id,sx(x)+7,sy(y)-5)}
+const dec=t.decision;$('#intent').textContent=dec?'최근 선택 '+fmt(dec.t,'초')+' · '+(dec.reason||'일반 탐색'):'';
+if(dec){const [gx,gy]=dec.goal;c.save();c.strokeStyle='#7944aa';c.lineWidth=2;c.setLineDash([5,6]);c.beginPath();c.moveTo(sx(last[1]),sy(last[2]));c.lineTo(sx(gx),sy(gy));c.stroke();c.setLineDash([]);c.strokeRect(sx(gx)-6,sy(gy)-6,12,12);if(dec.surface){c.beginPath();c.moveTo(sx(gx),sy(gy));c.lineTo(sx(dec.surface[0]),sy(dec.surface[1]));c.stroke()}c.restore()}
 c.save();c.translate(sx(last[1]),sy(last[2]));c.rotate(-last[3]);c.fillStyle='#be4033';c.beginPath();c.moveTo(28,0);c.lineTo(-6,-7);c.lineTo(0,0);c.lineTo(-6,7);c.closePath();c.fill();c.restore()}
 async function update(){state=await(await fetch('status.json?t='+Date.now())).json();const s=Object.values(state.scores),finished=s.filter(r=>!r.infra_error);
 const active=Object.values(state.hosts).flatMap(h=>h.active.map(a=>a.seed));

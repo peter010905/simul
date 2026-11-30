@@ -9,6 +9,8 @@ HASHES={
     '73.1':'0c33786e043adce373f1c9a24600d08bbbc40cd86a0ddda1ea2fb2f974b38375',
     '73.2':'8b188a2068f6caa52563c662bdf11505dffeb5c223d114fad581f5c3f5fae50f',
     '73.3':'f0667008dd7c1313d3732012a973873b86110b214160c7bcaadf9de0e1c2acae',
+    '73.4':'7dfec92c57b9d18839f68c3f95e72782195baf8cdb50ac9169328a866108761c',
+    '73.5':'481bb7b410694db6b74cf8f4081bc7fea313f1f89db27f0ec1b1f1dba3967866',
 }
 VERSIONS=tuple(HASHES)
 
@@ -28,16 +30,18 @@ def initial(fixtures):
         version=VERSIONS[(block+case//2)%3]
         host=('v100','vm')[(case+block)%2]
         jobs.append(job(fixtures,730001+i,host,version,'development'))
-    return with_drive_clock(jobs,fixtures)
+    return with_challengers(jobs,fixtures)
 
 
-def with_drive_clock(jobs,fixtures):
-    if any(j['version']=='73.3' for j in jobs):
-        return jobs
-    # Preserve all original assignments. Interleave the evidence-driven challenger.
+def with_challengers(jobs,fixtures):
+    # Additional revisions use fresh cohorts; preserve every previously assigned seed.
     merged=list(jobs)
-    for i in range(8):
-        merged.insert(2+3*i,job(fixtures,730089+i,('v100','vm')[i%2],'73.3','development'))
+    for version,first in [('73.3',730089),('73.4',730097),('73.5',730105)]:
+        if any(j['version']==version for j in merged):
+            continue
+        for i in range(8):
+            host=('v100','vm')[(i+int(version[-1])+1)%2]
+            merged.insert(2+3*i,job(fixtures,first+i,host,version,'development'))
     return merged
 
 

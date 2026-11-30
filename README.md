@@ -1,4 +1,4 @@
-**Mixed 1.5.2.73 고유 시드 평가**는 배치와 출발 자세가 다른 Gazebo 월드에서 네 후보를 비교한다. 개발 32개와 버전을 고정한 검증 32개를 구분하고 시드별 strict·Freeze·목표 공백을 기록한다. [시드 패널과 버전별 변경](policy_candidates/2026-12-01_mixed_73_unique/README.md)
+**Mixed 1.5.2.73 고유 시드 평가**는 배치와 출발 자세가 다른 Gazebo 월드에서 여섯 후보를 비교한다. 개발 48개와 버전을 고정한 검증 32개를 구분하고 시드별 strict·Freeze·목표 공백을 기록한다. [시드 패널과 버전별 변경](policy_candidates/2026-12-01_mixed_73_unique/README.md)
 
 **3802 장시간 정지 재현**에서 같은 복구 목표에 대한 NavFn 경로 생성 실패를 24회 확인했다. Gazebo 복구 후보는 실패 자세에서 0.58m 이동해 도착했고, 원래 출발점의 별도 재시험은 257.68초에 3/3 strict를 통과했다. [실패 원본과 동일 입력 재생](policy_candidates/2026-12-01_mixed_72_2_escape/README.md)
 

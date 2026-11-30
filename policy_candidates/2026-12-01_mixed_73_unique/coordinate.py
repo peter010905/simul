@@ -10,7 +10,7 @@ import traceback
 
 from ledger import publish
 from report import summary
-from protocol import initial, job, locked_panel, save, select, with_drive_clock
+from protocol import initial, job, locked_panel, save, select, with_challengers
 
 HERE=Path(__file__).resolve().parent
 ROOTS={'vm':'mixed73-suite','v100':'osp-twin/home/classroom-twin/mixed73-suite'}
@@ -41,7 +41,7 @@ def effective(jobs):
 
 
 def next_plan(plan, scores, fixtures):
-    plan=with_drive_clock(plan,fixtures)
+    plan=with_challengers(plan,fixtures)
     jobs=effective(plan)
     additions=[]
     used={j['seed'] for j in plan}
@@ -102,7 +102,7 @@ def run(store,public,once=False):
                        'freeze_pct','max_no_navigate_s','unexpected_ids','bumper_events','saved_ids','infra_error',
                        'saved_errors_m','version','profile','world_sha256','source_settings_sha256')} for s,r in scores.items()}
             save(public/'status.json',dict(updated=time.time(),jobs=plan,scores=small,tracks=tracks,
-                hosts={h:v['live'] for h,v in snapshots.items()},planned=64,versions=by_version))
+                hosts={h:v['live'] for h,v in snapshots.items()},planned=8*len(by_version)+32,versions=by_version))
             try:
                 publish(store/'results-worktree',scores,plan,by_version)
             except Exception as exc:

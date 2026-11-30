@@ -1,0 +1,20 @@
+{
+  "seed": 730002,
+  "elapsed": 197.3,
+  "recorded_surface_map": [
+    -55.67669312306934,
+    24.298940742222683
+  ],
+  "decision_sha256": "dab59ecf38a69ad1f52f6ff6a8dd51615f86982e122418dafad93970bfd8c80c",
+  "mode": "recorded SLAM occupancy used as costmap proxy; fixture truth excluded",
+  "component_center_map": [
+    -56.27669313201004,
+    24.34894074296774
+  ],
+  "adjacent_goal": [
+    -56.64057071201755,
+    22.867988977075015,
+    1.1204243657411381
+  ],
+  "adjacent_route_m": 2.9500000439584255
+}
