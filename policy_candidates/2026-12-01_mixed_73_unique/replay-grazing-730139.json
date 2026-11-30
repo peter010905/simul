@@ -1,0 +1,75 @@
+{
+  "seed": 730139,
+  "id": 105,
+  "decision_s": 534.044,
+  "decision_file": "0055.npz",
+  "costmap_age_s": {
+    "global": 0.076,
+    "local": 0.508
+  },
+  "raw_cue_frame": 5145,
+  "cue_s": 514.4359999999999,
+  "origin_check_error_m": 0.061,
+  "matched_frames": [
+    5141,
+    5145
+  ],
+  "camera_xy_from_base": [
+    -0.0596,
+    0.0
+  ],
+  "original_forward_m": 3.0,
+  "original_lateral_m": -0.25,
+  "old_goal": [
+    -52.43409236425953,
+    18.88968918470184,
+    0.5133968595323546
+  ],
+  "old_geometry": {
+    "world": [
+      -4.649,
+      -0.264
+    ],
+    "distance_m": 1.121,
+    "incidence_deg": 93.65,
+    "camera_body_bearing_deg": 169.64
+  },
+  "tests": 15,
+  "same_endpoint": 15,
+  "local_tf_offset_estimate_m": [
+    0.09815394711279168,
+    0.019279737196310265
+  ],
+  "proposal": {
+    "map_goal": [
+      -53.4402159689988,
+      17.44589775332706,
+      1.832595714594048
+    ],
+    "route_m": 3.6,
+    "face": [
+      -53.71197596635645,
+      18.46011987093058
+    ]
+  },
+  "new_geometry": {
+    "world": [
+      -6.028,
+      0.828
+    ],
+    "distance_m": 1.079,
+    "incidence_deg": 12.56,
+    "camera_body_bearing_deg": 12.16
+  },
+  "limitations": "Historical map-to-odom TF and navigation-flow veto history unavailable. Reconstructed strong bearing only, 15 local grid alignments, goal selection only. No new registration or arrival is inferred.",
+  "parent_replay": {
+    "parent": "73.9",
+    "same_as_actual": 12,
+    "alignments": 15,
+    "map_goal": [
+      -52.43409236425953,
+      18.88968918470184,
+      0.5133968595323546
+    ]
+  }
+}

@@ -1,0 +1,152 @@
+--- a/src/osp_mission/osp_mission/bearing_advance.py
++++ b/src/osp_mission/osp_mission/bearing_advance.py
+@@ -14,6 +14,8 @@
+ 
+ from osp_mission.relook_timing import cue_window, motion_allowance
+ from osp_mission.r32_drive import in_map
++from osp_mission.box_views import odom_point
++from osp_mission.grazing_relook import normal_view
+ 
+ FORWARD_M = (3.0, 2.4, 1.8, 1.4, 1., .65)
+ MAX_ROUTE_M = 4.0
+@@ -172,6 +174,20 @@
+                 if surface is None:
+                     continue
+                 forwards = [distance-stand for stand in (.95, 1.15, 1.35)]
++            fields = dict(r32_kind='named_bearing_relook', face_inspection=True, stationary=False,
++                          scan_angle=math.radians(24), bearing_advance_id=ident, bearing_stamp=stamp,
++                          bearing_origin=origin, bearing_pixels=pixels, bearing_tier=tier, bearing_yaw=angle,
++                          archive_key=key, dispatch_clock=now, bearing_attempt_limit=limit,
++                          bearing_attempt_number=len(self.attempts)+1,
++                          archive_surface=None if surface is None else surface.tolist())
++            if tier == 'strong' and pixels < 14.:
++                face = normal_view(grid,cost,safe,nav,distances,pose,observer,axis,remaining,fields,veto)
++                if face is not None:
++                    face['bearing_view_odom'] = odom_point((face['x'],face['y']), transform).tolist()
++                    rank = (True, False, True, pixels >= 10., -face['distance'])
++                    if best is None or rank > best[0]:
++                        best = rank, face
++                    continue
+             for forward in forwards:
+                 progress = forward - projected
+                 if (not archived and progress < .40) or forward < 0.:
+@@ -186,22 +202,16 @@
+                     walk = float(distances[cell])
+                     if not .3 <= walk <= min(MAX_ROUTE_M, .25 * (remaining-8.)):
+                         continue
+-                    sweep = math.radians(24)
+-                    goal = dict(x=float(point[0]), y=float(point[1]), yaw=bearing,
+-                                r32_kind='named_bearing_relook', face_inspection=True, stationary=False,
+-                                scan_angle=sweep, distance=walk, features=np.array([0., 0., walk, 0., 0.]),
+-                                bearing_advance_id=ident, bearing_stamp=stamp, bearing_origin=origin,
+-                                bearing_pixels=pixels, bearing_progress_m=progress,
++                    goal = dict(fields, x=float(point[0]), y=float(point[1]), yaw=bearing,
++                                distance=walk, features=np.array([0., 0., walk, 0., 0.]),
++                                bearing_progress_m=progress,
+                                 bearing_view_odom=(origin[0]+forward*math.cos(angle)-lateral*math.sin(angle),
+-                                                   origin[1]+forward*math.sin(angle)+lateral*math.cos(angle)),
+-                                archive_surface=None if surface is None else surface.tolist(),
+-                                bearing_tier=tier, bearing_yaw=angle, archive_key=key, dispatch_clock=now,
+-                                bearing_attempt_limit=limit, bearing_attempt_number=len(self.attempts)+1)
++                                                   origin[1]+forward*math.sin(angle)+lateral*math.cos(angle)))
+                     if veto(goal):
+                         continue
+                     # A print under 14 px is far: prefer the endpoint that gains the most range.
+                     rank = (progress if pixels < 14. else progress / (1.+walk)) / (1.+abs(lateral))
+-                    rank = (archived, tier == "strong", pixels >= 10., rank)
++                    rank = (False, archived, tier == "strong", pixels >= 10., rank)
+                     if best is None or rank > best[0]:
+                         best = rank, goal
+         if best:
+--- /dev/null
++++ b/src/osp_mission/osp_mission/grazing_relook.py
+@@ -0,0 +1,79 @@
++"""Recover an oblique camera sighting using an independently measured compact face."""
++import math
++
++import numpy as np
++
++from osp_mission.box_views import local_boxes
++
++
++def oblique_face(grid, observer, axis, pose):
++    # Stop at the first unknown or occupied grid cell. A nearby collider behind a gap
++    # or behind another obstacle does not establish this cue's physical surface.
++    for distance in np.arange(.10, 2.21, grid.resolution/2):
++        hit = observer + distance*axis
++        cell = grid.index(*hit)
++        if not grid.inside(*cell) or grid.cells[cell] < 0:
++            return None
++        if grid.cells[cell] >= 65:
++            break
++    else:
++        return None
++    if distance < .45:
++        return None
++    matches = []
++    for center, faces in local_boxes(grid, pose):
++        for midpoint, normal in faces:
++            along = float(-axis @ normal)
++            if not math.cos(math.radians(85)) <= along <= math.cos(math.radians(50)):
++                continue
++            tangent = np.array([-normal[1], normal[0]])
++            half_width = max(abs((point-center) @ tangent) for point, _ in faces)
++            delta = hit-midpoint
++            if abs(delta @ normal) > .12 or abs(delta @ tangent) > half_width + grid.resolution:
++                continue
++            # Aim at the observed portion of the face, allowing for the rasterised boundary.
++            aim = midpoint + np.clip(delta @ tangent, -half_width, half_width)*tangent
++            matches.append((aim, normal))
++    return matches[0] if len(matches) == 1 else None
++
++
++def normal_view(grid, cost, safe, nav, distances, pose, observer, axis, remaining, fields, veto):
++    face = oblique_face(grid, observer, axis, pose)
++    if face is None:
++        return None
++    aim, normal = face
++    tangent = np.array([-normal[1], normal[0]])
++    # The route mask can contain low-clearance cells while leaving the start.
++    # Enforce endpoint clearance independently on the measured occupancy grid.
++    radius = math.ceil(.32/grid.resolution)
++    r, c = np.ogrid[-radius:radius+1, -radius:radius+1]
++    footprint = (r*r+c*c)*grid.resolution**2 < .32**2
++    best = None
++    for stand in (.85, 1.05, 1.25):
++        for shift in (0., -.20, .20):
++            point = aim + stand*normal + shift*tangent
++            cell, nc = grid.index(*point), cost.index(*point)
++            if not grid.inside(*cell) or not safe[cell] or not cost.inside(*nc) or not nav[nc]:
++                continue
++            row, col = cell
++            if not grid.inside(row-radius, col-radius) or not grid.inside(row+radius, col+radius):
++                continue
++            room = grid.cells[row-radius:row+radius+1, col-radius:col+radius+1][footprint]
++            if np.any((room < 0) | (room > 25)):
++                continue
++            walk = float(distances[cell])
++            if not .30 <= walk <= min(4., .25*(remaining-8.)):
++                continue
++            if not grid.line_clear(point, aim+.10*normal):
++                continue
++            delta = aim-point
++            goal = dict(fields, x=float(point[0]), y=float(point[1]), yaw=math.atan2(delta[1], delta[0]),
++                        distance=walk, features=np.array([0., 0., walk, 0., 0.]),
++                        bearing_progress_m=float((point-pose[:2]) @ axis),
++                        bearing_face_map=aim.tolist(), bearing_face_normal=normal.tolist())
++            if veto(goal):
++                continue
++            score = .24*walk + abs(stand-.95) + abs(shift)
++            if best is None or score < best[0]:
++                best = score, goal
++    return None if best is None else best[1]
+--- a/src/osp_mission/osp_mission/phased_hybrid.py
++++ b/src/osp_mission/osp_mission/phased_hybrid.py
+@@ -210,6 +210,7 @@
+                    batch_box=goal.get('batch_box'), marker_id=goal.get('approach_id',goal.get('focus_id')),
+                    bearing_advance_id=goal.get('bearing_advance_id'), bearing_pixels=goal.get('bearing_pixels'),
+                    bearing_progress_m=goal.get('bearing_progress_m'),
++                   bearing_face_map=goal.get('bearing_face_map'), bearing_face_normal=goal.get('bearing_face_normal'),
+                    surface=goal.get('surface_map'), fitted_face=goal.get('fitted_face'),
+                    face_aim_map=goal.get('face_aim_map'),
+                    wall_lap=self.schedule.wall_lap.report(), lap_surface_odom=goal.get('lap_surface_odom'),

@@ -93,6 +93,14 @@ def capture(root):
                         sample[name+'_frame']=msg.header.frame_id
                         sample[name+'_origin']=(info.origin.position.x,info.origin.position.y,yaw)
                         sample[name+'_resolution']=info.resolution
+                at_decision=Time(nanoseconds=round(target*1e9))
+                try:
+                    transform=transforms.lookup_transform('odom','map',at_decision).transform
+                    q=transform.rotation
+                    yaw=math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
+                    sample['map_to_odom']=(transform.translation.x,transform.translation.y,yaw)
+                except TransformException:
+                    pass
                 if elapsed<=10.:
                     scan=preceding(scans,target)
                     if scan is not None and target-stamp(scan)<=1.:
