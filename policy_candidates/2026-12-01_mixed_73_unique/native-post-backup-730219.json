@@ -1,0 +1,57 @@
+{
+  "seed": 730219,
+  "version": "73.19",
+  "source_hash": "2d5f15912ca5338e06a80068812e065c9a1ff4f7764bd81d794bbb99e70c8ec9",
+  "opportunities": [
+    {
+      "backup_success_s": 139.848,
+      "plan_s": 140.146,
+      "next_action_s": 140.901,
+      "next_action": "navigate",
+      "last_canceled_s": 136.697,
+      "nav_gap_s": 4.204,
+      "nav_action_result": "Goal succeeded",
+      "nav_end_s": 151.238,
+      "next_nav_travel_m": 1.153,
+      "freeze_in_gap_s": 1.444,
+      "events": [
+        [
+          136.693,
+          "mission",
+          "Cancel nav: no_progress_10s"
+        ],
+        [
+          136.697,
+          "bt_navigator",
+          "Goal canceled"
+        ],
+        [
+          137.184,
+          "behavior_server",
+          "Running backup"
+        ],
+        [
+          139.848,
+          "behavior_server",
+          "backup completed successfully"
+        ],
+        [
+          140.146,
+          "mission",
+          "Planning connected departure before anonymous post-backup survey"
+        ],
+        [
+          140.901,
+          "mission",
+          "Navigation goal (-61.13, 18.26), 138 feasible candidates"
+        ],
+        [
+          140.901,
+          "bt_navigator",
+          "Begin navigating from current location (-60.93, 19.34) to (-61.13, 18.26)"
+        ]
+      ]
+    }
+  ],
+  "scope": "First observed use of the 73.19 scheduler path. One local action sequence, not the terminal mission results or a same-world control run."
+}
