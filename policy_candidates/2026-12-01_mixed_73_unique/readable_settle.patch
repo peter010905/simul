@@ -1,0 +1,94 @@
+--- a/src/osp_mission/osp_mission/dwell_peek.py
++++ b/src/osp_mission/osp_mission/dwell_peek.py
+@@ -16,6 +16,32 @@
+             if abs(t-stamp) <= .16:
+                 return v, w
+         return math.inf, math.inf
++
++
++class ReadableSettle:
++    """Wake the normal planner when three distinct stopped exposures satisfy Flow's hold."""
++    def __init__(self, generation, settle):
++        self.generation = generation
++        self.settle = settle
++        self.frames = 0
++        self.last = -math.inf
++        self.queued = False
++
++    def matches(self, generation, settle):
++        return generation == self.generation and settle == self.settle
++
++    def observe(self, stamp, motion):
++        if self.queued or stamp < self.settle[0] or stamp <= self.last:
++            return False
++        self.last = stamp
++        if not (motion[0] <= .04 and motion[1] <= .12):
++            self.frames = 0
++            return False
++        self.frames += 1
++        if self.frames < 3 or stamp-self.settle[0] < .5:
++            return False
++        self.queued = True
++        return True
+ 
+ 
+ class DwellPeek:
+--- a/src/osp_mission/osp_mission/mission.py
++++ b/src/osp_mission/osp_mission/mission.py
+@@ -60,7 +60,7 @@
+ from osp_mission.relook_timing import ExposureRate
+ from nav2_msgs.msg import SpeedLimit
+ from osp_mission.live_obstacles import leg_proximity_limit
+-from osp_mission.dwell_peek import DwellPeek, ExposureMotion, needs_dwell, recovery_due
++from osp_mission.dwell_peek import ReadableSettle, DwellPeek, ExposureMotion, needs_dwell, recovery_due
+ from osp_mission.r32_drive import grid_from_message
+ from osp_mission.adaptive_faces import indices
+ from osp_mission.general_route import inspectable_route
+@@ -99,6 +99,8 @@
+         self.visual_ids = set()
+         self.readable_cue = None
+         self.readable_turn = False
++        self.readable_settle = None
++        self.readable_wakeup = self.create_guard_condition(self.on_readable_settled)
+         self.create_subscription(String,'mission/marker_bearing',self.on_marker_bearing,10)
+         self.navigation_flow=(TransitFlow(bool(self.p('allow_mid_route_wall_inspection'))) if self.p('navigation_flow_enabled') else None)
+         if self.edge_mode:
+@@ -448,6 +450,21 @@
+         self.inspection_camera_frame=m.header.frame_id
+         self.camera_diagnostics['accepted']+=1
+         self.observe_camera()
++        ticket = getattr(self, 'readable_settle', None)
++        if ticket is not None and ticket.matches(self.action_generation, self.navigation_flow.settle):
++            if ticket.observe(seconds, self.motion.at(seconds)):
++                self.readable_wakeup.trigger()
++
++    def on_readable_settled(self):
++        ticket = self.readable_settle
++        if ticket is None or not ticket.queued:
++            return
++        self.readable_settle = None
++        if (self.state == 'running' and not self.goal_handle and not self.pending
++                and ticket.matches(self.action_generation, self.navigation_flow.settle)):
++            self.get_logger().info('Replanning after settled readable-marker frames')
++            self.tick()
++
+     def observe_camera(self):
+         m=self.pending_camera
+         if m is None or self.map is None or self.latest_scan is None:return
+@@ -746,6 +763,7 @@
+         if kind=='nav':
+             self.first_departure_pending=False
+         self.readable_turn = False
++        self.readable_settle = None
+         self.pending=True; self.action_start=self.now(); self.kind=kind;self.cancel_reason='';self.cancel_started=None
+         self.active_goal=copy.deepcopy(goal);self.spin_progress=0.;self.action_generation+=1
+         generation=self.action_generation
+@@ -954,6 +972,8 @@
+             if flow is None:self.plan_after=self.now()+1.5
+             else:
+                 flow.begin_settle(self.now(),self.camera_diagnostics['accepted']);self.plan_after=self.now()
++                if getattr(self, 'readable_turn', False) and self.p('use_sim_time'):
++                    self.readable_settle = ReadableSettle(self.action_generation, flow.settle)
+         elif self.kind=='backup':
+             flow=getattr(self,'navigation_flow',None)
+             if flow is not None:flow.backup_result(result.status,self.now())

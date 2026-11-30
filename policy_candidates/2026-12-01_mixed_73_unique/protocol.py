@@ -21,6 +21,7 @@ HASHES={
     '73.13':'4415331bfa78890f3b2f08c86aa7478145f342be9536e2992aade52be6d171f3',
     '73.14':'8d55aac7ac11f76d8aae90a675da837c6555260cb17b60841ed3579fbcec566c',
     '73.15':'4fee9056757088979b1a310822012e05731c039fc75b67e47b97ab0b95a24f59',
+    '73.16':'1cd180b63e27a4b09489338ad436fcfb4acde26626073f73196781d7402c402b',
 }
 VERSIONS=tuple(v for v in HASHES if v not in ('73.6','73.8','73.10','73.13'))
 
@@ -48,7 +49,7 @@ def with_challengers(jobs,fixtures):
     if any(j['phase']!='development' for j in jobs):
         return jobs
     merged=list(jobs)
-    for version,first in [('73.3',730089),('73.4',730097),('73.5',730105),('73.7',730121),('73.9',730137),('73.11',730153),('73.12',730161),('73.14',730177),('73.15',730185)]:
+    for version,first in [('73.3',730089),('73.4',730097),('73.5',730105),('73.7',730121),('73.9',730137),('73.11',730153),('73.12',730161),('73.14',730177),('73.15',730185),('73.16',730193)]:
         if any(j['version']==version for j in merged):
             continue
         for i in range(8):

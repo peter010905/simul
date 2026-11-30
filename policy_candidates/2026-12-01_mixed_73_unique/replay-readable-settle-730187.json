@@ -1,0 +1,89 @@
+{
+  "seed": 730187,
+  "native": {
+    "last_nav_success_s": 16.826,
+    "first_peek_s": 17.446,
+    "first_peek_end_s": 18.044,
+    "second_peek_s": 18.497,
+    "second_peek_end_s": 19.415,
+    "readable_turn_s": 19.908,
+    "readable_turn_end_s": 20.516,
+    "next_decision_s": 21.468,
+    "next_nav_s": 21.996
+  },
+  "observed_frames": [
+    {
+      "frame": 206,
+      "elapsed_s": 20.568,
+      "m_s": 0.001,
+      "rad_s": 0.423
+    },
+    {
+      "frame": 207,
+      "elapsed_s": 20.668,
+      "m_s": 0.0,
+      "rad_s": 0.081
+    },
+    {
+      "frame": 208,
+      "elapsed_s": 20.768,
+      "m_s": 0.0,
+      "rad_s": 0.0
+    },
+    {
+      "frame": 209,
+      "elapsed_s": 20.868,
+      "m_s": 0.0,
+      "rad_s": 0.0
+    },
+    {
+      "frame": 210,
+      "elapsed_s": 20.968,
+      "m_s": 0.0,
+      "rad_s": 0.0
+    },
+    {
+      "frame": 211,
+      "elapsed_s": 21.068,
+      "m_s": 0.0,
+      "rad_s": 0.0
+    },
+    {
+      "frame": 212,
+      "elapsed_s": 21.168,
+      "m_s": 0.0,
+      "rad_s": 0.0
+    },
+    {
+      "frame": 213,
+      "elapsed_s": 21.268,
+      "m_s": 0.0,
+      "rad_s": 0.0
+    },
+    {
+      "frame": 214,
+      "elapsed_s": 21.368,
+      "m_s": 0.0,
+      "rad_s": 0.0
+    },
+    {
+      "frame": 215,
+      "elapsed_s": 21.468,
+      "m_s": 0.0,
+      "rad_s": 0.0
+    }
+  ],
+  "earliest_snapshot_wake_s": 21.068,
+  "potential_earlier_decision_s": 0.4,
+  "scope": "Camera capture timestamps and independently measured body motion. Earliest eligible exposure under revised gate on this trace. Raw callback delivery and new Nav2 scheduling are unmeasured.",
+  "readable_bearing_replay": {
+    "min_edge_px": 18,
+    "first_consensus": {
+      "elapsed_s": 19.668,
+      "frame": 197,
+      "min_edge_px": 19.0,
+      "camera_angle_deg": -21.6
+    },
+    "strictly_eligible_before_second_peek": 0
+  }
+}

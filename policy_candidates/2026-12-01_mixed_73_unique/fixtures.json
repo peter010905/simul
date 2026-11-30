@@ -2686,5 +2686,117 @@
     "boxes": 3,
     "objects": 3,
     "generator_sha256": "27fadcef26cff68369defc46deb559467d945fe02f17bbfcece7b3acca89c11c"
+  },
+  "730193": {
+    "seed": 730193,
+    "profile": "standard",
+    "world_sha256": "5ce19b824bbd258b49d84a2dc09d2b49b7598fd31efad219794fd99c597c1d8b",
+    "start": {
+      "x": 2.775000000000002,
+      "y": -4.125,
+      "yaw": -1.7196964626334779
+    },
+    "chairs": 80,
+    "boxes": 3,
+    "objects": 3,
+    "generator_sha256": "27fadcef26cff68369defc46deb559467d945fe02f17bbfcece7b3acca89c11c"
+  },
+  "730194": {
+    "seed": 730194,
+    "profile": "center-start",
+    "world_sha256": "420eadbda41887ac14830e7606fd7354d62016a2f25e127b41bf18057f21d109",
+    "start": {
+      "x": 2.9750000000000014,
+      "y": 1.1750000000000007,
+      "yaw": 1.2670103601253793
+    },
+    "chairs": 83,
+    "boxes": 3,
+    "objects": 3,
+    "generator_sha256": "27fadcef26cff68369defc46deb559467d945fe02f17bbfcece7b3acca89c11c"
+  },
+  "730195": {
+    "seed": 730195,
+    "profile": "chairs-removed",
+    "world_sha256": "0e27d2995aff9f181b4098cb70bea8e24f05c37f80a1f397625d41f65028b689",
+    "start": {
+      "x": 7.325000000000003,
+      "y": -1.5249999999999995,
+      "yaw": 2.071002285803375
+    },
+    "chairs": 0,
+    "boxes": 3,
+    "objects": 3,
+    "generator_sha256": "27fadcef26cff68369defc46deb559467d945fe02f17bbfcece7b3acca89c11c"
+  },
+  "730196": {
+    "seed": 730196,
+    "profile": "extra-chairs",
+    "world_sha256": "f4cb9c06c071f441687e90a85d2a48d8eda67c46df53b26e79d6be5817db0f9e",
+    "start": {
+      "x": 3.9250000000000007,
+      "y": 4.375,
+      "yaw": 0.8196672570242288
+    },
+    "chairs": 76,
+    "boxes": 3,
+    "objects": 3,
+    "generator_sha256": "27fadcef26cff68369defc46deb559467d945fe02f17bbfcece7b3acca89c11c"
+  },
+  "730197": {
+    "seed": 730197,
+    "profile": "pillars-debris",
+    "world_sha256": "8a45d59f2af1570109f94313e08e602723a9ff60da18068e82bfeb5797e65f16",
+    "start": {
+      "x": -1.2249999999999996,
+      "y": -4.775,
+      "yaw": 1.8556348774293157
+    },
+    "chairs": 128,
+    "boxes": 3,
+    "objects": 3,
+    "generator_sha256": "27fadcef26cff68369defc46deb559467d945fe02f17bbfcece7b3acca89c11c"
+  },
+  "730198": {
+    "seed": 730198,
+    "profile": "more-boxes",
+    "world_sha256": "27b858b895e64f2f00e2251f6cbf1797644058669cdb2a8ce6b41ebd49523bab",
+    "start": {
+      "x": -2.4749999999999996,
+      "y": -3.625,
+      "yaw": -0.9367033045585925
+    },
+    "chairs": 67,
+    "boxes": 5,
+    "objects": 5,
+    "generator_sha256": "27fadcef26cff68369defc46deb559467d945fe02f17bbfcece7b3acca89c11c"
+  },
+  "730199": {
+    "seed": 730199,
+    "profile": "floor-cables",
+    "world_sha256": "36ee72c1dfd48435cc6c9e0770d9b66142455bd62e61f9f30e8ad82d3a4f62b8",
+    "start": {
+      "x": 0.5750000000000011,
+      "y": 3.4250000000000007,
+      "yaw": -0.7522213458922252
+    },
+    "chairs": 81,
+    "boxes": 3,
+    "objects": 3,
+    "generator_sha256": "27fadcef26cff68369defc46deb559467d945fe02f17bbfcece7b3acca89c11c"
+  },
+  "730200": {
+    "seed": 730200,
+    "profile": "moving-person",
+    "world_sha256": "fcdfe9ae76b2d7beda6f08e2e4d31091c9db7537f42ea53f66a890a533387310",
+    "start": {
+      "x": 2.875,
+      "y": 2.9750000000000014,
+      "yaw": -1.7129237128885035
+    },
+    "chairs": 117,
+    "boxes": 3,
+    "objects": 3,
+    "generator_sha256": "27fadcef26cff68369defc46deb559467d945fe02f17bbfcece7b3acca89c11c"
   }
 }

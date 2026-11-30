@@ -255,7 +255,8 @@ def diagnose(root, fixture):
     if 'Continuing active bearing goal for ranged marker' in log:
         from evaluate import clocks
         maintained = continued_actions(log,clocks(root),registration)
-    return dict(continued_metric_actions=maintained,contacts=contacts(fixture,h,events,zero),floor_depth=last_status.get('floor_depth'),
+    return dict(readable_frame_wakeups=log.count('Replanning after settled readable-marker frames'),
+                continued_metric_actions=maintained,contacts=contacts(fixture,h,events,zero),floor_depth=last_status.get('floor_depth'),
                 initial_rejected_decisions=rejected_start(root/'native/policy_decisions'),
                 planner_failures=dict(failures),planner_bt=planner_evidence(evidence),
                 continued_metric_bearing_ids=[int(i) for i in re.findall(r'Continuing active bearing goal for ranged marker (\d+)',log)],
