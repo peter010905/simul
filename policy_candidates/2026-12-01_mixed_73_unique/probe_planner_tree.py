@@ -6,12 +6,15 @@ from pathlib import Path
 import signal
 import subprocess
 import tempfile
+import time
 
 from ament_index_python.packages import get_package_prefix
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseStamped, TransformStamped
 from lifecycle_msgs.srv import ChangeState
 from nav2_msgs.action import ComputePathToPose, FollowPath, NavigateToPose
+from nav2_msgs.msg import BehaviorTreeLog
+from bt_evidence import planner_retries, tree_records
 from rclpy.action import ActionClient, ActionServer
 from rclpy.node import Node
 from tf2_ros.static_transform_broadcaster import StaticTransformBroadcaster
@@ -23,6 +26,9 @@ def probe(tree):
         raise RuntimeError('Use the isolated test domain 172 with localhost discovery')
     rclpy.init()
     node=Node('probe_planner_actions')
+    transitions=[]
+    node.create_subscription(BehaviorTreeLog,'/behavior_tree_log',
+                             lambda msg:transitions.extend(tree_records(msg)),50)
     calls=[]
     response={}
     def compute(goal):
@@ -89,6 +95,12 @@ def probe(tree):
                 if actual!=status or calls!=expected:
                     raise AssertionError((nav,smac,actual,list(calls),expected))
                 reports.append(dict(NavFn_error=nav,Smac_error=smac,status=actual,calls=list(calls)))
+            until=time.monotonic()+1.
+            while time.monotonic()<until:
+                rclpy.spin_once(node,timeout_sec=.05)
+            observed=[r['secondary_result'] for r in planner_retries(transitions)]
+            if observed!=['SUCCESS','FAILURE']:
+                raise AssertionError(('Native fallback transition mismatch',observed,transitions))
         except Exception:
             log.seek(0);print(log.read()[-3500:],flush=True)
             raise

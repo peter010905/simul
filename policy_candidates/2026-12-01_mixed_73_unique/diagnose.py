@@ -7,6 +7,8 @@ import re
 
 import numpy as np
 
+from bt_evidence import summarize as planner_evidence
+
 
 def rows(path):
     if not path.exists():
@@ -158,7 +160,10 @@ def diagnose(root, fixture):
         latest=next((r for r in reversed(choices) if r['elapsed']<=a),{})
         biggest.append(dict(start=round(a,3),end=round(b,3),duration=round(b-a,3),
                             world=xy,last_selected_reason=latest.get('reason')))
-    return dict(weak_returns_near_registered=revisits,interior_to_wall=switches,
+    failures=Counter(re.findall(r'\[planner_server\]: (\w+) plugin failed to plan from',log))
+    evidence=root.parent.parent/'costmap_evidence'/root.name/'bt-events.jsonl'
+    return dict(planner_failures=dict(failures),planner_bt=planner_evidence(evidence),
+                weak_returns_near_registered=revisits,interior_to_wall=switches,
                 missed_strong_arrivals=missed_strong_arrivals(root,choices,goals,registration),
                 repeated_wall_runs=wall_runs(choices,h[-1,0],registration),
                 nav_cancel_reasons=dict(Counter(re.findall(r'\[mission\]: Cancel nav: ([a-z0-9_]+)',log))),
