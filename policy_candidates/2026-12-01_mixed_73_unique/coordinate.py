@@ -66,6 +66,21 @@ def lateral_revision_supported(jobs, scores):
     return False
 
 
+def start_revision_supported(jobs, scores):
+    for j in jobs:
+        if j['version']!='73.9' or j['phase']!='development':
+            continue
+        r=scores.get(str(j['seed']),{})
+        if (r.get('world_sha256')!=j['world_sha256'] or
+                r.get('source_settings_sha256')!=j['source_settings_sha256']):
+            continue
+        starts=r.get('bottlenecks',{}).get('initial_rejected_decisions',[])
+        early_gap=any(a==0 and b>5 for a,b in r.get('no_navigate_over_5_s',[]))
+        if early_gap and sum(x['candidates']>0 and x['unknown_inside_departure_clearance'] for x in starts)>=2:
+            return True
+    return False
+
+
 def next_plan(plan, scores, fixtures):
     plan=with_challengers(plan,fixtures)
     jobs=effective(plan)
@@ -91,6 +106,9 @@ def next_plan(plan, scores, fixtures):
     if (not any(j['phase']!='development' or j['version']=='73.8' for j in jobs)
             and any(j['version']=='73.6' for j in jobs) and lateral_revision_supported(jobs,scores)):
         return plan+[job(fixtures,730129+i,('v100','vm')[i%2],'73.8','development') for i in range(8)]
+    if (not any(j['phase']!='development' or j['version']=='73.10' for j in jobs)
+            and start_revision_supported(jobs,scores)):
+        return plan+[job(fixtures,730145+i,('v100','vm')[i%2],'73.10','development') for i in range(8)]
     if not any(j['phase']!='development' for j in jobs):
         finalist=select(jobs,scores)
         if finalist:

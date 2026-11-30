@@ -1,0 +1,68 @@
+[
+  {
+    "seed": 730002,
+    "samples": [
+      {
+        "decision_s": 0.3,
+        "candidates": 24,
+        "known_free_clearance_m": 0.1803,
+        "distance_to_occupied_or_boundary_m": 1.1885,
+        "unknown_inside_departure_clearance": true
+      },
+      {
+        "decision_s": 0.8,
+        "candidates": 24,
+        "known_free_clearance_m": 0.1803,
+        "distance_to_occupied_or_boundary_m": 1.1885,
+        "unknown_inside_departure_clearance": true
+      },
+      {
+        "decision_s": 1.3,
+        "candidates": 24,
+        "known_free_clearance_m": 0.1803,
+        "distance_to_occupied_or_boundary_m": 1.1885,
+        "unknown_inside_departure_clearance": true
+      },
+      {
+        "decision_s": 1.8,
+        "candidates": 24,
+        "known_free_clearance_m": 0.1803,
+        "distance_to_occupied_or_boundary_m": 1.1885,
+        "unknown_inside_departure_clearance": true
+      }
+    ]
+  },
+  {
+    "seed": 730098,
+    "samples": [
+      {
+        "decision_s": 0.464,
+        "candidates": 24,
+        "known_free_clearance_m": 0.2062,
+        "distance_to_occupied_or_boundary_m": 0.6403,
+        "unknown_inside_departure_clearance": true
+      },
+      {
+        "decision_s": 0.928,
+        "candidates": 24,
+        "known_free_clearance_m": 0.2062,
+        "distance_to_occupied_or_boundary_m": 0.6403,
+        "unknown_inside_departure_clearance": true
+      },
+      {
+        "decision_s": 1.428,
+        "candidates": 24,
+        "known_free_clearance_m": 0.2062,
+        "distance_to_occupied_or_boundary_m": 0.6403,
+        "unknown_inside_departure_clearance": true
+      },
+      {
+        "decision_s": 1.928,
+        "candidates": 24,
+        "known_free_clearance_m": 0.2062,
+        "distance_to_occupied_or_boundary_m": 0.6403,
+        "unknown_inside_departure_clearance": true
+      }
+    ]
+  }
+]

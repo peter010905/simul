@@ -7,6 +7,7 @@ import re
 
 import numpy as np
 
+from start_evidence import rejected_start
 from bt_evidence import summarize as planner_evidence
 
 
@@ -162,7 +163,8 @@ def diagnose(root, fixture):
                             world=xy,last_selected_reason=latest.get('reason')))
     failures=Counter(re.findall(r'\[planner_server\]: (\w+) plugin failed to plan from',log))
     evidence=root.parent.parent/'costmap_evidence'/root.name/'bt-events.jsonl'
-    return dict(planner_failures=dict(failures),planner_bt=planner_evidence(evidence),
+    return dict(initial_rejected_decisions=rejected_start(root/'native/policy_decisions'),
+                planner_failures=dict(failures),planner_bt=planner_evidence(evidence),
                 weak_returns_near_registered=revisits,interior_to_wall=switches,
                 missed_strong_arrivals=missed_strong_arrivals(root,choices,goals,registration),
                 repeated_wall_runs=wall_runs(choices,h[-1,0],registration),

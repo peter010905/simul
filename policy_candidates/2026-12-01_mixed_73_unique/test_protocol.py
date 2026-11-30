@@ -88,3 +88,16 @@ def test_occlusion_candidate_requires_parent_arrival_on_a_missing_id():
     assert all(j['version']=='73.8' for j in out[-8:])
     assert next_plan(js,{str(parent['seed']):dict(r,strict_pass=True)},F)==js
     assert next_plan(js,{str(parent['seed']):dict(r,source_settings_sha256='different')},F)==js
+
+
+def test_unknown_at_departure_needs_same_scored_parent_and_initial_goal_gap():
+    jobs=initial(F)
+    parent=next(j for j in jobs if j['version']=='73.9')
+    samples=[dict(candidates=24,unknown_inside_departure_clearance=True)]*2
+    r=dict(row(parent),no_navigate_over_5_s=[[0.,6.2]],bottlenecks={'initial_rejected_decisions':samples})
+    def plan(record):
+        return next_plan(jobs,{str(parent['seed']):record},F)
+    assert [j['seed'] for j in plan(r)[-8:]]==list(range(730145,730153))
+    assert plan(dict(r,no_navigate_over_5_s=[[20.,27.]]))==jobs
+    assert plan(dict(r,bottlenecks={'initial_rejected_decisions':samples[:1]}))==jobs
+    assert plan(dict(r,world_sha256='stale'))==jobs

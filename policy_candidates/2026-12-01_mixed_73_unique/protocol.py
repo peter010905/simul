@@ -15,8 +15,9 @@ HASHES={
     '73.7':'9fe688828d61e456ccafa351949d87598fe65f61916d9ffde05a5f153c0c4706',
     '73.8':'44b096a329585159e6e35fef3ca797b28e33d00db1285d02fe3e432d5489385f',
     '73.9':'9ffbcf59b253254b63151c27e2dead352bf5d2ff6a13b5e7620b0ca0b638d690',
+    '73.10':'a81cf964097ffb6fc0f199e5e650b3158267081e8344acca315cfcdcb130cd52',
 }
-VERSIONS=tuple(v for v in HASHES if v not in ('73.6','73.8'))
+VERSIONS=tuple(v for v in HASHES if v not in ('73.6','73.8','73.10'))
 
 
 def save(path, value):

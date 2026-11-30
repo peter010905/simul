@@ -23,7 +23,13 @@
       "1.5.2.73.5"
     ],
     "normal_planner_challenger": "1.5.2.73.9",
-    "costmap_replay_seed": 730097
+    "costmap_replay_seed": 730097,
+    "conditional_departure_seeds": 8,
+    "departure_parent": "1.5.2.73.9",
+    "departure_replay_seeds": [
+      730002,
+      730098
+    ]
   },
   "mixed_72_2_escape": {
     "scope": "gazebo_candidate",

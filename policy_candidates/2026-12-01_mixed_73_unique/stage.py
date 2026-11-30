@@ -38,7 +38,10 @@ def stage(parent, out, version):
                                'adjacent_face.patch','wall_fairness.patch','close_retry.patch','lateral_relook.patch'],
                '1.5.2.73.9': ['roster.patch','fresh_focus.patch','drive_clock.patch','weak_wall_cost.patch',
                                'adjacent_face.patch','wall_fairness.patch','close_retry.patch','lateral_relook.patch',
-                               'planner_fallback.patch']}[version]
+                               'planner_fallback.patch'],
+               '1.5.2.73.10': ['roster.patch','fresh_focus.patch','drive_clock.patch','weak_wall_cost.patch',
+                               'adjacent_face.patch','wall_fairness.patch','close_retry.patch','lateral_relook.patch',
+                               'planner_fallback.patch','start_departure.patch']}[version]
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         ws = Path(tmp)/'stage'
         ws.mkdir()
@@ -56,7 +59,7 @@ def stage(parent, out, version):
             assert (parent/rel).read_bytes() == (ws/rel).read_bytes()
         manifest=dict(version=version,parent=BASE,
                       patches={p:hashlib.sha256((HERE/p).read_bytes()).hexdigest() for p in patches})
-        if version=='1.5.2.73.9':
+        if 'planner_fallback.patch' in patches:
             asset='src/osp_mission/config/navigate_planner_fallback.xml'
             manifest['assets']={asset:hashlib.sha256((ws/asset).read_bytes()).hexdigest()}
         (ws/'mixed_73_manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
@@ -68,6 +71,6 @@ if __name__ == '__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('parent',type=Path)
     p.add_argument('out',type=Path)
-    p.add_argument('version',choices=['1.5.2.73.1','1.5.2.73.2','1.5.2.73.3','1.5.2.73.4','1.5.2.73.5','1.5.2.73.6','1.5.2.73.7','1.5.2.73.8','1.5.2.73.9'])
+    p.add_argument('version',choices=['1.5.2.73.1','1.5.2.73.2','1.5.2.73.3','1.5.2.73.4','1.5.2.73.5','1.5.2.73.6','1.5.2.73.7','1.5.2.73.8','1.5.2.73.9','1.5.2.73.10'])
     a=p.parse_args()
     print(stage(a.parent,a.out,a.version))
