@@ -1,0 +1,36 @@
+{
+  "seed": 730183,
+  "version": "73.14",
+  "world_sha256": "e90186bba9ef6ef5fed3fc5558286e5aa425dc273f690f67406beda94ee98628",
+  "source_settings_sha256": "8d55aac7ac11f76d8aae90a675da837c6555260cb17b60841ed3579fbcec566c",
+  "goal": [
+    {
+      "elapsed_s": 82.858,
+      "node": "bt_navigator",
+      "message": "Begin navigating from current location (-48.25, 11.35) to (-50.50, 11.69)"
+    },
+    {
+      "elapsed_s": 88.339,
+      "node": "mission",
+      "message": "Ranged marker candidate 159, 10.049875259399414 px, queued for a closer view"
+    },
+    {
+      "elapsed_s": 88.34,
+      "node": "mission",
+      "message": "Continuing active bearing goal for ranged marker 159"
+    },
+    {
+      "elapsed_s": 90.532,
+      "node": "bt_navigator",
+      "message": "Goal succeeded"
+    }
+  ],
+  "elapsed_registration_s": 90.024,
+  "metric_refresh_to_registration_s": 1.684,
+  "path_from_refresh_to_registration_m": 0.472,
+  "first_post_registration_pose": {
+    "sim_s": 90.036,
+    "distance_m": 1.272
+  },
+  "scope": "Native action/mission events aligned with camera receipt timestamps. Registration and metric distance use independent Gazebo observation. Episode was still running at the time this action witness was written."
+}
