@@ -58,7 +58,8 @@ class Worker:
         if source_hash(ws)!=j['source_settings_sha256']:
             raise ValueError(f'Frozen policy mismatch for {seed}')
         script=base/('classroom-twin/code-v100/twin/trial.sh' if self.vm else 'code/twin/trial.sh')
-        return ['bash',self.at(script),self.at(self.suite/'fixtures'/f'seed-{seed}'),self.at(ws),self.at(trial),str(domain)]
+        return ['bash',self.at(self.ops/'with_costmap_capture.sh'),self.at(script),
+                self.at(self.suite/'fixtures'/f'seed-{seed}'),self.at(ws),self.at(trial),str(domain)]
 
     def docker(self, cpus):
         return ['docker','run','--network','none','--cpus',str(cpus),'--cpu-shares','256','--shm-size','1g',
