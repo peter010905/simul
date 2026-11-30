@@ -1,0 +1,53 @@
+{
+  "scope": "The original passive observer latches a single near timestamp for a registered ID. Pose source stamps can precede the most recent clock that was recorded by the independent registration callback. The original scorer requires the latched timestamp to be at or after registration. The second scorer independently searches trajectory samples with source times at or after registration. Ranking requires both passes.",
+  "observed": [
+    {
+      "seed": 730001,
+      "version": "73.0",
+      "id": 242,
+      "registered_s": 272.436,
+      "first_latched_near_s": 272.424,
+      "difference_ms": 12,
+      "later_independent_position": {
+        "sim_s": 272.50399999999996,
+        "distance_m": 1.4816692929948527
+      },
+      "onboard_close_rgb_s": 272.94399999999996,
+      "strict_pass": false,
+      "raw_strict_pass": true,
+      "all_gates": false
+    },
+    {
+      "seed": 730114,
+      "version": "73.6",
+      "id": 837,
+      "registered_s": 351.03200000000004,
+      "first_latched_near_s": 351.028,
+      "difference_ms": 4,
+      "later_independent_position": {
+        "sim_s": 351.12800000000004,
+        "distance_m": 0.8475583091603873
+      },
+      "onboard_close_rgb_s": 351.648,
+      "strict_pass": false,
+      "raw_strict_pass": true,
+      "all_gates": false
+    },
+    {
+      "seed": 730194,
+      "version": "73.16",
+      "id": 815,
+      "registered_s": 273.916,
+      "first_latched_near_s": 273.896,
+      "difference_ms": 20,
+      "later_independent_position": {
+        "sim_s": 273.916,
+        "distance_m": 0.9942371684523394
+      },
+      "onboard_close_rgb_s": 273.98,
+      "strict_pass": false,
+      "raw_strict_pass": true,
+      "all_gates": false
+    }
+  ]
+}
