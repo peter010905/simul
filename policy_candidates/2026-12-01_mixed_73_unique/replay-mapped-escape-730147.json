@@ -1,0 +1,110 @@
+{
+  "contact_730147": {
+    "elapsed_s": 53.468,
+    "decision_sha256": "e9c8e131b22aced976aa0837feca5a2fab9964ca8fbaa5558f679a512fac05f4",
+    "costmaps_sha256": "47f6416fcf79a37875e6b5b5ac834098a34ba5d81f90ed4c96cee23cee03422c",
+    "measured_robot": [
+      -49.345406072394326,
+      20.77782852411299,
+      2.1938416415414284
+    ],
+    "old_goal": [
+      -49.69551265951308,
+      21.265091674429183
+    ],
+    "samples": 25,
+    "unknown_samples": 25,
+    "global_cost": 0.0,
+    "local_cost": 0.0,
+    "original_heading_accepted": false,
+    "slam_costmap_headings_deg": [
+      -180,
+      -170,
+      -160,
+      -150,
+      -140,
+      -130,
+      -120,
+      -110,
+      -100,
+      -90,
+      160,
+      170
+    ],
+    "scan_available": false
+  },
+  "730138": {
+    "elapsed_s": 1.112,
+    "decision_sha256": "1c1fdd9fb6055d739dd7ac68d23f74b36006a56298d81537d049c669bb9fde8d",
+    "costmaps_sha256": "3f00d07aab370e9441b352be9c03af3753f7b3f2b7713f363f0232353a8e7d0b",
+    "previous": {
+      "goal": [
+        -48.89099220308348,
+        19.603394677729337
+      ],
+      "yaw": 1.5719551054680787,
+      "cost": 0.0
+    },
+    "revised": {
+      "goal": [
+        -48.89099220308348,
+        19.603394677729337
+      ],
+      "yaw": 1.5719551054680787,
+      "cost": 0.0
+    }
+  },
+  "730139": {
+    "elapsed_s": 0.544,
+    "decision_sha256": "f758926484549d68c5be8797369ab1e23c9c5a0a4a112d65844d08184c0889dc",
+    "costmaps_sha256": "3526dfe0a2f2102847e5151abde1bd69c3f30f567bf8f68c82b5395ba904220c",
+    "previous": {
+      "goal": [
+        -48.88992022558472,
+        19.603394962302154
+      ],
+      "yaw": 1.5701684760029175,
+      "cost": 0.0
+    },
+    "revised": {
+      "goal": [
+        -48.5899707543447,
+        19.522821865191297
+      ],
+      "yaw": 1.0465697004046186,
+      "cost": 0.0
+    }
+  },
+  "start_730147": {
+    "elapsed_s": 0.968,
+    "decision_sha256": "4edab6114d5535ddf9a43c9f35eb18280400c930893d41b71706abd9bba53aab",
+    "costmaps_sha256": "ee37eeebf65b11092a2b0695985c3ee5f601a01c1e8330f2149a4fd99e7006ad",
+    "previous": {
+      "goal": [
+        -48.890946655376155,
+        19.603394728780504
+      ],
+      "yaw": 1.5718791925748528,
+      "cost": 0.0
+    },
+    "revised": {
+      "goal": [
+        -48.590859785379514,
+        19.523334877851177
+      ],
+      "yaw": 1.0482804169765538,
+      "cost": 0.0
+    }
+  },
+  "native_730147": {
+    "contact_elapsed_s": 54.284,
+    "contact_position_xy": [
+      -9.603,
+      0.8148
+    ],
+    "center_to_glass_m": 0.177,
+    "recovery_corridor_s": 53.51,
+    "contact_backup_s": 55.45,
+    "source": "730147 native launch.log aligned to JPEG stamps and observer trajectory"
+  }
+}

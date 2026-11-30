@@ -101,23 +101,22 @@ def capture(root):
                     sample['map_to_odom']=(transform.translation.x,transform.translation.y,yaw)
                 except TransformException:
                     pass
-                if elapsed<=10.:
-                    scan=preceding(scans,target)
-                    if scan is not None and target-stamp(scan)<=1.:
-                        sample.update(scan_ranges=np.asarray(scan.ranges,np.float32),scan_stamp=stamp(scan),
-                                      scan_frame=scan.header.frame_id,scan_angle_min=scan.angle_min,
-                                      scan_angle_increment=scan.angle_increment,scan_range_min=scan.range_min,
-                                      scan_range_max=scan.range_max)
-                        at=Time.from_msg(scan.header.stamp)
-                        for key,dst,src in [('map_pose','map','base_link'),('odom_pose','odom','base_link'),
-                                            ('laser_pose','base_link',scan.header.frame_id)]:
-                            try:
-                                frame=transforms.lookup_transform(dst,src,at).transform
-                            except TransformException:
-                                continue
-                            q=frame.rotation
-                            yaw=math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
-                            sample[key]=(frame.translation.x,frame.translation.y,yaw)
+                scan=preceding(scans,target)
+                if scan is not None and target-stamp(scan)<=1.:
+                    sample.update(scan_ranges=np.asarray(scan.ranges,np.float32),scan_stamp=stamp(scan),
+                                  scan_frame=scan.header.frame_id,scan_angle_min=scan.angle_min,
+                                  scan_angle_increment=scan.angle_increment,scan_range_min=scan.range_min,
+                                  scan_range_max=scan.range_max)
+                    at=Time.from_msg(scan.header.stamp)
+                    for key,dst,src in [('map_pose','map','base_link'),('odom_pose','odom','base_link'),
+                                        ('laser_pose','base_link',scan.header.frame_id)]:
+                        try:
+                            frame=transforms.lookup_transform(dst,src,at).transform
+                        except TransformException:
+                            continue
+                        q=frame.rotation
+                        yaw=math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
+                        sample[key]=(frame.translation.x,frame.translation.y,yaw)
                 if len(sample)>2:
                     tmp=out/(path.stem+'.tmp')
                     with tmp.open('wb') as stream:

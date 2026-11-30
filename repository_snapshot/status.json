@@ -2,7 +2,7 @@
   "mixed_73_unique": {
     "scope": "native_gazebo_candidate_campaign",
     "production": false,
-    "development_seeds": 104,
+    "development_seeds": 112,
     "confirmation_seeds": 16,
     "blind_seeds": 16,
     "conditional_reserve_seeds": 32,
@@ -41,7 +41,9 @@
     "conditional_combined_version": "1.5.2.73.13",
     "conditional_combined_fresh_seeds": 8,
     "same_marker_resume_challenger": "1.5.2.73.14",
-    "same_marker_cancel_evidence_seed": 730158
+    "same_marker_cancel_evidence_seed": 730158,
+    "mapped_escape_challenger": "1.5.2.73.15",
+    "unobserved_recovery_contact_seed": 730147
   },
   "mixed_72_2_escape": {
     "scope": "gazebo_candidate",

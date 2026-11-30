@@ -1,0 +1,86 @@
+--- a/src/osp_mission/osp_mission/escape_route.py
++++ b/src/osp_mission/osp_mission/escape_route.py
+@@ -3,7 +3,7 @@
+ 
+ import numpy as np
+ 
+-from osp_mission.adaptive_faces import indices
++from osp_mission.adaptive_faces import clearance_grid, indices
+ from osp_mission.r32_drive import grid_from_message
+ 
+ 
+@@ -20,13 +20,32 @@
+     return float(costs.mean())
+ 
+ 
++def returns_to_observed_space(grid, clearance, pose, bearing, distances):
++    """Allow an unknown start prefix only when the motion leads back into mapped free space."""
++    heading = pose[2] + bearing
++    points = pose[:2] + distances[:, None] * np.array([math.cos(heading), math.sin(heading)])
++    row, col = indices(grid, points)
++    if (row.min() < 0 or col.min() < 0 or row.max() >= grid.cells.shape[0]
++            or col.max() >= grid.cells.shape[1]):
++        return False
++    values = grid.cells[row, col]
++    if np.any(values > 25) or clearance[row[-1], col[-1]] < .23:
++        return False
++    unknown = values < 0
++    if np.any(unknown & (distances > .20)):
++        return False
++    # Once the centre has entered mapped space it cannot cross another unknown strip.
++    return not np.any(unknown[1:] & ~unknown[:-1])
++
++
+ class EscapeRoutes:
+-    def __init__(self):
++    def __init__(self, *, require_observed_space=False):
++        self.require_observed_space = require_observed_space
+         self.anchor = None
+         self.attempts = []
+ 
+     def select(self, global_grid, local_grid, map_pose, local_pose, odom_pose,
+-               scan, laser_pose, step, minimum_range, half_width):
++               scan, laser_pose, step, minimum_range, half_width, *, slam_grid=None):
+         # History follows odom, so map corrections and rolling costmap origins do not revive a failed goal.
+         if self.anchor is None or np.linalg.norm(odom_pose[:2] - self.anchor) >= .30:
+             self.anchor = odom_pose[:2].copy()
+@@ -39,6 +58,9 @@
+         valid = np.isfinite(ranges) & (ranges >= scan.range_min) & (ranges <= scan.range_max)
+         angles = scan.angle_min + np.arange(len(ranges)) * scan.angle_increment + laser_pose[2]
+         ds = np.linspace(0., step, math.ceil(step / (.5 * min(global_grid.resolution, local_grid.resolution))) + 1)
++        if self.require_observed_space and slam_grid is None:
++            return None
++        clearance = clearance_grid(slam_grid) if slam_grid is not None else None
+         options = []
+         for bearing in np.deg2rad(np.arange(-180, 180, 10)):
+             ray = np.array([math.cos(bearing), math.sin(bearing)])
+@@ -49,6 +71,9 @@
+             if (sector.sum() < max(1, math.floor(2 * half_width / abs(scan.angle_increment)) - 1)
+                     or not valid[sector].all()
+                     or np.min(ranges[sector]) < np.linalg.norm(from_laser) + minimum_range - step):
++                continue
++            if slam_grid is not None and not returns_to_observed_space(
++                    slam_grid, clearance, map_pose, bearing, ds):
+                 continue
+             global_cost = route_cost(global_grid, map_pose, bearing, ds)
+             local_cost = route_cost(local_grid, local_pose, bearing, ds)
+@@ -102,5 +127,7 @@
+         laser = pose_of(owner.tf.lookup_transform(base, scan.header.frame_id, stamps[2]))
+     except TransformException:
+         return None
++    slam_grid = getattr(getattr(owner, 'live_objects', None), 'grid', None)
+     return owner.escape_routes.select(grid_from_message(global_msg), grid_from_message(local_msg),
+-                                     map_pose, local_pose, odom_pose, scan, laser, step, need, half_width)
++                                     map_pose, local_pose, odom_pose, scan, laser, step, need, half_width,
++                                     slam_grid=slam_grid)
+--- a/src/osp_mission/osp_mission/mission.py
++++ b/src/osp_mission/osp_mission/mission.py
+@@ -634,7 +634,7 @@
+         else:
+             self.start_sweep_remaining = math.tau
+         self.start_sweep_attempts = 0
+-        self.escape_routes = EscapeRoutes()
++        self.escape_routes = EscapeRoutes(require_observed_space=True)
+         self.first_departure_pending=True
+         self.started=self.now(); self.state='running'; self.targets={}; res.success=True; res.message='Mission started'
+         if self.p('undock'): self.send(self.undock,Undock.Goal(),'undock')

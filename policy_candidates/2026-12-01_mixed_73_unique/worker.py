@@ -53,7 +53,7 @@ class Worker:
         seed=j['seed']
         trial=self.suite/'runs'/str(seed)
         base=self.home if self.vm else self.suite.parent
-        stages = ('mixed722-escape-backup0','mixed73-r1-q','mixed73-r2-q','mixed73-r3','mixed73-r4','mixed73-r5','mixed73-r6','mixed73-r7','mixed73-r8','mixed73-r9','mixed73-r10','mixed73-r11-observed','mixed73-r12','mixed73-r13','mixed73-r14') if self.vm else ('stage-mixed73-r0','stage-mixed73-r1-q','stage-mixed73-r2-q','stage-mixed73-r3','stage-mixed73-r4','stage-mixed73-r5','stage-mixed73-r6','stage-mixed73-r7','stage-mixed73-r8','stage-mixed73-r9','stage-mixed73-r10','stage-mixed73-r11-observed','stage-mixed73-r12','stage-mixed73-r13','stage-mixed73-r14')
+        stages = ('mixed722-escape-backup0','mixed73-r1-q','mixed73-r2-q','mixed73-r3','mixed73-r4','mixed73-r5','mixed73-r6','mixed73-r7','mixed73-r8','mixed73-r9','mixed73-r10','mixed73-r11-observed','mixed73-r12','mixed73-r13','mixed73-r14','mixed73-r15') if self.vm else ('stage-mixed73-r0','stage-mixed73-r1-q','stage-mixed73-r2-q','stage-mixed73-r3','stage-mixed73-r4','stage-mixed73-r5','stage-mixed73-r6','stage-mixed73-r7','stage-mixed73-r8','stage-mixed73-r9','stage-mixed73-r10','stage-mixed73-r11-observed','stage-mixed73-r12','stage-mixed73-r13','stage-mixed73-r14','stage-mixed73-r15')
         ws=base/stages[int(j['version'].split('.')[1])]
         if source_hash(ws)!=j['source_settings_sha256']:
             raise ValueError(f'Frozen policy mismatch for {seed}')
