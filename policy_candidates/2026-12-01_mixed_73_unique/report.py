@@ -37,6 +37,10 @@ def incident_groups(scores, camera_replays):
         if r.get('max_no_navigate_s',0)>5:
             flag('goal_gap')
         info=r.get('bottlenecks',{})
+        if info.get('slow_metric_focus'):
+            flag('metric_focus_wait')
+        if any(not v.get('expected_id',True) for v in info.get('named_views',[])):
+            flag('unexpected_relook')
         if info.get('repeated_wall_runs'):
             flag('repeated_walls')
         if info.get('weak_returns_near_registered'):

@@ -132,6 +132,30 @@ def named_views(choices, goals, decisions, poses, targets, registration):
     return views
 
 
+def delayed_focus(root, choices, registration, end):
+    audits=rows(root/'native/marker_followups.jsonl')
+    result=[]
+    for r in choices:
+        ident=r.get('marker_id')
+        t=r['elapsed']
+        if r.get('reason')!='accepted_marker_followup' or ident is None:
+            continue
+        if any(earlier['id']==ident for earlier in result):
+            continue
+        next_confirmation=registration.get(ident)
+        until=next_confirmation if next_confirmation is not None else end
+        if until-t<90.:
+            continue
+        matches=[m for m in audits if m['id']==ident]
+        result.append(dict(id=ident,first_dispatched_s=round(t,3),
+                           registered_s=None if next_confirmation is None else round(next_confirmation,3),
+                           outstanding_s=round(until-t,3),
+                           first_measured_point=matches[0]['point'] if matches else None,
+                           followup_dispatches=sum(row.get('marker_id')==ident and
+                               row.get('reason')=='accepted_marker_followup' for row in choices)))
+    return result
+
+
 def diagnose(root, fixture):
     h=np.atleast_2d(np.genfromtxt(root/'headings.csv',delimiter=',',skip_header=1))
     h=h[np.isfinite(h).all(axis=1)]
@@ -203,6 +227,7 @@ def diagnose(root, fixture):
                 initial_rejected_decisions=rejected_start(root/'native/policy_decisions'),
                 planner_failures=dict(failures),planner_bt=planner_evidence(evidence),
                 checked_start_dispatches=log.count('Starting through scan-checked departure corridor'),
+                slow_metric_focus=delayed_focus(root,choices,registration,h[-1,0]),
                 named_views=named_views(choices,goals,decisions,h,targets,registration),
                 weak_returns_near_registered=revisits,interior_to_wall=switches,
                 missed_strong_arrivals=missed_strong_arrivals(root,choices,goals,registration),

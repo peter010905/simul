@@ -15,3 +15,13 @@ def test_named_goals_are_scored_in_world_and_registration_has_its_own_witness():
     assert good['goal_body_bearing_deg']==0 and good['actual_closest_to_goal_m']==0
     assert good['registered_before_next_choice_s']==6.4 and good['goal_marker_distance_m']==1.
     assert not bad['expected_id'] and 'goal_face_incidence_deg' not in bad
+
+
+def test_delayed_focus_counts_one_outstanding_interval_per_named_target(tmp_path):
+    from diagnose import delayed_focus
+    choices=[dict(elapsed=t,reason='accepted_marker_followup',marker_id=i)
+             for t,i in [(15.,3),(35.,9),(130.,3),(150.,12)]]
+    delayed=delayed_focus(tmp_path,choices,{3:145.,9:60.},260.)
+    assert [v['id'] for v in delayed]==[3,12]
+    assert delayed[0]['outstanding_s']==130 and delayed[0]['followup_dispatches']==2
+    assert delayed[1]['registered_s'] is None and delayed[1]['outstanding_s']==110
