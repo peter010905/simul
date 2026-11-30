@@ -1,0 +1,144 @@
+{
+  "seed": 730138,
+  "missing_id": 92,
+  "counts": {
+    "synchronized_decisions": 59,
+    "matched_compact_component": 58
+  },
+  "decisions_with_close_view": 11,
+  "opportunities": [
+    {
+      "elapsed_s": 118.112,
+      "native_decision": "quick_perimeter_pass",
+      "local_grid_used": false,
+      "decision_file": "0020.npz",
+      "decision_sha256": "9751fc4d0079cbd498974fd912856f40e7ee117c5c7e58d3d5789d6d2c467185",
+      "costmaps_sha256": "80f2b960f0bc6d52bfed781efad72b0424a868f64cce9ebd78d52e80d3c5b236",
+      "route_m": 4.1,
+      "goal_to_print_m": 1.141,
+      "body_bearing_deg": 15.7,
+      "face_angle_deg": 39.5
+    },
+    {
+      "elapsed_s": 126.612,
+      "native_decision": "quick_perimeter_pass",
+      "local_grid_used": false,
+      "decision_file": "0021.npz",
+      "decision_sha256": "4e2733952589bd35e207680edbcd37e4a164d9784fd48ef19f45d297951c4daa",
+      "costmaps_sha256": "db08d69c32d45bf9eb72bf2d3f534aa5510040033ef9718a3d11289a84298ffb",
+      "route_m": 3.25,
+      "goal_to_print_m": 1.15,
+      "body_bearing_deg": 16.3,
+      "face_angle_deg": 40.2
+    },
+    {
+      "elapsed_s": 132.112,
+      "native_decision": "quick_perimeter_pass",
+      "local_grid_used": false,
+      "decision_file": "0022.npz",
+      "decision_sha256": "0683a7a9cb162d8c8bb0bdb2e47180edad85c6df5b89355f4afa6dde0bab8f23",
+      "costmaps_sha256": "f1af1cdd1de32b6ccfbef257e7cbeeb97ac5ec35a15d33f78ab0defb80954465",
+      "route_m": 4.85,
+      "goal_to_print_m": 1.347,
+      "body_bearing_deg": 15.5,
+      "face_angle_deg": 39.4
+    },
+    {
+      "elapsed_s": 136.612,
+      "native_decision": "wall_marker_evidence",
+      "local_grid_used": false,
+      "decision_file": "0023.npz",
+      "decision_sha256": "ce8a52a077415a3e83f27edc52dcce0fed17cc8968f3444fecb0d954d73d79bb",
+      "costmaps_sha256": "6535a0ba5884801d66f5dcc2b37e162a0b6615e6721f4ae707c5807760f365e7",
+      "route_m": 4.95,
+      "goal_to_print_m": 1.152,
+      "body_bearing_deg": 15.6,
+      "face_angle_deg": 39.6
+    },
+    {
+      "elapsed_s": 148.112,
+      "native_decision": "accepted_marker_followup",
+      "local_grid_used": false,
+      "decision_file": "0024.npz",
+      "decision_sha256": "784087a153b869a00e27e51cfe70d066bac11e0330736a650492917e117fdf86",
+      "costmaps_sha256": "630ed1b829aa88c283cc1f3c5b819f51375e92c2d26c161625754af94ca6998c",
+      "route_m": 1.45,
+      "goal_to_print_m": 1.135,
+      "body_bearing_deg": 16.3,
+      "face_angle_deg": 40.0
+    },
+    {
+      "elapsed_s": 152.112,
+      "native_decision": "wall_marker_evidence",
+      "local_grid_used": false,
+      "decision_file": "0025.npz",
+      "decision_sha256": "0fc2fe6bf7a58f5fddf2efa2b67fa728286f8d0819b15edb6d30a43745f999d2",
+      "costmaps_sha256": "cceda522ca0457569b8d73ff4039ef54f4327c225de715bc53637d913daf8805",
+      "route_m": 1.55,
+      "goal_to_print_m": 1.123,
+      "body_bearing_deg": 15.8,
+      "face_angle_deg": 39.8
+    },
+    {
+      "elapsed_s": 154.616,
+      "native_decision": "quick_perimeter_pass",
+      "local_grid_used": false,
+      "decision_file": "0026.npz",
+      "decision_sha256": "49bbce24bd988ce2d6c4cc9ced3e846aeb02463d614a1915f242405c794758ba",
+      "costmaps_sha256": "ddd9652e920351d7ce44e4c12eb4b7ade70ccbb5cb1897b6945d00bb34f01fd0",
+      "route_m": 1.25,
+      "goal_to_print_m": 1.117,
+      "body_bearing_deg": 5.6,
+      "face_angle_deg": 15.6
+    },
+    {
+      "elapsed_s": 162.112,
+      "native_decision": "quick_perimeter_pass",
+      "local_grid_used": false,
+      "decision_file": "0027.npz",
+      "decision_sha256": "7b0bbc9f9c53b17488b5ba1084d0c969ef5e3bd9db5276792254628a78e8bb11",
+      "costmaps_sha256": "576eea01f13106e4cde531c3fae3369e83f67c0e7e9dbd667106b0b1f949b62c",
+      "route_m": 3.25,
+      "goal_to_print_m": 1.118,
+      "body_bearing_deg": 5.3,
+      "face_angle_deg": 15.6
+    },
+    {
+      "elapsed_s": 168.112,
+      "native_decision": "quick_perimeter_pass",
+      "local_grid_used": false,
+      "decision_file": "0028.npz",
+      "decision_sha256": "77467a94259e0fb0f02150522c31d682d7221875cb0a02dbb1e94215766d04e8",
+      "costmaps_sha256": "3dd79a6546d56108cb1a91ddb155cd8036ebb90bbcac50699d1dfa7fd40e766b",
+      "route_m": 4.75,
+      "goal_to_print_m": 1.495,
+      "body_bearing_deg": 16.8,
+      "face_angle_deg": 22.7
+    },
+    {
+      "elapsed_s": 255.112,
+      "native_decision": "verified_marker_approach",
+      "local_grid_used": false,
+      "decision_file": "0033.npz",
+      "decision_sha256": "3eef4bcac7b2c37cd545e843b9f68231447c7b1c37251b45af37fba87bd223e7",
+      "costmaps_sha256": "3f6b0564ec3344da73d040b02f97644fd5001b7de5132d5aaa024e29205fcd85",
+      "route_m": 1.45,
+      "goal_to_print_m": 1.15,
+      "body_bearing_deg": 15.9,
+      "face_angle_deg": 39.9
+    },
+    {
+      "elapsed_s": 267.152,
+      "native_decision": "wall_box_gain_per_second",
+      "local_grid_used": false,
+      "decision_file": "0034.npz",
+      "decision_sha256": "69d275d1bec06a7c1a65f380b4eebe070928e146fe73af3ff3a8a944ae6d78c7",
+      "costmaps_sha256": "0f1d5dcdb8f2b9bcf3f6f0256ed214ee0dc42a9bf538f3d192f4f7406bf422ba",
+      "route_m": 1.75,
+      "goal_to_print_m": 1.116,
+      "body_bearing_deg": 6.6,
+      "face_angle_deg": 14.8
+    }
+  ],
+  "scope": "Post-run target-directed upper bound on recorded SLAM and global Nav2 grids. Rolling local grid used only with a recorded transform or map frame. Previous exclusions, controller execution and optical occlusion by objects above the scan plane are unverified."
+}
