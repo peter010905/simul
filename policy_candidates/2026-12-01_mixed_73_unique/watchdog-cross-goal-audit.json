@@ -1,0 +1,152 @@
+{
+  "method": "Match each mission no_progress_10s cancellation to the currently active native NavigateToPose. Include actions less than 5 s old with two independent body poses. Yaw is accumulated absolute yaw. Ten-second excursion is maximum distance from first sampled position. Times use the native mission clock fit. All included runs have a completed score.",
+  "runs": [
+    730001,
+    730002,
+    730003,
+    730005,
+    730007,
+    730097,
+    730098,
+    730105,
+    730107,
+    730113,
+    730114,
+    730116,
+    730121,
+    730122,
+    730123,
+    730137,
+    730138,
+    730139,
+    730145,
+    730147,
+    730157,
+    730158,
+    730159,
+    730161,
+    730162,
+    730164,
+    730182,
+    730183,
+    730184,
+    730187,
+    730189,
+    730194,
+    730196,
+    730207
+  ],
+  "n_runs": 34,
+  "n_affected_runs": 7,
+  "n_actions": 8,
+  "examples": {
+    "730003": [
+      {
+        "nav_begin_s": 98.198,
+        "mission_cancel_s": 100.162,
+        "active_s": 1.963,
+        "distance_in_current_action_m": 0.005,
+        "rotation_in_current_action_deg": 49.4,
+        "ten_second_max_offset_m": 0.0103
+      }
+    ],
+    "730107": [
+      {
+        "nav_begin_s": 396.568,
+        "mission_cancel_s": 397.426,
+        "active_s": 0.858,
+        "distance_in_current_action_m": 0.0258,
+        "rotation_in_current_action_deg": 11.1,
+        "ten_second_max_offset_m": 0.0258
+      }
+    ],
+    "730116": [
+      {
+        "nav_begin_s": 353.633,
+        "mission_cancel_s": 353.741,
+        "active_s": 0.107,
+        "distance_in_current_action_m": 0.0,
+        "rotation_in_current_action_deg": 0.0,
+        "ten_second_max_offset_m": 0.0879
+      }
+    ],
+    "730138": [
+      {
+        "nav_begin_s": 421.593,
+        "mission_cancel_s": 423.512,
+        "active_s": 1.919,
+        "distance_in_current_action_m": 0.012,
+        "rotation_in_current_action_deg": 62.7,
+        "ten_second_max_offset_m": 0.012
+      }
+    ],
+    "730183": [
+      {
+        "nav_begin_s": 369.244,
+        "mission_cancel_s": 371.516,
+        "active_s": 2.273,
+        "distance_in_current_action_m": 0.0302,
+        "rotation_in_current_action_deg": 81.5,
+        "ten_second_max_offset_m": 0.0863
+      }
+    ],
+    "730184": [
+      {
+        "nav_begin_s": 312.034,
+        "mission_cancel_s": 316.539,
+        "active_s": 4.504,
+        "distance_in_current_action_m": 0.0,
+        "rotation_in_current_action_deg": 6.7,
+        "ten_second_max_offset_m": 0.0002
+      }
+    ],
+    "730207": [
+      {
+        "nav_begin_s": 170.969,
+        "mission_cancel_s": 174.27,
+        "active_s": 3.3,
+        "distance_in_current_action_m": 0.0888,
+        "rotation_in_current_action_deg": 12.0,
+        "ten_second_max_offset_m": 0.0888
+      },
+      {
+        "nav_begin_s": 247.642,
+        "mission_cancel_s": 250.096,
+        "active_s": 2.454,
+        "distance_in_current_action_m": 0.0003,
+        "rotation_in_current_action_deg": 4.1,
+        "ten_second_max_offset_m": 0.0003
+      }
+    ]
+  },
+  "730207_final": {
+    "strict_pass": true,
+    "raw_strict_pass": true,
+    "all_gates": false,
+    "registered_s": {
+      "761": 64.152,
+      "951": 153.16799999999998,
+      "86": 397.17199999999997
+    },
+    "near_after_registration_s": {
+      "761": 74.86800000000001,
+      "951": 156.368,
+      "86": 402.928
+    },
+    "onboard_proof_s": {
+      "761": 75.70400000000001,
+      "951": 157.224,
+      "86": 403.176
+    },
+    "freeze_pct": 16.103618111367666,
+    "max_no_navigate_s": 7.005146086281854,
+    "longest_gap_motion": {
+      "freeze_s": 1.8199999999999932,
+      "freeze_pct": 25.9809000066978,
+      "pose_covered_s": 7.005146086281854,
+      "sampled_until": 403.58799999999997,
+      "distance_m": 0.20058303206173395,
+      "absolute_rotation_rad": 1.8137941728592404
+    }
+  }
+}

@@ -218,6 +218,36 @@ def continued_actions(log, align, registration):
     return results
 
 
+def recent_goal_stalls(log, align, poses):
+    """A ten-second translation watchdog can span more than one NavigateToPose."""
+    pattern = (r'\[([0-9.]+)\] \[(bt_navigator|mission)\]: '
+               r'(Begin navigating[^\n]*|Goal (?:succeeded|canceled|aborted|failed)'
+               r'|Navigation failed|Cancel nav: no_progress_10s)')
+    events = sorted((float(epoch),node,msg) for epoch,node,msg in re.findall(pattern,log))
+    active = None
+    records = []
+    for epoch,node,msg in events:
+        t = align(epoch)
+        if node=='bt_navigator':
+            active = t if msg.startswith('Begin navigating') else None
+            continue
+        if active is None or not 0 <= t-active < 5.:
+            continue
+        new = poses[(poses[:,0]>=active) & (poses[:,0]<=t)]
+        history = poses[(poses[:,0]>=t-10.) & (poses[:,0]<=t)]
+        if len(new)<2 or len(history)<2:
+            continue
+        yaw = np.abs((np.diff(new[:,3])+math.pi) % math.tau-math.pi).sum()
+        excursion = np.linalg.norm(history[:,1:3]-history[0,1:3],axis=1).max()
+        motion = np.linalg.norm(np.diff(new[:,1:3],axis=0),axis=1).sum()
+        records.append(dict(nav_begin_s=round(active,3),mission_cancel_s=round(t,3),
+            active_s=round(t-active,3),distance_in_current_action_m=round(float(motion),4),
+            rotation_in_current_action_deg=round(math.degrees(float(yaw)),1),
+            ten_second_max_offset_m=round(float(excursion),4)))
+        active = None
+    return records
+
+
 def diagnose(root, fixture):
     h=np.atleast_2d(np.genfromtxt(root/'headings.csv',delimiter=',',skip_header=1))
     h=h[np.isfinite(h).all(axis=1)]
@@ -301,10 +331,13 @@ def diagnose(root, fixture):
     evidence=root.parent.parent/'costmap_evidence'/root.name/'bt-events.jsonl'
     last_status=json.loads((root/'metrics.json').read_text()).get('last_policy_status',{})
     maintained = []
-    if 'Continuing active bearing goal for ranged marker' in log:
+    short_stalls = []
+    if 'Cancel nav: no_progress_10s' in log or 'Continuing active bearing goal for ranged marker' in log:
         from evaluate import clocks
-        maintained = continued_actions(log,clocks(root),registration)
-    return dict(unserved_fitted_goals=first_box_goals,box_surface_choices=box_surface_choices(choices,decisions,h,boxes,targets,registration),
+        align = clocks(root)
+        maintained = continued_actions(log,align,registration)
+        short_stalls = recent_goal_stalls(log,align,h)
+    return dict(short_nav_watchdog_cancels=short_stalls,unserved_fitted_goals=first_box_goals,box_surface_choices=box_surface_choices(choices,decisions,h,boxes,targets,registration),
                 readable_frame_wakeups=log.count('Replanning after settled readable-marker frames'),
                 continued_metric_actions=maintained,contacts=contacts(fixture,h,events,zero),floor_depth=last_status.get('floor_depth'),
                 initial_rejected_decisions=rejected_start(root/'native/policy_decisions'),

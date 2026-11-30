@@ -60,3 +60,17 @@ def test_box_choices_use_observed_pose_unique_box_and_time_of_registration():
     assert (stats['interior_goals'],stats['synchronized'],stats['unique_box_goals'])==(5,4,3)
     assert stats['by_marker']=={'0':dict(before_registration=[1.],after_registration=[3.]),
                                 '4':dict(before_registration=[5.],after_registration=[])}
+
+
+def test_watchdog_report_respects_current_action_and_pose_motion():
+    from diagnose import recent_goal_stalls
+    log='\n'.join(['[1.0] [bt_navigator]: Begin navigating from old pose',
+                   '[11.0] [mission]: Cancel nav: no_progress_10s',
+                   '[11.1] [bt_navigator]: Goal canceled',
+                   '[12.0] [bt_navigator]: Begin navigating from new pose',
+                   '[14.0] [mission]: Cancel nav: no_progress_10s',
+                   '[14.01] [bt_navigator]: Goal canceled',
+                   '[15.0] [mission]: Cancel nav: no_progress_10s'])
+    h=np.array([[s,0.,0.,.4*(s-12.) if s>=12. else 0.] for s in range(16)])
+    assert recent_goal_stalls(log,lambda v:v,h)==[dict(nav_begin_s=12.,mission_cancel_s=14.,
+        active_s=2.,distance_in_current_action_m=0.,rotation_in_current_action_deg=45.8,ten_second_max_offset_m=0.)]
