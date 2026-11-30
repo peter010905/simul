@@ -1,0 +1,117 @@
+{
+  "assignment": {
+    "seed": 730003,
+    "host": "v100",
+    "version": "73.1",
+    "phase": "development",
+    "profile": "chairs-removed",
+    "start": {
+      "x": 0.27500000000000036,
+      "y": 0.9749999999999996,
+      "yaw": -2.745461266666271
+    },
+    "world_sha256": "8b7e29d9124331c557f668a05d5f30fd96d0636de80e3c2c34cf6d11f1435e9e",
+    "source_settings_sha256": "0c33786e043adce373f1c9a24600d08bbbc40cd86a0ddda1ea2fb2f974b38375"
+  },
+  "policy_git_commit": "3c27515fc06274671ea0374d77e29d943b78e4d3",
+  "receipt": {
+    "seed": 730003,
+    "host": "v100",
+    "phase": "development",
+    "version": "73.1",
+    "profile": "chairs-removed",
+    "world_sha256": "8b7e29d9124331c557f668a05d5f30fd96d0636de80e3c2c34cf6d11f1435e9e",
+    "source_settings_sha256": "0c33786e043adce373f1c9a24600d08bbbc40cd86a0ddda1ea2fb2f974b38375",
+    "actual_start": [
+      0.27412708150854836,
+      0.9748496921382815,
+      -2.7451671405731704
+    ],
+    "strict_pass": false,
+    "raw_strict_pass": false,
+    "evaluator_sha256": "4183d0860e5d15b8467a8ca36165163759efe8f1fb6db1c40c6a1070c65ab442",
+    "all_gates": false,
+    "elapsed_sim_s": 600.0,
+    "reason": "common_time_limit",
+    "saved_ids": [
+      873,
+      928
+    ],
+    "unexpected_ids": [],
+    "saved_errors_m": {
+      "873": 0.006264609773821123,
+      "928": 0.0505854977340743
+    },
+    "bumper_events": 0,
+    "freeze_pct": 13.266666666666659,
+    "max_no_navigate_s": 7.001043265116621,
+    "raw_registered_pose_witness": {
+      "928": {
+        "sim_s": 320.65999999999997,
+        "distance_m": 0.8648507588362807
+      },
+      "873": {
+        "sim_s": 32.5,
+        "distance_m": 1.494013146251733
+      }
+    },
+    "onboard_proof_s": {
+      "873": 32.696000000000005,
+      "928": 321.176
+    },
+    "metrics_sha256": "ae9ff77657b5eb09ac71ac3426cc18287a19a0740bf65e44a9a5c33d6893b835",
+    "bottlenecks": {
+      "weak_returns_near_registered": [],
+      "interior_to_wall": [],
+      "repeated_wall_runs": [
+        {
+          "start": 97.688,
+          "end": 311.688,
+          "duration": 214.0,
+          "selections": 12
+        },
+        {
+          "start": 321.188,
+          "end": 376.688,
+          "duration": 55.5,
+          "selections": 3
+        },
+        {
+          "start": 389.236,
+          "end": 599.98,
+          "duration": 210.744,
+          "selections": 11
+        }
+      ],
+      "nav_cancel_reasons": {
+        "marker_hint": 7,
+        "readable_marker": 2,
+        "navigation_stalled": 1,
+        "no_progress_": 1
+      },
+      "stationary_over_2s": 2,
+      "longest_stationary_spells": [
+        {
+          "start": 88.52,
+          "end": 98.44,
+          "duration": 9.92,
+          "world": [
+            6.552,
+            4.169
+          ],
+          "last_selected_reason": "wall_box_gain_per_second"
+        },
+        {
+          "start": 0.02,
+          "end": 3.24,
+          "duration": 3.22,
+          "world": [
+            0.274,
+            0.975
+          ],
+          "last_selected_reason": null
+        }
+      ]
+    }
+  }
+}
