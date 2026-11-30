@@ -123,7 +123,7 @@ def diagnose(root, fixture):
                             world=xy,last_selected_reason=latest.get('reason')))
     return dict(weak_returns_near_registered=revisits,interior_to_wall=switches,
                 repeated_wall_runs=wall_runs(choices,h[-1,0],registration),
-                nav_cancel_reasons=dict(Counter(re.findall(r'\[mission\]: Cancel nav: ([a-z_]+)',log))),
+                nav_cancel_reasons=dict(Counter(re.findall(r'\[mission\]: Cancel nav: ([a-z0-9_]+)',log))),
                 stationary_over_2s=len(stops),longest_stationary_spells=biggest)
 
 

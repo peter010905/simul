@@ -183,6 +183,7 @@ class Worker:
         active=self.running()
         pending=[]
         info=[]
+        scored_parent=False
         for j in jobs:
             seed=j['seed']
             root=self.suite/'runs'/str(seed)
@@ -203,6 +204,7 @@ class Worker:
             elif (root/'metrics.json').is_file():
                 try:
                     self.score(j)
+                    scored_parent |= j['version']=='73.5'
                 except (ValueError, KeyError, subprocess.SubprocessError) as exc:
                     detail=getattr(exc,'stderr',None) or str(exc)
                     save(self.scores/f'{seed}.json',dict(seed=seed,host=self.host,version=j['version'],
@@ -218,7 +220,9 @@ class Worker:
                 elif time.time()-admitted.stat().st_mtime>60:
                     save(self.scores/f'{seed}.json',dict(seed=seed,host=self.host,version=j['version'],
                          infra_error='No observer output after admission'))
-        if shutil.disk_usage(self.suite).free>3*1024**3:
+        # Let the coordinator see a terminal parent receipt before filling its released slot.
+        # Next tick still admits work if publication is slow or the candidate does not qualify.
+        if not scored_parent and shutil.disk_usage(self.suite).free>3*1024**3:
             # Give newly admitted development revisions a first trial before repeating older revisions.
             attempts=Counter(j['version'] for j in jobs if (self.ops/f"admitted-{j['seed']}.json").exists())
             ready=[j for j in pending if (self.ops/('tested-'+j['version'])).exists()]
