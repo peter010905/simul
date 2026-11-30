@@ -226,6 +226,7 @@ def diagnose(root, fixture):
     return dict(contacts=contacts(fixture,h,events,zero),floor_depth=last_status.get('floor_depth'),
                 initial_rejected_decisions=rejected_start(root/'native/policy_decisions'),
                 planner_failures=dict(failures),planner_bt=planner_evidence(evidence),
+                continued_metric_bearing_ids=[int(i) for i in re.findall(r'Continuing active bearing goal for ranged marker (\d+)',log)],
                 checked_start_dispatches=log.count('Starting through scan-checked departure corridor'),
                 slow_metric_focus=delayed_focus(root,choices,registration,h[-1,0]),
                 named_views=named_views(choices,goals,decisions,h,targets,registration),

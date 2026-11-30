@@ -1,0 +1,69 @@
+{
+  "seed": 730158,
+  "registration": {
+    "353": 44.932,
+    "958": 142.444,
+    "359": 368.948
+  },
+  "checked": [
+    {
+      "id": 359,
+      "decision_s": 77.44,
+      "elapsed_cancel_s": 78.799,
+      "matched_executing_goal_xy": [
+        -40.007821015314185,
+        22.5540854115474
+      ],
+      "goal_yaw": -0.8024922905525079,
+      "previous_measured_point_map": [
+        -39.57234418391511,
+        22.11034205846665
+      ],
+      "previous_camera_map": [
+        -41.374128872116515,
+        23.770168018887794
+      ],
+      "range_at_goal_m": 0.622,
+      "heading_error_deg": 0.44,
+      "guard_on_previous_metric_point": true,
+      "events": [
+        {
+          "t": 77.777,
+          "node": "bt_navigator",
+          "message": "Begin navigating from current location (-40.94, 23.52) to (-40.01, 22.55)"
+        },
+        {
+          "t": 78.797,
+          "node": "mission",
+          "message": "Ranged marker candidate 359, 14.0 px, queued for a closer view"
+        },
+        {
+          "t": 78.799,
+          "node": "mission",
+          "message": "Pausing navigation for marker 359, deferred=False"
+        },
+        {
+          "t": 78.799,
+          "node": "mission",
+          "message": "Cancel nav: marker_hint"
+        },
+        {
+          "t": 78.804,
+          "node": "bt_navigator",
+          "message": "Goal canceled"
+        },
+        {
+          "t": 80.147,
+          "node": "bt_navigator",
+          "message": "Begin navigating from current location (-40.72, 23.34) to (-40.98, 21.75)"
+        },
+        {
+          "t": 80.788,
+          "node": "mission",
+          "message": "Ranged marker candidate 359, 15.0 px, queued for a closer view"
+        }
+      ]
+    }
+  ],
+  "scope": "Action and cancellation from native logs. Replay geometry uses saved metric focus evidence prior to the cancellation. The exact incoming cue coordinates were not logged."
+}

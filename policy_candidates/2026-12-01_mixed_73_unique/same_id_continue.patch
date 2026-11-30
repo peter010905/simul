@@ -1,0 +1,57 @@
+--- a/src/osp_mission/osp_mission/marker_focus.py
++++ b/src/osp_mission/osp_mission/marker_focus.py
+@@ -6,6 +6,29 @@
+ 
+ from osp_mission.edge_policy import visible
+ from osp_mission.policy import wrap
++
++
++def still_observes_hint(goal, active, hint, ident, now):
++    """A new metric sighting can confirm the suitability of the current bearing goal."""
++    if not goal or goal.get('bearing_advance_id') != ident or not hint:
++        return False
++    nav_pose = getattr(getattr(active, 'pose', None), 'pose', None)
++    if nav_pose is None or not 0. <= now-hint['stamp'] <= 8.:
++        return False
++    x, y = goal['x'], goal['y']
++    if math.hypot(nav_pose.position.x-x, nav_pose.position.y-y) > .05:
++        return False
++    point, observer = np.asarray(hint['point']), np.asarray(hint['observer'])
++    to_print = point - (x, y)
++    distance = np.linalg.norm(to_print)
++    from_observer = point-observer
++    depth = np.linalg.norm(from_observer)
++    if not .4 <= distance <= 1.45 or not depth >= .5:
++        return False
++    if float(to_print @ from_observer) < .50*distance*depth:
++        return False
++    heading = math.atan2(to_print[1], to_print[0])
++    return abs(math.remainder(goal['yaw']-heading, math.tau)) <= math.radians(25)
+ 
+ 
+ class MarkerFocus:
+--- a/src/osp_mission/osp_mission/mission.py
++++ b/src/osp_mission/osp_mission/mission.py
+@@ -41,7 +41,7 @@
+ from osp_mission.policy_audit import save as save_policy_audit
+ from osp_mission.lifecycle_readiness import Nav2Readiness
+ from osp_mission.drive_readiness import DriveReadiness
+-from osp_mission.marker_focus import MarkerFocus
++from osp_mission.marker_focus import MarkerFocus, still_observes_hint
+ from osp_mission.marker_approach import search_open
+ from osp_mission.work_rules import marker_task_dispatched
+ from osp_mission.marker_directed_look import MarkerDirectedLook
+@@ -598,6 +598,13 @@
+             return False
+         clock = self.get_clock().now().nanoseconds/1e9
+         for ident in identities:
++            hint = getattr(self.marker_focus,'hints',{}).get(ident)
++            if still_observes_hint(getattr(self,'inspection_goal',None), getattr(self,'active_goal',None),
++                                   hint, ident, clock):
++                if not self.inspection_goal.get('continued_metric_hint'):
++                    self.inspection_goal['continued_metric_hint'] = True
++                    self.get_logger().info(f'Continuing active bearing goal for ranged marker {ident}')
++                continue
+             if self.marker_focus.request_interrupt(ident, self.targets, clock, deferred=deferred):
+                 self.get_logger().info(f"Pausing navigation for marker {ident}, deferred={deferred}")
+                 self.cancel_action('marker_hint')

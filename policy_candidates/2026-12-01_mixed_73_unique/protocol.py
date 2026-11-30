@@ -19,6 +19,7 @@ HASHES={
     '73.11':'b37705f11a45cc92efbcfba105a852f4443763b15eb36f763589d0ac606da9f2',
     '73.12':'6f554197ebb8376d3061e371430b7a70d0aa5fdbeb6e242f5c5f9d226fcd2470',
     '73.13':'4415331bfa78890f3b2f08c86aa7478145f342be9536e2992aade52be6d171f3',
+    '73.14':'8d55aac7ac11f76d8aae90a675da837c6555260cb17b60841ed3579fbcec566c',
 }
 VERSIONS=tuple(v for v in HASHES if v not in ('73.6','73.8','73.10','73.13'))
 
@@ -46,11 +47,11 @@ def with_challengers(jobs,fixtures):
     if any(j['phase']!='development' for j in jobs):
         return jobs
     merged=list(jobs)
-    for version,first in [('73.3',730089),('73.4',730097),('73.5',730105),('73.7',730121),('73.9',730137),('73.11',730153),('73.12',730161)]:
+    for version,first in [('73.3',730089),('73.4',730097),('73.5',730105),('73.7',730121),('73.9',730137),('73.11',730153),('73.12',730161),('73.14',730177)]:
         if any(j['version']==version for j in merged):
             continue
         for i in range(8):
-            case=(i+4)%8 if version=='73.11' else i
+            case=(i+{'73.11':4,'73.14':5}.get(version,0))%8
             host=('v100','vm')[(case+int(version.split('.')[-1])+1)%2]
             merged.insert(2+3*i,job(fixtures,first+case,host,version,'development'))
     return merged
