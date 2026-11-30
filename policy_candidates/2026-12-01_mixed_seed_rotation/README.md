@@ -18,7 +18,7 @@
 - 상자 완료 후보와 함께 비교하는 값은 성공한 후진 뒤의 대기 0·0.25·1초, Gazebo 벽 주행 때 이동 접선에서 벽 쪽으로 보는 각도 0·15·30°이다. 출력은 각 조합마다 독립 워크스페이스에 설치한다. 실물 설정과 기존 워크스페이스는 보존한다.
 - 두 시드 모두 기존 strict 채점과 원본 자세 검산을 통과해야 한다. 최대 NavigateToPose 공백 5초, Freeze 15%, 600초 마감도 적용한다. 고정 3701의 제한은 300초이다.
 - 기준 정책에서 실패한 항목을 회복하거나, 두 후보가 모두 기준을 만족할 때 평균 종료 시간을 5초 이상 줄이면서 Freeze를 높이지 않거나, 평균 Freeze를 1%p 이상 줄이면서 종료 시간을 늘리지 않은 경우 고정 시드 검증으로 진행한다.
-- 고정 세 시드까지 통과한 후보만 다음 회차의 비교 기준으로 기록한다. 기준 후보의 교체는 이 시뮬레이션 실험 안에서만 적용한다. 회차별 원본 영상 프레임, 시드별 점수, 시험한 파라미터와 채택 여부를 보존한다.
+- 독립 고정 시드에서 이미 실패한 동일 소스·월드 조합은 채택에서 제외한다. `failed_anchors.json`에 3802에서 0/3으로 종료된 `backup0-yaw0`의 소스와 월드 지문을 기록했다. 고정 세 시드까지 통과한 후보만 다음 회차의 비교 기준으로 기록한다. 기준 후보의 교체는 이 시뮬레이션 실험 안에서만 적용한다. 회차별 원본 영상 프레임, 시드별 점수, 시험한 파라미터와 채택 여부를 보존한다.
 
 ## 상자 후보 동시 검증
 
@@ -28,7 +28,7 @@
 
 V100의 사용자 systemd 서비스 `mixed722-seed-rotation.service`가 실행한다. 상태와 결과는 `~/osp-twin/home/classroom-twin/mixed722-rotation/`에 저장한다. `status.json`은 현재 회차·시드·역할, `round-*.json`은 완료한 회차의 채택 판정, `r*-*.json`은 시드별 독립 채점 결과다. `state.json`은 회차 사이에 저장하는 재시작 지점이다. 처리 중 서비스가 재시작되면 이미 완료한 결과를 읽고 살아 있는 해당 에피소드를 다시 연결한다.
 
-`stage_variant.py`, `rotate.py`, `test_rotation.py`, `completed_box.patch`, `test_box_completion.py`와 서비스 파일을 같은 디렉터리에 둔다. 동결한 .72.2의 `evaluate.py`, `test_freeze_recovery.py`, `pattern_samples.json` 및 .72의 원본 `score_episode.py`를 평가기에 함께 둔다. ROS Jazzy Gazebo 컨테이너는 localhost 이외의 네트워크가 없는 상태에서 실행된다. 반복 워커는 Gazebo 한 개를 사용하며 해당 호스트의 OSP Gazebo 두 자리 중 하나가 비었을 때 시작한다.
+`stage_variant.py`, `rotate.py`, `test_rotation.py`, `completed_box.patch`, `test_box_completion.py`, `failed_anchors.json`과 서비스 파일을 같은 디렉터리에 둔다. 동결한 .72.2의 `evaluate.py`, `test_freeze_recovery.py`, `pattern_samples.json` 및 .72의 원본 `score_episode.py`를 평가기에 함께 둔다. ROS Jazzy Gazebo 컨테이너는 localhost 이외의 네트워크가 없는 상태에서 실행된다. 반복 워커는 Gazebo 한 개를 사용하며 해당 호스트의 OSP Gazebo 두 자리 중 하나가 비었을 때 시작한다.
 
 ```bash
 systemctl --user status mixed722-seed-rotation.service

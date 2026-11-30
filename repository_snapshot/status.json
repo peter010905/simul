@@ -1,4 +1,14 @@
 {
+  "mixed_72_2_escape": {
+    "scope": "gazebo_candidate",
+    "parent": "mixed72.2 backup0-yaw0",
+    "physical_deployment": false,
+    "failed_seed": 3802,
+    "failed_parent_freeze_pct": 91.93,
+    "fixed_seed_result": "policy_candidates/2026-12-01_mixed_72_2_escape/result-3802.json",
+    "failed_pose_probe": "policy_candidates/2026-12-01_mixed_72_2_escape/gazebo-probe.json",
+    "capture_replay": "policy_candidates/2026-12-01_mixed_72_2_escape/grid-replay.json"
+  },
   "mixed_seed_rotation": {
     "scope": "gazebo_only",
     "baseline": "v1.5.2.72.2",

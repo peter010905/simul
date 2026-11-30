@@ -1,0 +1,48 @@
+{
+  "input_sha256": {
+    "failed-3802-live-inputs.npz": "4eaaee573b3910b2c330983f69af882d84cb5384560009accb3d9e7f9c3e4b73",
+    "navfn_raw.npz": "04bda9afbdd7c59094a61c56586bfde66d4bc4a3747a8f51c909df1aa6a495d4"
+  },
+  "original_goal": {
+    "map_xy": [
+      -52.6923049366,
+      19.2102101094
+    ],
+    "NavFn_path_poses": 0,
+    "Smac2D_path_poses": 14
+  },
+  "recovery_goals": [
+    {
+      "map_xy": [
+        -52.4092011409,
+        19.837583792
+      ],
+      "NavFn_path_poses": 0,
+      "Smac2D_path_poses": 13
+    },
+    {
+      "map_xy": [
+        -52.7052300219,
+        20.2493602151
+      ],
+      "NavFn_path_poses": 0,
+      "Smac2D_path_poses": 13
+    },
+    {
+      "map_xy": [
+        -52.9912819744,
+        19.1261004183
+      ],
+      "NavFn_path_poses": 0,
+      "Smac2D_path_poses": 13
+    },
+    {
+      "map_xy": [
+        -53.0062065773,
+        20.3260076048
+      ],
+      "NavFn_path_poses": 0,
+      "Smac2D_path_poses": 13
+    }
+  ]
+}

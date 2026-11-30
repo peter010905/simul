@@ -1,0 +1,82 @@
+--- a/osp_mission/mission.py
++++ b/osp_mission/mission.py
+@@ -37,6 +37,7 @@
+ from osp_mission.time_budget import choose as choose_before_deadline
+ from osp_mission import dock_geometry
+ from osp_mission.scan_safety import rear_clear
++from osp_mission.escape_route import EscapeRoutes, from_observations
+ from osp_mission.policy_audit import save as save_policy_audit
+ from osp_mission.lifecycle_readiness import Nav2Readiness
+ from osp_mission.drive_readiness import DriveReadiness
+@@ -627,6 +628,7 @@
+         else:
+             self.start_sweep_remaining = math.tau
+         self.start_sweep_attempts = 0
++        self.escape_routes = EscapeRoutes()
+         self.started=self.now(); self.state='running'; self.targets={}; res.success=True; res.message='Mission started'
+         if self.p('undock'): self.send(self.undock,Undock.Goal(),'undock')
+         return res
+@@ -646,6 +648,16 @@
+     def open_escape(self, step=.6, need=.9, half_width=math.radians(15), every=20.):
+         """.59: send a Nav2 goal `step` m toward the scan direction with the most free range
+         (at least `need` m within +-15 deg). Nav2 plans and collision-checks the motion."""
++        if self.hybrid is not None and self.p('use_sim_time'):
++            if self.now() - getattr(self, 'last_open_escape', -100.) < 2.:
++                return False
++            candidate = from_observations(self, step, need, half_width)
++            if candidate is None:
++                return False
++            point, heading, odom_endpoint, cost = candidate
++            self.escape_routes.attempts.append((odom_endpoint, cost))
++            self.get_logger().info(f'Recovery corridor to ({point[0]:.2f}, {point[1]:.2f}), cost {cost:.1f}')
++            return self.send_open_escape(*point, heading, use_recovery_grid=True)
+         if self.now()-getattr(self, 'last_open_escape', -100.) < every:
+             return False
+         scan = getattr(self, 'latest_scan', None)
+@@ -676,16 +688,22 @@
+         heading = yaw_of(tm.transform.rotation) + best[1]
+         x = tm.transform.translation.x + step*math.cos(heading)
+         y = tm.transform.translation.y + step*math.sin(heading)
++        self.get_logger().warning(f'No reachable goal; recovery step {step:.1f} m ({best[0]:.1f} m scan clearance)')
++        return self.send_open_escape(x, y, heading)
++
++    def send_open_escape(self, x, y, heading, *, use_recovery_grid=False):
+         self.last_open_escape = self.now()
+         self.inspection_goal = None
+         if self.navigation_flow is not None:
+             self.navigation_flow.current_goal = None
+         if self.hybrid is not None:
+             self.hybrid.schedule.wall_lap.dispatched({})
+-        self.get_logger().warning(f'No reachable goal and rear blocked; stepping {step:.1f} m toward open direction ({best[0]:.1f} m free)')
+         g = NavigateToPose.Goal(); g.pose.header.frame_id = self.p('map_frame'); g.pose.header.stamp = self.get_clock().now().to_msg()
+         g.pose.pose.position.x = x; g.pose.pose.position.y = y
+         g.pose.pose.orientation.z = math.sin(heading/2); g.pose.pose.orientation.w = math.cos(heading/2)
++        if use_recovery_grid:
++            from ament_index_python.packages import get_package_share_directory
++            g.behavior_tree = str(Path(get_package_share_directory('osp_mission')) / 'config' / 'recovery.xml')
+         self.send(self.nav, g, 'nav')
+         return True
+     def publish_known_obstacles(self):
+--- a/launch/robot.launch.py
++++ b/launch/robot.launch.py
+@@ -44,10 +44,18 @@
+ 
+     nav2_params=value('nav2_params') or str(pkg/'config/nav2.yaml')
+     flow_enabled = value('navigation_flow_enabled') == 'true'
+-    if flow_enabled or filtering:
++    recovery_grid = sim and value('planner') == 'edge'
++    if flow_enabled or filtering or recovery_grid:
+         nav_config = yaml.safe_load(Path(nav2_params).read_text())
+         from osp_mission.live_mask import configure
+-        configure(nav_config, value('namespace'))
++        if flow_enabled or filtering:
++            configure(nav_config, value('namespace'))
++        if recovery_grid:
++            planner = nav_config['planner_server']['ros__parameters']
++            if 'RecoveryGrid' not in planner['planner_plugins']:
++                planner['planner_plugins'].append('RecoveryGrid')
++            planner['RecoveryGrid'] = {'plugin': 'nav2_smac_planner::SmacPlanner2D',
++                                       'allow_unknown': False, 'tolerance': .05}
+         if filtering:
+             nav_config = route_costmap_scans(nav_config, raw_scan, planning_scan)
+         if flow_enabled:

@@ -1,0 +1,13 @@
+[
+  {
+    "seed": 3802,
+    "source_settings_sha256": "8905cc1c7a829528354bbd7ed452a0d8bb57ac45208ebddf999aecbbdf49dc31",
+    "world_sha256": "774eea6bd4308b0199d677bc915624d127ca467d592d914e506809636e6d4170",
+    "strict_pass": false,
+    "raw_strict_pass": false,
+    "elapsed_sim_s": 600.0,
+    "freeze_pct": 91.92666666666665,
+    "max_no_navigate_s": 28.666884150599287,
+    "evidence": "../2026-12-01_mixed_72_2_escape/failed-parent-3802.json"
+  }
+]

@@ -1,0 +1,201 @@
+{
+  "seed": 3802,
+  "workspace": "mixed722-rotate-backup0-yaw0",
+  "world_sha256": "774eea6bd4308b0199d677bc915624d127ca467d592d914e506809636e6d4170",
+  "source_settings_sha256": "8905cc1c7a829528354bbd7ed452a0d8bb57ac45208ebddf999aecbbdf49dc31",
+  "strict_pass": false,
+  "observer_strict": false,
+  "reason": "common_time_limit",
+  "elapsed_sim_s": 600.0,
+  "path_m": 10.220244635388475,
+  "expected_ids": [
+    131,
+    625,
+    936
+  ],
+  "registered_s": {},
+  "near_after_registration_s": {},
+  "onboard_proof_s": {},
+  "saved_ids": [],
+  "saved_errors_m": {},
+  "judge_errors_m": {},
+  "unexpected_ids": [],
+  "bumper_events": 0,
+  "metrics_sha256": "2cd70c7815ee598c4b93cd19834b8f2cf7f72f5cd258abb1c36a72a549b1942d",
+  "raw_registered_pose_witness": {},
+  "raw_strict_pass": false,
+  "freeze_s": 551.56,
+  "freeze_pct": 91.92666666666665,
+  "pose_covered_s": 599.8399999999999,
+  "sampled_until": 599.904,
+  "distance_m": 10.220244635388484,
+  "absolute_rotation_rad": 13.379297084186419,
+  "navigate_goals": 32,
+  "max_no_navigate_s": 28.666884150599287,
+  "longest_gap_s": [
+    55.03008846494696,
+    83.69697261554624
+  ],
+  "no_navigate_over_5_s": [
+    [
+      55.03,
+      83.697
+    ],
+    [
+      83.715,
+      104.583
+    ],
+    [
+      104.59,
+      125.504
+    ],
+    [
+      125.509,
+      145.464
+    ],
+    [
+      145.477,
+      168.529
+    ],
+    [
+      168.534,
+      191.532
+    ],
+    [
+      191.536,
+      215.557
+    ],
+    [
+      215.559,
+      239.008
+    ],
+    [
+      239.013,
+      262.503
+    ],
+    [
+      262.508,
+      284.964
+    ],
+    [
+      284.984,
+      308.01
+    ],
+    [
+      308.016,
+      329.479
+    ],
+    [
+      329.482,
+      351.953
+    ],
+    [
+      351.962,
+      375.544
+    ],
+    [
+      375.549,
+      398.502
+    ],
+    [
+      398.512,
+      422.055
+    ],
+    [
+      422.068,
+      444.577
+    ],
+    [
+      444.581,
+      468.041
+    ],
+    [
+      468.047,
+      491.528
+    ],
+    [
+      491.53,
+      514.014
+    ],
+    [
+      514.018,
+      538.407
+    ],
+    [
+      538.427,
+      561.061
+    ],
+    [
+      561.063,
+      585.025
+    ],
+    [
+      585.029,
+      600.0
+    ]
+  ],
+  "clock_crosscheck_n": 902,
+  "clock_abs_error_p95_s": 0.08803966816658995,
+  "wall_lap_events": [
+    {
+      "t": 6.23,
+      "message": "Wall lap result status=4 resume=False entered=True stops=1"
+    },
+    {
+      "t": 11.874,
+      "message": "Wall lap result status=4 resume=False entered=True stops=2"
+    },
+    {
+      "t": 19.482,
+      "message": "Wall lap result status=4 resume=False entered=True stops=3"
+    },
+    {
+      "t": 29.549,
+      "message": "Wall lap result status=4 resume=False entered=True stops=4"
+    },
+    {
+      "t": 39.115,
+      "message": "Wall lap result status=4 resume=False entered=True stops=5"
+    },
+    {
+      "t": 40.38,
+      "message": "Cancel nav: inspection_due"
+    },
+    {
+      "t": 40.391,
+      "message": "Wall lap result status=5 resume=False entered=True stops=5"
+    },
+    {
+      "t": 45.671,
+      "message": "Cancel nav: marker_hint"
+    }
+  ],
+  "recovered_wall_successes": [],
+  "longest_gap_motion": {
+    "freeze_s": 28.666884150599287,
+    "freeze_pct": 100.00000000000001,
+    "pose_covered_s": 28.666884150599287,
+    "sampled_until": 599.904,
+    "distance_m": 0.0,
+    "absolute_rotation_rad": 0.0
+  },
+  "failure_trace": {
+    "stationary_since_s": 52.864000000000004,
+    "last_measured_s": 599.904,
+    "world_pose": [
+      -3.5704270651604246,
+      3.08553530444274,
+      -1.3730432912924806
+    ],
+    "repeats_sent": 24,
+    "repeated_planner_failures": 24,
+    "first_planner_error": "[WARN] [1796059633.507936365] [planner_server]: GridBased plugin failed to plan from (-53.00, 19.73) to (-52.69, 19.21): \"Failed to create plan with tolerance of: 0.500000\"",
+    "last_planner_error": "[WARN] [1796062734.939598483] [planner_server]: GridBased plugin failed to plan from (-53.00, 19.73) to (-52.69, 19.21): \"Failed to create plan with tolerance of: 0.500000\"",
+    "navfn_extraction_errors": 25,
+    "backup_behavior_log_lines": [
+      "[INFO] [1796059257.771736061] [behavior_server]: Creating behavior plugin backup of type nav2_behaviors::BackUp",
+      "[INFO] [1796059257.975713685] [behavior_server]: Configuring backup",
+      "[INFO] [1796059262.190099980] [behavior_server]: Activating backup"
+    ]
+  }
+}

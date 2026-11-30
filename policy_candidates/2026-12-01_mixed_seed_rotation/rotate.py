@@ -38,6 +38,17 @@ def qualifies(pairs):
     return (seconds<=-5. and freeze<=0.) or (freeze<=-1. and seconds<=0.)
 
 
+def failed_anchor(evidence, candidate, fixtures):
+    for row in evidence:
+        if (row['source_settings_sha256'] != candidate['source_settings_sha256']
+                or row['seed'] not in ANCHORS or passes(row)):
+            continue
+        world = fixtures / f"seed-{row['seed']}" / 'world/osp_studio.sdf'
+        if hashlib.sha256(world.read_bytes()).hexdigest() == row['world_sha256']:
+            return row
+    return None
+
+
 def proposal(current, index):
     # Always compare to the current incumbent, never select on unpaired raw times.
     values=[v for v in OPTIONS if v!=current]
@@ -173,9 +184,11 @@ class Campaign:
                     or sum((x-y)**2 for x,y in zip(before['start_xy'],after['start_xy']))>.01**2):
                 raise ValueError(f'Paired world or start mismatch at seed {seed}')
             pairs.append((before,after))
+        evidence = json.loads((self.tools/'failed_anchors.json').read_text())
+        known_failure = failed_anchor(evidence, pairs[0][1], self.root/'random-room')
         matched=qualifies(pairs)
         anchors=[]
-        if matched:
+        if matched and known_failure is None:
             for seed in ANCHORS:
                 anchors.append(self.run(seed,option,'anchor'))
                 if not passes(anchors[-1]):
@@ -183,7 +196,7 @@ class Campaign:
         promote=matched and len(anchors)==len(ANCHORS) and all(map(passes,anchors))
         save(self.out/f'round-{self.round:05d}.json',dict(round=self.round,prior=incumbent,candidate=option,
              seeds=seeds,pairs=[[b['trial'],a['trial']] for b,a in pairs],heldout_qualified=matched,
-             anchors=[a['trial'] for a in anchors],promoted=promote))
+             anchors=[a['trial'] for a in anchors],known_failed_anchor=known_failure,promoted=promote))
         self.round+=1
         self.state=dict(round=self.round,incumbent=list(option if promote else incumbent),
                         promotion_count=self.state['promotion_count']+int(promote),

@@ -1,0 +1,206 @@
+{
+  "seed": 3802,
+  "workspace": "mixed722-escape-backup0",
+  "world_sha256": "774eea6bd4308b0199d677bc915624d127ca467d592d914e506809636e6d4170",
+  "source_settings_sha256": "533135b6f2c5e620700714d527b2854aa16fe4a8c26ff5ede815ab0bf8c04149",
+  "strict_pass": true,
+  "observer_strict": true,
+  "reason": "all_targets_found",
+  "elapsed_sim_s": 257.68,
+  "path_m": 55.8684363775595,
+  "expected_ids": [
+    131,
+    625,
+    936
+  ],
+  "registered_s": {
+    "131": 22.636,
+    "936": 94.628,
+    "625": 169.644
+  },
+  "near_after_registration_s": {
+    "131": 25.232,
+    "936": 100.232,
+    "625": 169.652
+  },
+  "onboard_proof_s": {
+    "131": 25.656,
+    "625": 169.652,
+    "936": 257.244
+  },
+  "saved_ids": [
+    131,
+    625,
+    936
+  ],
+  "saved_errors_m": {
+    "131": 0.018573570697226503,
+    "625": 0.03837217687286766,
+    "936": 0.01110901203398146
+  },
+  "judge_errors_m": {
+    "131": 0.018573570697228006,
+    "936": 0.012758534755687254,
+    "625": 0.038372176872866884
+  },
+  "unexpected_ids": [],
+  "bumper_events": 0,
+  "metrics_sha256": "b2da8a6d08061eb0d684be2084e03f619ee0229662ae8a1d392542c79c4f7388",
+  "raw_registered_pose_witness": {
+    "936": {
+      "sim_s": 100.232,
+      "distance_m": 1.4858165680504132
+    },
+    "625": {
+      "sim_s": 169.652,
+      "distance_m": 1.1995969624949363
+    },
+    "131": {
+      "sim_s": 25.232,
+      "distance_m": 1.4939950475433803
+    }
+  },
+  "raw_strict_pass": true,
+  "freeze_s": 35.76000000000006,
+  "freeze_pct": 13.877677739832375,
+  "pose_covered_s": 257.66,
+  "sampled_until": 257.672,
+  "distance_m": 55.868436377559405,
+  "absolute_rotation_rad": 37.872693773317174,
+  "navigate_goals": 31,
+  "max_no_navigate_s": 4.452376742006422,
+  "longest_gap_s": [
+    83.92391866772724,
+    88.37629540973366
+  ],
+  "no_navigate_over_5_s": [],
+  "clock_crosscheck_n": 611,
+  "clock_abs_error_p95_s": 0.06401420254682932,
+  "wall_lap_events": [
+    {
+      "t": 3.299,
+      "message": "Wall lap result status=4 resume=False entered=True stops=1"
+    },
+    {
+      "t": 14.371,
+      "message": "Cancel nav: marker_hint"
+    },
+    {
+      "t": 14.375,
+      "message": "Wall lap result status=5 resume=False entered=True stops=1"
+    },
+    {
+      "t": 22.685,
+      "message": "Cancel nav: registered_marker"
+    },
+    {
+      "t": 38.212,
+      "message": "Wall lap result status=4 resume=False entered=True stops=2"
+    },
+    {
+      "t": 48.062,
+      "message": "Wall lap result status=4 resume=False entered=True stops=3"
+    },
+    {
+      "t": 53.756,
+      "message": "Wall lap result status=4 resume=False entered=True stops=4"
+    },
+    {
+      "t": 65.542,
+      "message": "Wall lap result status=4 resume=False entered=True stops=5"
+    },
+    {
+      "t": 72.286,
+      "message": "Wall lap result status=4 resume=False entered=True stops=6"
+    },
+    {
+      "t": 81.918,
+      "message": "Wall lap result status=4 resume=False entered=True stops=7"
+    },
+    {
+      "t": 83.902,
+      "message": "Cancel nav: marker_hint"
+    },
+    {
+      "t": 83.933,
+      "message": "Wall lap result status=5 resume=False entered=True stops=7"
+    },
+    {
+      "t": 89.406,
+      "message": "Cancel nav: marker_hint"
+    },
+    {
+      "t": 93.642,
+      "message": "Cancel nav: readable_marker"
+    },
+    {
+      "t": 93.655,
+      "message": "Wall lap result status=5 resume=False entered=True stops=7"
+    },
+    {
+      "t": 102.168,
+      "message": "Wall lap result status=4 resume=False entered=True stops=8"
+    },
+    {
+      "t": 111.119,
+      "message": "Cancel nav: navigation_stalled"
+    },
+    {
+      "t": 116.011,
+      "message": "Wall lap result status=4 resume=False entered=True stops=9"
+    },
+    {
+      "t": 122.974,
+      "message": "Wall lap result status=4 resume=False entered=True stops=10"
+    },
+    {
+      "t": 129.777,
+      "message": "Wall lap result status=4 resume=False entered=True stops=11"
+    },
+    {
+      "t": 137.152,
+      "message": "Wall lap result status=4 resume=False entered=True stops=12"
+    },
+    {
+      "t": 145.145,
+      "message": "Wall lap result status=4 resume=False entered=True stops=13"
+    },
+    {
+      "t": 152.558,
+      "message": "Wall lap result status=4 resume=False entered=True stops=14"
+    },
+    {
+      "t": 159.151,
+      "message": "Wall lap result status=4 resume=False entered=True stops=15"
+    },
+    {
+      "t": 161.018,
+      "message": "Cancel nav: marker_hint"
+    },
+    {
+      "t": 161.061,
+      "message": "Wall lap result status=5 resume=False entered=True stops=15"
+    },
+    {
+      "t": 167.107,
+      "message": "Cancel nav: marker_hint"
+    },
+    {
+      "t": 177.931,
+      "message": "Wall lap result status=4 resume=False entered=True stops=16"
+    },
+    {
+      "t": 184.042,
+      "message": "Wall lap result status=4 resume=False entered=True stops=17"
+    }
+  ],
+  "recovered_wall_successes": [],
+  "longest_gap_motion": {
+    "freeze_s": 3.124295409733662,
+    "freeze_pct": 70.17140711065991,
+    "pose_covered_s": 4.452376742006422,
+    "sampled_until": 257.672,
+    "distance_m": 0.06658531225720142,
+    "absolute_rotation_rad": 0.5439199829927679
+  }
+}

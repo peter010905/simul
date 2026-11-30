@@ -1,0 +1,24 @@
+{
+  "method": "Isolated Gazebo in original SDF. Place robot at last recorded failure pose, rotate the first recovery goal from the recorded onboard inputs into the live map frame, then execute the production recovery BT with live MPPI and onboard sensors. Single-action diagnostic.",
+  "world_sha256": "774eea6bd4308b0199d677bc915624d127ca467d592d914e506809636e6d4170",
+  "source_settings_sha256": "533135b6f2c5e620700714d527b2854aa16fe4a8c26ff5ede815ab0bf8c04149",
+  "failed_world_pose": [
+    -3.5704270651604246,
+    3.08553530444274,
+    -1.3730432912924806
+  ],
+  "probe_start_world_xy": [
+    -3.5704084653081214,
+    3.0845899237611403
+  ],
+  "probe_finish_world_pose": [
+    -3.9550508572891996,
+    2.649308707880092,
+    -2.6452340439832427
+  ],
+  "net_displacement_m": 0.5808782201183044,
+  "bumper_events": 0,
+  "nav2_status": 4,
+  "action_s": 4.28,
+  "episode_s": 4.78
+}

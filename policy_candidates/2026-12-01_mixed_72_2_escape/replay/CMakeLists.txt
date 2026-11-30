@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+project(recovery_replay)
+find_package(ament_cmake REQUIRED)
+find_package(nav2_navfn_planner REQUIRED)
+find_package(nav2_costmap_2d REQUIRED)
+find_package(nav2_smac_planner REQUIRED)
+add_executable(replay_navfn replay_navfn.cpp)
+ament_target_dependencies(replay_navfn nav2_navfn_planner nav2_costmap_2d nav2_smac_planner)

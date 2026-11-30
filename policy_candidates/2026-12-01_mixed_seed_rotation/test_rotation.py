@@ -1,5 +1,5 @@
 import unittest
-from rotate import passes, proposal, qualifies
+from rotate import passes, proposal, qualifies, failed_anchor
 from stage_variant import BASE, OPTIONS
 
 
@@ -24,3 +24,16 @@ class RotationTest(unittest.TestCase):
         self.assertFalse(qualifies([(row(),row(seconds=179.)),(row(),row(seconds=179.))]))
         self.assertTrue(qualifies([(row(),row(seconds=170.)),(row(),row(seconds=175.))]))
         self.assertFalse(passes(row(seed=3701,seconds=300.1)))
+
+
+def test_failed_anchor_veto_matches_both_source_and_world(tmp_path):
+    import hashlib
+    w = tmp_path/'seed-3802/world'
+    w.mkdir(parents=True)
+    (w/'osp_studio.sdf').write_bytes(b'matched')
+    failed = dict(row(seed=3802, strict=False), source_settings_sha256='old',
+                  world_sha256=hashlib.sha256(b'matched').hexdigest())
+    assert failed_anchor([failed], {'source_settings_sha256':'old'}, tmp_path) is failed
+    assert failed_anchor([failed], {'source_settings_sha256':'new'}, tmp_path) is None
+    (w/'osp_studio.sdf').write_bytes(b'different')
+    assert failed_anchor([failed], {'source_settings_sha256':'old'}, tmp_path) is None
