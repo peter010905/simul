@@ -74,3 +74,18 @@ def test_watchdog_report_respects_current_action_and_pose_motion():
     h=np.array([[s,0.,0.,.4*(s-12.) if s>=12. else 0.] for s in range(16)])
     assert recent_goal_stalls(log,lambda v:v,h)==[dict(nav_begin_s=12.,mission_cancel_s=14.,
         active_s=2.,distance_in_current_action_m=0.,rotation_in_current_action_deg=45.8,ten_second_max_offset_m=0.)]
+
+
+def test_departure_matches_real_backup_and_first_following_action():
+    from diagnose import post_backup_departures
+    logged='Planning connected departure before anonymous post-backup survey'
+    def trial(start):
+        return [f'[{start}.0] [behavior_server]: backup completed successfully',
+                f'[{start}.4] [mission]: {logged}',f'[{start}.8] [mission]: {logged}']
+    log='\n'.join([f'[1.0] [mission]: {logged}',*trial(10),
+                   '[11.0] [behavior_server]: Running spin',
+                   '[12.0] [bt_navigator]: Begin navigating a',*trial(13),
+                   '[14.0] [bt_navigator]: Begin navigating b'])
+    got=post_backup_departures(log,lambda epoch:epoch)
+    assert got==[dict(backup_success_s=10.,plan_s=10.4,next_action_s=11.,next_action='spin'),
+                 dict(backup_success_s=13.,plan_s=13.4,next_action_s=14.,next_action='navigate')]

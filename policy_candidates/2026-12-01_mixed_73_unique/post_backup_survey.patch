@@ -1,0 +1,47 @@
+--- a/src/osp_mission/osp_mission/mission.py
++++ b/src/osp_mission/osp_mission/mission.py
+@@ -731,7 +731,14 @@
+         if self.known_dock_pose(self.p('map_frame')) is None:return
+         header=Header(frame_id='std_dock_link',stamp=self.get_clock().now().to_msg())
+         self.known_obstacles.publish(point_cloud2.create_cloud_xyz32(header,dock_geometry.points()))
++    def defer_stall_survey(self, now, protected, bearing_fresh):
++        return (now < getattr(self, 'stall_departure_until', 0.) and not protected
++                and not bearing_fresh and not getattr(self, 'contact_pending', False)
++                and not getattr(self, 'recovery_pending', False))
++
+     def send(self,client,goal,kind):
++        self.backup_from_stall = (kind == 'backup' and getattr(self, 'kind', '') == 'nav'
++                                  and self.cancel_reason == 'no_progress_10s')
+         self.readable_turn = False
+         self.pending=True; self.action_start=self.now(); self.kind=kind;self.cancel_reason='';self.cancel_started=None
+         self.active_goal=copy.deepcopy(goal);self.spin_progress=0.;self.action_generation+=1
+@@ -945,6 +952,9 @@
+             flow=getattr(self,'navigation_flow',None)
+             if flow is not None:flow.backup_result(result.status,self.now())
+             self.scan_after = False
++            if (result.status == 4 and getattr(self, 'backup_from_stall', False)
++                    and not self.cancel_reason and self.p('use_sim_time')):
++                self.stall_departure_until = self.now() + 1.75
+             delay = 0.0 if result.status == 4 and self.p('use_sim_time') else 1.
+             self.plan_after = self.now() + delay
+         elif self.kind=='undock':
+@@ -1212,6 +1222,10 @@
+                   and now>=self.spin_blocked_until
+                   and (not (self.goal_handle or self.pending) or self.kind=='nav')
+                   and wall.check(self,now))
++        if (periodic_due or wall_due) and Mission.defer_stall_survey(self, now, protected, bearing_fresh):
++            if not active_motion:
++                self.get_logger().info('Planning connected departure before anonymous post-backup survey')
++            periodic_due = wall_due = False
+         if self.goal_handle or self.pending:
+             hybrid=getattr(self,'hybrid',None)
+             if (hybrid is not None and self.kind=='nav' and not self.cancel_reason
+@@ -1385,6 +1399,8 @@
+             self.policy_decisions+=1
+         except Exception as exc:
+             self.get_logger().warning(f'Could not save policy input audit: {exc}')
++        if selected is None or selected.get('stationary'):
++            self.stall_departure_until = 0.
+         if selected is None:
+             lap = getattr(getattr(hybrid, 'schedule', None), 'wall_lap', None)
+             if lap is not None and lap.phase == 'perimeter' and lap.misses == 1:

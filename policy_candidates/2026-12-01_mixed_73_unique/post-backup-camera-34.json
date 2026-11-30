@@ -1,0 +1,975 @@
+{
+  "cohort": "34 completed development runs. Detailed traces for the longest NavigateToPose gap above 5 s in 15 runs. A separate native-cancel search requires a successful backup after no_progress_10s and another NavigateToPose within 18 s of the cancel.",
+  "summary": {
+    "n_long_gaps": 15,
+    "n_startup": 6,
+    "n_bump_contact": 2,
+    "n_watchdog": 4,
+    "n_backup_successes_with_successor": 10,
+    "n_with_survey": 4,
+    "jpegs_after_surveyed_backups": 149,
+    "missing_jpegs": 0,
+    "supported_frames_unregistered": 0
+  },
+  "longest_gap_events": {
+    "730002": {
+      "version": "73.0",
+      "gap": [
+        0.0,
+        5.85
+      ],
+      "duration_s": 5.85,
+      "freeze_inside_s": 3.186,
+      "events": [
+        [
+          1.304,
+          "mission",
+          "Bounded observation turn: 0 deg"
+        ],
+        [
+          1.818,
+          "mission",
+          "Bounded observation turn: 0 deg"
+        ],
+        [
+          1.872,
+          "mission",
+          "No reachable observation goals after three scans; checking safe backup"
+        ],
+        [
+          2.765,
+          "behavior_server",
+          "Running backup"
+        ],
+        [
+          5.375,
+          "behavior_server",
+          "backup completed successfully"
+        ],
+        [
+          5.848,
+          "mission",
+          "Navigation goal (-49.55, 18.48), 58 feasible candidates"
+        ],
+        [
+          5.85,
+          "bt_navigator",
+          "Begin navigating from current location (-48.88, 18.79) to (-49.55, 18.48)"
+        ]
+      ]
+    },
+    "730003": {
+      "version": "73.1",
+      "gap": [
+        100.172,
+        107.173
+      ],
+      "duration_s": 7.001,
+      "freeze_inside_s": 1.993,
+      "events": [
+        [
+          100.161,
+          "mission",
+          "No progress for 10 s while driving; backing out"
+        ],
+        [
+          100.162,
+          "mission",
+          "Cancel nav: no_progress_10s"
+        ],
+        [
+          100.666,
+          "behavior_server",
+          "Running backup"
+        ],
+        [
+          103.338,
+          "behavior_server",
+          "backup completed successfully"
+        ],
+        [
+          103.701,
+          "mission",
+          "Facing potential marker surface: -71 deg"
+        ],
+        [
+          103.701,
+          "mission",
+          "Surface sweep: center -71 deg, end -88 deg"
+        ],
+        [
+          103.704,
+          "mission",
+          "Bounded observation turn: -88 deg"
+        ],
+        [
+          103.704,
+          "behavior_server",
+          "Running spin"
+        ],
+        [
+          105.68,
+          "behavior_server",
+          "spin completed successfully"
+        ],
+        [
+          107.172,
+          "mission",
+          "Navigation goal (-46.20, 18.38), 131 feasible candidates"
+        ],
+        [
+          107.173,
+          "bt_navigator",
+          "Begin navigating from current location (-48.56, 11.89) to (-46.20, 18.38)"
+        ]
+      ]
+    },
+    "730005": {
+      "version": "73.2",
+      "gap": [
+        220.355,
+        225.986
+      ],
+      "duration_s": 5.63,
+      "freeze_inside_s": 1.43,
+      "events": [
+        [
+          220.347,
+          "mission",
+          "Cancel nav: bump_contact"
+        ],
+        [
+          221.415,
+          "behavior_server",
+          "Running backup"
+        ],
+        [
+          223.166,
+          "behavior_server",
+          "backup completed successfully"
+        ],
+        [
+          223.423,
+          "behavior_server",
+          "Running spin"
+        ],
+        [
+          224.958,
+          "behavior_server",
+          "spin completed successfully"
+        ],
+        [
+          225.985,
+          "mission",
+          "Navigation goal (-49.44, 21.72), 51 feasible candidates"
+        ],
+        [
+          225.986,
+          "bt_navigator",
+          "Begin navigating from current location (-49.18, 22.06) to (-49.44, 21.72)"
+        ]
+      ]
+    },
+    "730098": {
+      "version": "73.4",
+      "gap": [
+        0.0,
+        6.073
+      ],
+      "duration_s": 6.073,
+      "freeze_inside_s": 3.397,
+      "events": [
+        [
+          1.425,
+          "mission",
+          "Bounded observation turn: 0 deg"
+        ],
+        [
+          1.929,
+          "mission",
+          "Bounded observation turn: 0 deg"
+        ],
+        [
+          2.019,
+          "mission",
+          "No reachable observation goals after three scans; checking safe backup"
+        ],
+        [
+          2.914,
+          "behavior_server",
+          "Running backup"
+        ],
+        [
+          5.589,
+          "behavior_server",
+          "backup completed successfully"
+        ],
+        [
+          6.072,
+          "mission",
+          "Navigation goal (-48.77, 17.84), 49 feasible candidates"
+        ],
+        [
+          6.073,
+          "bt_navigator",
+          "Begin navigating from current location (-48.89, 18.79) to (-48.77, 17.84)"
+        ]
+      ]
+    },
+    "730105": {
+      "version": "73.5",
+      "gap": [
+        20.778,
+        26.804
+      ],
+      "duration_s": 6.026,
+      "freeze_inside_s": 4.16,
+      "events": [
+        [
+          21.562,
+          "behavior_server",
+          "Running spin"
+        ],
+        [
+          22.123,
+          "behavior_server",
+          "spin completed successfully"
+        ],
+        [
+          22.553,
+          "behavior_server",
+          "Running spin"
+        ],
+        [
+          23.484,
+          "behavior_server",
+          "spin completed successfully"
+        ],
+        [
+          26.803,
+          "mission",
+          "Navigation goal (-48.77, 13.36), 135 feasible candidates"
+        ],
+        [
+          26.804,
+          "bt_navigator",
+          "Begin navigating from current location (-48.71, 15.39) to (-48.77, 13.36)"
+        ]
+      ]
+    },
+    "730107": {
+      "version": "73.5",
+      "gap": [
+        0.0,
+        9.978
+      ],
+      "duration_s": 9.978,
+      "freeze_inside_s": 7.29,
+      "events": [
+        [
+          1.447,
+          "mission",
+          "Bounded observation turn: 0 deg"
+        ],
+        [
+          1.963,
+          "mission",
+          "Bounded observation turn: 0 deg"
+        ],
+        [
+          2.037,
+          "mission",
+          "No reachable observation goals after three scans; checking safe backup"
+        ],
+        [
+          2.866,
+          "behavior_server",
+          "Running backup"
+        ],
+        [
+          5.516,
+          "behavior_server",
+          "backup completed successfully"
+        ],
+        [
+          9.978,
+          "bt_navigator",
+          "Begin navigating from current location (-48.89, 18.80) to (-48.89, 19.40)"
+        ]
+      ]
+    },
+    "730123": {
+      "version": "73.7",
+      "gap": [
+        0.0,
+        10.456
+      ],
+      "duration_s": 10.456,
+      "freeze_inside_s": 7.756,
+      "events": [
+        [
+          1.298,
+          "mission",
+          "Bounded observation turn: 0 deg"
+        ],
+        [
+          1.809,
+          "mission",
+          "Bounded observation turn: 0 deg"
+        ],
+        [
+          1.937,
+          "mission",
+          "No reachable observation goals after three scans; checking safe backup"
+        ],
+        [
+          2.748,
+          "behavior_server",
+          "Running backup"
+        ],
+        [
+          5.393,
+          "behavior_server",
+          "backup completed successfully"
+        ],
+        [
+          10.456,
+          "bt_navigator",
+          "Begin navigating from current location (-48.89, 18.79) to (-48.89, 19.39)"
+        ]
+      ]
+    },
+    "730138": {
+      "version": "73.9",
+      "gap": [
+        0.0,
+        6.152
+      ],
+      "duration_s": 6.152,
+      "freeze_inside_s": 3.26,
+      "events": [
+        [
+          1.604,
+          "mission",
+          "Bounded observation turn: 0 deg"
+        ],
+        [
+          2.083,
+          "mission",
+          "Bounded observation turn: 0 deg"
+        ],
+        [
+          2.136,
+          "mission",
+          "No reachable observation goals after three scans; checking safe backup"
+        ],
+        [
+          3.072,
+          "behavior_server",
+          "Running backup"
+        ],
+        [
+          5.701,
+          "behavior_server",
+          "backup completed successfully"
+        ],
+        [
+          6.151,
+          "mission",
+          "Navigation goal (-49.30, 19.04), 55 feasible candidates"
+        ],
+        [
+          6.152,
+          "bt_navigator",
+          "Begin navigating from current location (-48.90, 18.80) to (-49.30, 19.04)"
+        ]
+      ]
+    },
+    "730139": {
+      "version": "73.9",
+      "gap": [
+        0.0,
+        9.618
+      ],
+      "duration_s": 9.618,
+      "freeze_inside_s": 6.798,
+      "events": [
+        [
+          1.08,
+          "mission",
+          "Bounded observation turn: 0 deg"
+        ],
+        [
+          1.48,
+          "mission",
+          "Bounded observation turn: 0 deg"
+        ],
+        [
+          1.611,
+          "mission",
+          "No reachable observation goals after three scans; checking safe backup"
+        ],
+        [
+          2.506,
+          "behavior_server",
+          "Running backup"
+        ],
+        [
+          5.193,
+          "behavior_server",
+          "backup completed successfully"
+        ],
+        [
+          9.618,
+          "bt_navigator",
+          "Begin navigating from current location (-48.89, 18.79) to (-48.89, 19.39)"
+        ]
+      ]
+    },
+    "730147": {
+      "version": "73.10",
+      "gap": [
+        54.268,
+        71.693
+      ],
+      "duration_s": 17.425,
+      "freeze_inside_s": 10.129,
+      "events": [
+        [
+          54.261,
+          "mission",
+          "Cancel nav: bump_contact"
+        ],
+        [
+          55.45,
+          "behavior_server",
+          "Running backup"
+        ],
+        [
+          57.281,
+          "behavior_server",
+          "backup completed successfully"
+        ],
+        [
+          57.397,
+          "behavior_server",
+          "Running spin"
+        ],
+        [
+          58.95,
+          "behavior_server",
+          "spin completed successfully"
+        ],
+        [
+          63.658,
+          "mission",
+          "No reachable observation goals after three scans; checking safe backup"
+        ],
+        [
+          64.457,
+          "behavior_server",
+          "Running backup"
+        ],
+        [
+          67.098,
+          "behavior_server",
+          "backup completed successfully"
+        ],
+        [
+          71.693,
+          "bt_navigator",
+          "Begin navigating from current location (-49.39, 20.55) to (-49.09, 21.07)"
+        ]
+      ]
+    },
+    "730183": {
+      "version": "73.14",
+      "gap": [
+        371.519,
+        378.882
+      ],
+      "duration_s": 7.363,
+      "freeze_inside_s": 1.646,
+      "events": [
+        [
+          371.516,
+          "mission",
+          "No progress for 10 s while driving; backing out"
+        ],
+        [
+          371.516,
+          "mission",
+          "Cancel nav: no_progress_10s"
+        ],
+        [
+          372.017,
+          "behavior_server",
+          "Running backup"
+        ],
+        [
+          374.627,
+          "behavior_server",
+          "backup completed successfully"
+        ],
+        [
+          375.062,
+          "mission",
+          "Bounded observation turn: -120 deg"
+        ],
+        [
+          375.065,
+          "behavior_server",
+          "Running spin"
+        ],
+        [
+          377.75,
+          "behavior_server",
+          "spin completed successfully"
+        ],
+        [
+          378.88,
+          "mission",
+          "Navigation goal (-47.30, 20.92), 48 feasible candidates"
+        ],
+        [
+          378.882,
+          "bt_navigator",
+          "Begin navigating from current location (-48.97, 15.65) to (-47.30, 20.92)"
+        ]
+      ]
+    },
+    "730184": {
+      "version": "73.14",
+      "gap": [
+        316.541,
+        322.645
+      ],
+      "duration_s": 6.104,
+      "freeze_inside_s": 2.284,
+      "events": [
+        [
+          316.538,
+          "mission",
+          "No progress for 10 s while driving; backing out"
+        ],
+        [
+          316.539,
+          "mission",
+          "Cancel nav: no_progress_10s"
+        ],
+        [
+          317.018,
+          "behavior_server",
+          "Running backup"
+        ],
+        [
+          319.634,
+          "behavior_server",
+          "backup completed successfully"
+        ],
+        [
+          320.074,
+          "mission",
+          "Bounded observation turn: 45 deg"
+        ],
+        [
+          320.075,
+          "behavior_server",
+          "Running spin"
+        ],
+        [
+          321.163,
+          "behavior_server",
+          "spin completed successfully"
+        ],
+        [
+          322.645,
+          "mission",
+          "Navigation goal (-44.24, 15.72), 45 feasible candidates"
+        ],
+        [
+          322.645,
+          "bt_navigator",
+          "Begin navigating from current location (-42.80, 21.01) to (-44.24, 15.72)"
+        ]
+      ]
+    },
+    "730187": {
+      "version": "73.15",
+      "gap": [
+        16.826,
+        21.996
+      ],
+      "duration_s": 5.169,
+      "freeze_inside_s": 2.716,
+      "events": [
+        [
+          17.446,
+          "behavior_server",
+          "Running spin"
+        ],
+        [
+          18.044,
+          "behavior_server",
+          "spin completed successfully"
+        ],
+        [
+          18.497,
+          "behavior_server",
+          "Running spin"
+        ],
+        [
+          19.415,
+          "behavior_server",
+          "spin completed successfully"
+        ],
+        [
+          19.908,
+          "behavior_server",
+          "Running spin"
+        ],
+        [
+          20.516,
+          "behavior_server",
+          "spin completed successfully"
+        ],
+        [
+          21.993,
+          "mission",
+          "Navigation goal (-51.98, 20.99), 135 feasible candidates"
+        ],
+        [
+          21.996,
+          "bt_navigator",
+          "Begin navigating from current location (-50.96, 20.08) to (-51.98, 20.99)"
+        ]
+      ]
+    },
+    "730196": {
+      "version": "73.16",
+      "gap": [
+        42.515,
+        48.435
+      ],
+      "duration_s": 5.92,
+      "freeze_inside_s": 3.507,
+      "events": [
+        [
+          43.145,
+          "behavior_server",
+          "Running spin"
+        ],
+        [
+          43.723,
+          "behavior_server",
+          "spin completed successfully"
+        ],
+        [
+          44.167,
+          "behavior_server",
+          "Running spin"
+        ],
+        [
+          45.091,
+          "behavior_server",
+          "spin completed successfully"
+        ],
+        [
+          46.188,
+          "mission",
+          "Bounded observation turn: -19 deg"
+        ],
+        [
+          46.188,
+          "behavior_server",
+          "Running spin"
+        ],
+        [
+          46.78,
+          "behavior_server",
+          "spin completed successfully"
+        ],
+        [
+          48.435,
+          "mission",
+          "Navigation goal (-51.48, 13.69), 112 feasible candidates"
+        ],
+        [
+          48.435,
+          "bt_navigator",
+          "Begin navigating from current location (-51.30, 14.31) to (-51.48, 13.69)"
+        ]
+      ]
+    },
+    "730207": {
+      "version": "73.17",
+      "gap": [
+        250.107,
+        257.112
+      ],
+      "duration_s": 7.005,
+      "freeze_inside_s": 1.82,
+      "events": [
+        [
+          250.095,
+          "mission",
+          "No progress for 10 s while driving; backing out"
+        ],
+        [
+          250.096,
+          "mission",
+          "Cancel nav: no_progress_10s"
+        ],
+        [
+          250.68,
+          "behavior_server",
+          "Running backup"
+        ],
+        [
+          253.3,
+          "behavior_server",
+          "backup completed successfully"
+        ],
+        [
+          253.666,
+          "mission",
+          "Facing potential marker surface: 75 deg"
+        ],
+        [
+          253.666,
+          "mission",
+          "Surface sweep: center 75 deg, end 91 deg"
+        ],
+        [
+          253.669,
+          "mission",
+          "Bounded observation turn: 91 deg"
+        ],
+        [
+          253.669,
+          "behavior_server",
+          "Running spin"
+        ],
+        [
+          255.79,
+          "behavior_server",
+          "spin completed successfully"
+        ],
+        [
+          257.112,
+          "mission",
+          "Navigation goal (-57.95, 11.66), 44 feasible candidates"
+        ],
+        [
+          257.112,
+          "bt_navigator",
+          "Begin navigating from current location (-56.75, 11.07) to (-57.95, 11.66)"
+        ]
+      ]
+    }
+  },
+  "stall_recoveries": [
+    {
+      "seed": 730002,
+      "version": "73.0",
+      "cancel_s": 400.774,
+      "backup_success_s": 403.916,
+      "next_nav_s": 404.78,
+      "angles": [],
+      "unregistered": []
+    },
+    {
+      "seed": 730003,
+      "version": "73.1",
+      "cancel_s": 100.162,
+      "backup_success_s": 103.338,
+      "next_nav_s": 107.173,
+      "angles": [
+        [
+          103.701,
+          "Facing potential marker surface: -71 deg"
+        ],
+        [
+          103.704,
+          "Bounded observation turn: -88 deg"
+        ],
+        [
+          103.704,
+          "Turning -1.54 for spin behavior."
+        ]
+      ],
+      "unregistered": [
+        928,
+        983
+      ],
+      "jpegs": 38,
+      "missing": 0,
+      "strict_frames": {
+        "928": 0,
+        "983": 0
+      },
+      "cue_frames": {
+        "928": 0,
+        "983": 0
+      },
+      "front_frames": {
+        "928": 0,
+        "983": 0
+      }
+    },
+    {
+      "seed": 730107,
+      "version": "73.5",
+      "cancel_s": 347.433,
+      "backup_success_s": 350.606,
+      "next_nav_s": 351.582,
+      "angles": [],
+      "unregistered": [
+        321,
+        549
+      ]
+    },
+    {
+      "seed": 730107,
+      "version": "73.5",
+      "cancel_s": 397.426,
+      "backup_success_s": 400.548,
+      "next_nav_s": 401.549,
+      "angles": [],
+      "unregistered": [
+        321,
+        549
+      ]
+    },
+    {
+      "seed": 730116,
+      "version": "73.6",
+      "cancel_s": 353.741,
+      "backup_success_s": 356.732,
+      "next_nav_s": 357.631,
+      "angles": [],
+      "unregistered": [
+        568
+      ]
+    },
+    {
+      "seed": 730138,
+      "version": "73.9",
+      "cancel_s": 423.512,
+      "backup_success_s": 426.712,
+      "next_nav_s": 427.342,
+      "angles": [],
+      "unregistered": [
+        92
+      ]
+    },
+    {
+      "seed": 730183,
+      "version": "73.14",
+      "cancel_s": 371.516,
+      "backup_success_s": 374.627,
+      "next_nav_s": 378.882,
+      "angles": [
+        [
+          375.062,
+          "Bounded observation turn: -120 deg"
+        ],
+        [
+          375.065,
+          "Turning -2.09 for spin behavior."
+        ]
+      ],
+      "unregistered": [
+        544
+      ],
+      "jpegs": 43,
+      "missing": 0,
+      "strict_frames": {
+        "544": 0
+      },
+      "cue_frames": {
+        "544": 0
+      },
+      "front_frames": {
+        "544": 0
+      }
+    },
+    {
+      "seed": 730184,
+      "version": "73.14",
+      "cancel_s": 316.539,
+      "backup_success_s": 319.634,
+      "next_nav_s": 322.645,
+      "angles": [
+        [
+          320.074,
+          "Bounded observation turn: 45 deg"
+        ],
+        [
+          320.075,
+          "Turning 0.79 for spin behavior."
+        ]
+      ],
+      "unregistered": [
+        6
+      ],
+      "jpegs": 30,
+      "missing": 0,
+      "strict_frames": {
+        "6": 0
+      },
+      "cue_frames": {
+        "6": 0
+      },
+      "front_frames": {
+        "6": 0
+      }
+    },
+    {
+      "seed": 730207,
+      "version": "73.17",
+      "cancel_s": 174.27,
+      "backup_success_s": 177.355,
+      "next_nav_s": 179.09,
+      "angles": [],
+      "unregistered": [
+        86
+      ]
+    },
+    {
+      "seed": 730207,
+      "version": "73.17",
+      "cancel_s": 250.096,
+      "backup_success_s": 253.3,
+      "next_nav_s": 257.112,
+      "angles": [
+        [
+          253.666,
+          "Facing potential marker surface: 75 deg"
+        ],
+        [
+          253.669,
+          "Bounded observation turn: 91 deg"
+        ],
+        [
+          253.669,
+          "Turning 1.59 for spin behavior."
+        ]
+      ],
+      "unregistered": [
+        86
+      ],
+      "jpegs": 38,
+      "missing": 0,
+      "strict_frames": {
+        "86": 0
+      },
+      "cue_frames": {
+        "86": 0
+      },
+      "front_frames": {
+        "86": 0
+      }
+    }
+  ]
+}

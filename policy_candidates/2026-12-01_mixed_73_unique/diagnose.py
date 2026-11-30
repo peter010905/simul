@@ -218,6 +218,26 @@ def continued_actions(log, align, registration):
     return results
 
 
+def post_backup_departures(log, align):
+    attempts = []
+    backup = pending = None
+    pattern = (r'\[([0-9.]+)\] \[(behavior_server|mission|bt_navigator)\]: '
+               r'(backup completed successfully|Planning connected departure before anonymous post-backup survey'
+               r'|Running (?:spin|backup)|Begin navigating[^\n]*)')
+    for epoch, node, msg in re.findall(pattern, log):
+        t = round(align(float(epoch)), 3)
+        if node == 'behavior_server' and msg == 'backup completed successfully':
+            backup, pending = t, None
+        elif node == 'mission' and backup is not None and 0 <= t-backup <= 2. and pending is None:
+            pending = dict(backup_success_s=backup, plan_s=t)
+            attempts.append(pending)
+        elif node in ('behavior_server', 'bt_navigator'):
+            if pending is not None:
+                pending.update(next_action_s=t, next_action='navigate' if node=='bt_navigator' else msg[8:])
+            backup = pending = None
+    return attempts
+
+
 def recent_goal_stalls(log, align, poses):
     """A ten-second translation watchdog can span more than one NavigateToPose."""
     pattern = (r'\[([0-9.]+)\] \[(bt_navigator|mission)\]: '
@@ -332,12 +352,14 @@ def diagnose(root, fixture):
     last_status=json.loads((root/'metrics.json').read_text()).get('last_policy_status',{})
     maintained = []
     short_stalls = []
+    departures = []
     if 'Cancel nav: no_progress_10s' in log or 'Continuing active bearing goal for ranged marker' in log:
         from evaluate import clocks
         align = clocks(root)
         maintained = continued_actions(log,align,registration)
         short_stalls = recent_goal_stalls(log,align,h)
-    return dict(short_nav_watchdog_cancels=short_stalls,unserved_fitted_goals=first_box_goals,box_surface_choices=box_surface_choices(choices,decisions,h,boxes,targets,registration),
+        departures = post_backup_departures(log,align)
+    return dict(post_backup_departures=departures,short_nav_watchdog_cancels=short_stalls,unserved_fitted_goals=first_box_goals,box_surface_choices=box_surface_choices(choices,decisions,h,boxes,targets,registration),
                 readable_frame_wakeups=log.count('Replanning after settled readable-marker frames'),
                 continued_metric_actions=maintained,contacts=contacts(fixture,h,events,zero),floor_depth=last_status.get('floor_depth'),
                 initial_rejected_decisions=rejected_start(root/'native/policy_decisions'),
