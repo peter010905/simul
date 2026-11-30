@@ -1,5 +1,7 @@
 """Restart-safe native Gazebo dispatch and scoring; one user service per host."""
 import argparse
+import csv
+import math
 import fcntl
 import hashlib
 import json
@@ -34,7 +36,7 @@ class Worker:
         seed=j['seed']
         trial=self.suite/'runs'/str(seed)
         base=self.home if self.vm else self.suite.parent
-        stages = ('mixed722-escape-backup0','mixed73-r1-q','mixed73-r2-q') if self.vm else ('stage-mixed73-r0','stage-mixed73-r1-q','stage-mixed73-r2-q')
+        stages = ('mixed722-escape-backup0','mixed73-r1-q','mixed73-r2-q','mixed73-r3') if self.vm else ('stage-mixed73-r0','stage-mixed73-r1-q','stage-mixed73-r2-q','stage-mixed73-r3')
         ws=base/stages[int(j['version'].split('.')[1])]
         if source_hash(ws)!=j['source_settings_sha256']:
             raise ValueError(f'Frozen policy mismatch for {seed}')
@@ -105,6 +107,15 @@ class Worker:
         score=json.loads(call(cmd,capture_output=True,timeout=360).stdout)
         if any(score[k]!=j[k] for k in ('seed','world_sha256','source_settings_sha256')):
             raise ValueError(f'Observer provenance mismatch for {seed}')
+        with (root/'headings.csv').open() as stream:
+            first=next(csv.DictReader(stream))
+        actual=[float(first[k]) for k in ('x','y','yaw_rad')]
+        spawn=j['start']
+        start_error=math.dist(actual[:2],(spawn['x'],spawn['y']))
+        angle_error=abs(math.remainder(actual[2]-spawn['yaw'],2*math.pi))
+        if start_error>.12 or angle_error>.15:
+            raise ValueError(f'Observed start mismatch ({start_error:.3f} m, {angle_error:.3f} rad)')
+        score.update(actual_start=actual,start_error_m=start_error,start_error_rad=angle_error)
         if abs(score['pose_covered_s']-score['elapsed_sim_s'])>2:
             raise ValueError(f'Incomplete movement trace for {seed}')
         score.update(host=self.host,phase=j['phase'],version=j['version'],profile=j['profile'],all_gates=all_gates(score))

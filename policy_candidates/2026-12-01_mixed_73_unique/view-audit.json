@@ -1,0 +1,9 @@
+{
+  "frozen_fixtures": 96,
+  "reachable_markers": 288,
+  "all_three_have_static_views": 96,
+  "minimum_number_of_sampled_views": 1,
+  "max_camera_distance_m": 1.5,
+  "clearance_m": 0.24,
+  "excluded_dynamic_actor": true
+}

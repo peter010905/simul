@@ -1,0 +1,45 @@
+"""Append terminal native results to the campaign's dedicated Git worktree."""
+from pathlib import Path
+import json
+import subprocess
+
+from protocol import save
+
+REL=Path('policy_candidates/2026-12-01_mixed_73_unique/results')
+BRANCH='results/mixed73-unique'
+FIELDS=('seed','host','phase','version','profile','world_sha256','source_settings_sha256','actual_start',
+        'strict_pass','raw_strict_pass','all_gates','elapsed_sim_s','reason','saved_ids','unexpected_ids',
+        'saved_errors_m','bumper_events','freeze_pct','max_no_navigate_s','raw_registered_pose_witness',
+        'onboard_proof_s','metrics_sha256','infra_error','detail')
+
+
+def publish(worktree,scores,plan,versions):
+    if not worktree.exists() or not scores:
+        return
+    def git(*args,check=True):
+        return subprocess.run(['git','-C',str(worktree),*args],capture_output=True,text=True,check=check,timeout=45)
+    if git('branch','--show-current').stdout.strip()!=BRANCH:
+        raise RuntimeError('Unexpected results branch')
+    dst=worktree/REL
+    dst.mkdir(exist_ok=True)
+    lookup={j['seed']:j for j in plan}
+    for s,r in scores.items():
+        compact={k:r[k] for k in FIELDS if k in r}
+        record=dict(assignment=lookup[int(s)],receipt=compact)
+        p=dst/(s+'.json')
+        if p.exists():
+            if json.loads(p.read_text())!=record:
+                raise ValueError(f'Receipt changed for {s}; retain both and audit')
+        else:
+            save(p,record)
+    index=dst/'summary.json'
+    if not index.exists() or json.loads(index.read_text())!=versions:
+        save(index,versions)
+    git('add','--',str(REL))
+    if git('diff','--cached','--quiet','--',str(REL),check=False).returncode==1:
+        git('commit','-m',f'Record {len(scores)} terminal Mixed 73 seed receipts','--',str(REL))
+    last=worktree.parent/'last-pushed'
+    head=git('rev-parse','HEAD').stdout.strip()
+    if not last.exists() or last.read_text().strip()!=head:
+        git('push','origin',f'HEAD:refs/heads/{BRANCH}')
+        last.write_text(head+'\n')

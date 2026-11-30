@@ -1,0 +1,28 @@
+--- a/src/osp_mission/osp_mission/mission.py
++++ b/src/osp_mission/osp_mission/mission.py
+@@ -115,7 +115,7 @@
+         self.backup=ActionClient(self,BackUp,'backup'); self.recovery_pending=False; self.spin_blocked_until=0.; self.plan_after=0.; self.last_recovery=-100.; self.rear_clear=False
+         self.spin=ActionClient(self,Spin,'spin'); self.undock=ActionClient(self,Undock,'undock')
+         self.nav2_state=Nav2Readiness(self)
+-        self.drive_state=DriveReadiness(self) if self.p('require_drive_controller') else None
++        self.drive_state=DriveReadiness(self, clock=self.now) if self.p('require_drive_controller') else None
+         self.rate = ExposureRate()
+         self.motion = ExposureMotion()
+         self.dwell = DwellPeek(self.p('peek_enabled'), self.p('peek_degrees'))
+--- a/src/osp_mission/osp_mission/drive_readiness.py
++++ b/src/osp_mission/osp_mission/drive_readiness.py
+@@ -14,6 +14,14 @@
+ 
+     def poll(self):
+         now = self.clock()
++        if now < max(self.requested, self.updated):
++            # A reset simulated clock starts a new controller observation interval.
++            if self.pending is not None:
++                self.pending.cancel()
++                self.client.remove_pending_request(self.pending)
++                self.pending = None
++            self.states = {}
++            self.requested = self.updated = -float('inf')
+         if self.pending is not None:
+             if self.pending.done():
+                 try:

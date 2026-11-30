@@ -1,0 +1,6 @@
+{"wall": 1796065667.4158466, "sim": 107.524, "wheel": 107.516, "reason": "", "controllers": {"diffdrive_controller": "active", "joint_state_broadcaster": "active"}, "interrupted": 4}
+{"wall": 1796065670.9992085, "sim": 108.016, "wheel": 108.016, "reason": "", "controllers": {"diffdrive_controller": "active", "joint_state_broadcaster": "active"}, "interrupted": 4}
+{"wall": 1796065676.17147, "sim": 108.632, "wheel": 108.624, "reason": "", "controllers": {}, "interrupted": 4}
+{"wall": 1796065679.8116698, "sim": 109.104, "wheel": 109.092, "reason": "drive_unavailable", "controllers": {"diffdrive_controller": "active", "joint_state_broadcaster": "active"}, "interrupted": 5}
+{"wall": 1796065683.9757004, "sim": 109.556, "wheel": 109.548, "reason": "", "controllers": {"diffdrive_controller": "active", "joint_state_broadcaster": "active"}, "interrupted": 5}
+{"wall": 1796065687.3567684, "sim": 110.0, "wheel": 109.996, "reason": "", "controllers": {"diffdrive_controller": "active", "joint_state_broadcaster": "active"}, "interrupted": 5}

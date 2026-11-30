@@ -8,6 +8,7 @@ HASHES={
     '73.0':'533135b6f2c5e620700714d527b2854aa16fe4a8c26ff5ede815ab0bf8c04149',
     '73.1':'0c33786e043adce373f1c9a24600d08bbbc40cd86a0ddda1ea2fb2f974b38375',
     '73.2':'8b188a2068f6caa52563c662bdf11505dffeb5c223d114fad581f5c3f5fae50f',
+    '73.3':'f0667008dd7c1313d3732012a973873b86110b214160c7bcaadf9de0e1c2acae',
 }
 VERSIONS=tuple(HASHES)
 
@@ -27,7 +28,17 @@ def initial(fixtures):
         version=VERSIONS[(block+case//2)%3]
         host=('v100','vm')[(case+block)%2]
         jobs.append(job(fixtures,730001+i,host,version,'development'))
-    return jobs
+    return with_drive_clock(jobs,fixtures)
+
+
+def with_drive_clock(jobs,fixtures):
+    if any(j['version']=='73.3' for j in jobs):
+        return jobs
+    # Preserve all original assignments. Interleave the evidence-driven challenger.
+    merged=list(jobs)
+    for i in range(8):
+        merged.insert(2+3*i,job(fixtures,730089+i,('v100','vm')[i%2],'73.3','development'))
+    return merged
 
 
 def job(fixtures,seed,host,version,phase):
@@ -58,7 +69,7 @@ def select(jobs, scores):
         if r['world_sha256']!=j['world_sha256'] or r['source_settings_sha256']!=j['source_settings_sha256']:
             raise ValueError('Unmatched scoring receipt')
         groups.setdefault(j['version'],[]).append((j['profile'],r))
-    if len(groups)!=3 or any(len(g)!=8 or len({p for p,r in g})!=8 for g in groups.values()):
+    if set(groups)!=set(VERSIONS) or any(len(g)!=8 or len({p for p,r in g})!=8 for g in groups.values()):
         return None
     def rank(version):
         rows=[r for _,r in groups[version]]

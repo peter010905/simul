@@ -8,8 +8,9 @@ import subprocess
 import time
 import traceback
 
+from ledger import publish
 from report import summary
-from protocol import initial, job, locked_panel, save, select
+from protocol import initial, job, locked_panel, save, select, with_drive_clock
 
 HERE=Path(__file__).resolve().parent
 ROOTS={'vm':'mixed73-suite','v100':'osp-twin/home/classroom-twin/mixed73-suite'}
@@ -40,6 +41,7 @@ def effective(jobs):
 
 
 def next_plan(plan, scores, fixtures):
+    plan=with_drive_clock(plan,fixtures)
     jobs=effective(plan)
     additions=[]
     used={j['seed'] for j in plan}
@@ -100,7 +102,13 @@ def run(store,public,once=False):
                        'freeze_pct','max_no_navigate_s','unexpected_ids','bumper_events','saved_ids','infra_error',
                        'saved_errors_m','version','profile','world_sha256','source_settings_sha256')} for s,r in scores.items()}
             save(public/'status.json',dict(updated=time.time(),jobs=plan,scores=small,tracks=tracks,
-                hosts={h:v['live'] for h,v in snapshots.items()},planned=56,versions=by_version))
+                hosts={h:v['live'] for h,v in snapshots.items()},planned=64,versions=by_version))
+            try:
+                publish(store/'results-worktree',scores,plan,by_version)
+            except Exception as exc:
+                print(f'Results publishing will retry: {exc}',flush=True)
+                if all(str(j['seed']) in scores for j in effective(plan)):
+                    raise
             if any(j['phase']=='blind' for j in plan) and all(str(j['seed']) in scores for j in effective(plan)):
                 save(store/'panel-conclusion.json',dict(versions=by_version,
                      qualified=[v for v,s in by_version.items() if s['qualified']],
