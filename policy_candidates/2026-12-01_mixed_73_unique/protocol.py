@@ -35,6 +35,8 @@ def initial(fixtures):
 
 def with_challengers(jobs,fixtures):
     # Additional revisions use fresh cohorts; preserve every previously assigned seed.
+    if any(j['phase']!='development' for j in jobs):
+        return jobs
     merged=list(jobs)
     for version,first in [('73.3',730089),('73.4',730097),('73.5',730105)]:
         if any(j['version']==version for j in merged):

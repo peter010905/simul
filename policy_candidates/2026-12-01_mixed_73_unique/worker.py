@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import time
 
+from diagnose import diagnose
 from protocol import all_gates, save
 from stage import source_hash
 
@@ -119,6 +120,10 @@ class Worker:
         if abs(score['pose_covered_s']-score['elapsed_sim_s'])>2:
             raise ValueError(f'Incomplete movement trace for {seed}')
         score.update(host=self.host,phase=j['phase'],version=j['version'],profile=j['profile'],all_gates=all_gates(score))
+        try:
+            score['bottlenecks']=diagnose(root,self.suite/'fixtures'/f'seed-{seed}')
+        except (OSError,ValueError,KeyError,IndexError,StopIteration) as exc:
+            score['diagnostics_error']=str(exc)
         save(self.scores/f'{seed}.json',score)
 
     def tick(self):

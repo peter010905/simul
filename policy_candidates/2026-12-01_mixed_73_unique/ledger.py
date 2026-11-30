@@ -7,10 +7,11 @@ from protocol import save
 
 REL=Path('policy_candidates/2026-12-01_mixed_73_unique/results')
 BRANCH='results/mixed73-unique'
+POLICY_COMMITS={'73.0': '3c27515fc06274671ea0374d77e29d943b78e4d3', '73.1': '3c27515fc06274671ea0374d77e29d943b78e4d3', '73.2': '3c27515fc06274671ea0374d77e29d943b78e4d3', '73.3': '25d52064e82c23af63d6f64dc1fa1ce814f59747', '73.4': '9db29b81a4b5c57b7256a405783a5a59b3d1da27', '73.5': '9db29b81a4b5c57b7256a405783a5a59b3d1da27'}
 FIELDS=('seed','host','phase','version','profile','world_sha256','source_settings_sha256','actual_start',
         'strict_pass','raw_strict_pass','all_gates','elapsed_sim_s','reason','saved_ids','unexpected_ids',
         'saved_errors_m','bumper_events','freeze_pct','max_no_navigate_s','raw_registered_pose_witness',
-        'onboard_proof_s','metrics_sha256','infra_error','detail')
+        'onboard_proof_s','metrics_sha256','infra_error','detail','bottlenecks','diagnostics_error')
 
 
 def publish(worktree,scores,plan,versions):
@@ -25,7 +26,7 @@ def publish(worktree,scores,plan,versions):
     lookup={j['seed']:j for j in plan}
     for s,r in scores.items():
         compact={k:r[k] for k in FIELDS if k in r}
-        record=dict(assignment=lookup[int(s)],receipt=compact)
+        record=dict(assignment=lookup[int(s)],policy_git_commit=POLICY_COMMITS[r['version']],receipt=compact)
         p=dst/(s+'.json')
         if p.exists():
             if json.loads(p.read_text())!=record:

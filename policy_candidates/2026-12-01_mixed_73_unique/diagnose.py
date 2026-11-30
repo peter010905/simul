@@ -1,0 +1,116 @@
+"""Evaluator-only attribution of costly selected goals and stops. Never imported by the policy."""
+from collections import Counter
+import csv
+import json
+import math
+from pathlib import Path
+import re
+
+import numpy as np
+
+
+def rows(path):
+    if not path.exists():
+        return []
+    return [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
+
+
+def freeze_spells(h):
+    dt=np.diff(h[:,0])
+    w=(np.diff(h[:,3])+np.pi)%(2*np.pi)-np.pi
+    slow=(dt>0)&(np.linalg.norm(np.diff(h[:,1:3],axis=0),axis=1)<.02*dt)&(np.abs(w)<.10*dt)
+    edges=np.flatnonzero(np.diff(np.r_[False,slow,False].astype(int)))
+    return [(float(h[i,0]),float(h[j,0]),h[i,1:3].round(3).tolist())
+            for i,j in edges.reshape((-1,2)) if h[j,0]-h[i,0]>=2.]
+
+
+def transformed(decision, point, world):
+    a=world[3]-decision['heading']
+    c,s=math.cos(a),math.sin(a)
+    return world[1:3]+np.array([[c,-s],[s,c]])@(np.asarray(point[:2])-decision['robot'])
+
+
+def surface_distance(point,box):
+    a=box['yaw']
+    c,s=math.cos(a),math.sin(a)
+    p=np.array([[c,s],[-s,c]])@(point-np.array([box['x'],box['y']]))
+    half=.5*np.array([box['sx'],box['sy']])
+    return float(np.linalg.norm(np.maximum(abs(p)-half,0.)))
+
+
+def diagnose(root, fixture):
+    h=np.atleast_2d(np.genfromtxt(root/'headings.csv',delimiter=',',skip_header=1))
+    h=h[np.isfinite(h).all(axis=1)]
+    scene=json.loads((fixture/'scene.json').read_text())
+    targets={t['id']:t for t in scene['targets']}
+    boxes={b['name']:b for b in scene['obstacles']}
+    events=rows(root/'events.jsonl')
+    zero=next(r['sim'] for r in events if r['event']=='start_ack')
+    registration={}
+    for e in events:
+        for ident in e.get('ids',[]):
+            registration.setdefault(ident,e['sim']-zero)
+    decisions={}
+    for p in sorted((root/'native/policy_decisions').glob('*.npz')):
+        with np.load(p,allow_pickle=False) as d:
+            decisions[round(float(d['elapsed']),3)]=dict(heading=float(d['heading']),robot=d['robot'])
+    goals={round(r['elapsed_seconds'],3):r['selected'] for r in rows(root/'native/exploration_memory.jsonl')}
+    choices=rows(root/'native/center_wall.jsonl')
+    revisits=[]
+    switches=[]
+    last=None
+    for index,r in enumerate(choices):
+        t=round(r['elapsed'],3)
+        if t not in goals or t not in decisions or not r.get('surface'):
+            last=None
+            continue
+        pose=h[np.argmin(abs(h[:,0]-t))]
+        if abs(pose[0]-t)>.3:
+            last=None
+            continue
+        goal=transformed(decisions[t],goals[t],pose)
+        surface=transformed(decisions[t],r['surface'],pose)
+        end=choices[index+1]['elapsed'] if index+1<len(choices) else h[-1,0]
+        points=h[(h[:,0]>=t)&(h[:,0]<=end)]
+        distance=float(np.linalg.norm(np.diff(points[:,1:3],axis=0),axis=1).sum())
+        if r.get('weak_wall') and distance>=3.:
+            for ident,when in registration.items():
+                if ident not in targets or when>=t:
+                    continue
+                target=np.array([targets[ident]['x'],targets[ident]['y']])
+                near=h[(h[:,0]>=when)&(h[:,0]<t)]
+                if (np.linalg.norm(surface-target)<=1.25 and len(near) and
+                        np.linalg.norm(near[:,1:3]-target,axis=1).min()<=1.5):
+                    revisits.append(dict(t=t,next_t=round(float(end),3),id=ident,
+                        actual_path_m=round(distance,2),surface_to_marker_m=round(float(np.linalg.norm(surface-target)),2)))
+        if r['phase']=='wall' and last is not None and last['kind']=='interior_surface':
+            if np.linalg.norm(pose[1:3]-last['goal'])<=.5:
+                for ident,target in targets.items():
+                    box=boxes.get(target['attached_to'])
+                    if not box or registration.get(ident,math.inf)<=t:
+                        continue
+                    if surface_distance(last['surface'],box)<=.2:
+                        switches.append(dict(t=t,prior_t=last['t'],unregistered_id=ident,
+                            prior_surface_world=last['surface'].round(2).tolist(),
+                            wall_surface_world=surface.round(2).tolist(),reason=r['reason'],
+                            candidate_scores=r.get('wall_box_options')))
+        last=dict(kind=r['kind'],surface=surface,goal=goal,t=t)
+    log=(root/'launch.log').read_text(errors='replace')
+    stops=freeze_spells(h)
+    biggest=[]
+    for a,b,xy in sorted(stops,key=lambda s:s[1]-s[0],reverse=True)[:5]:
+        latest=next((r for r in reversed(choices) if r['elapsed']<=a),{})
+        biggest.append(dict(start=round(a,3),end=round(b,3),duration=round(b-a,3),
+                            world=xy,last_selected_reason=latest.get('reason')))
+    return dict(weak_returns_near_registered=revisits,interior_to_wall=switches,
+                nav_cancel_reasons=dict(Counter(re.findall(r'\[mission\]: Cancel nav: ([a-z_]+)',log))),
+                stationary_over_2s=len(stops),longest_stationary_spells=biggest)
+
+
+if __name__=='__main__':
+    import argparse
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('root',type=Path)
+    p.add_argument('fixture',type=Path)
+    a=p.parse_args()
+    print(json.dumps(diagnose(a.root,a.fixture),indent=2))

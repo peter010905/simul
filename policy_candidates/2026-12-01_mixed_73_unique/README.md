@@ -29,6 +29,6 @@
 2. 기존 실물 방 생성기 경로, scene16-room-slam1128 원본, 대상 경로, 시드 목록을 `fixtures.py`에 넘긴다. 생성기 해시를 검사하며 각 SDF의 세 타깃과 이동 인물·의자 제거 조건을 점검한다. 정책 스테이지 밖에 저장한다.
 3. 각 호스트의 `mixed73-suite/ops`에 worker.py, protocol.py, snapshot.py와 같은 plan.json을 둔다. 루트에서 `runs`, `fixtures`, `scores`를 사용한다. 설치된 사용자 서비스명은 양쪽 모두 `mixed73-unique.service`이며 [VM](vm.service)과 [V100](v100.service)의 명령을 사용한다. 기존 주행을 포함해 호스트당 Gazebo 2개까지만 허용한다.
 4. Mac의 `coordinate.py STORE PUBLIC`가 두 호스트의 응답을 합치고 다음 패널을 발행한다. PUBLIC은 기존 대시보드의 `seeds/` 폴더다. 맵은 `python3 maps.py FIXTURES PUBLIC/maps`로 생성하며 dashboard.html을 PUBLIC/index.html로 둔다. 평가가 끝난 주행은 `PUBLIC/SEED-score.json`에서 조회한다. `runs/SEED/`의 원본 영상 프레임, 궤적, ROS 로그, 미션 로그를 보존한다.
-5. 회귀는 후보 ROS 환경의 `test_policy.py` 및 기존 패키지 테스트, 제어기 로직은 `pytest -q test_protocol.py`로 실행한다. 기존 escape 부모와 .73.1~.73.5의 V100 전체 회귀는 각각 371 통과·33 실패였고 실패 테스트 이름 33개가 같았다. VM에서 escape 및 .72.2 회귀와 신규 테스트는 .73.1 20 통과·1개 비적용, .73.2 21 통과, .73.3 26 통과, .73.4 27 통과, .73.5 28 통과였다. 종료 결과는 별도 Git 브랜치 `results/mixed73-unique`에 버전과 해시를 붙여 자동 기록한다.
+5. 회귀는 후보 ROS 환경의 `test_policy.py` 및 기존 패키지 테스트, 제어기 로직은 `pytest -q test_protocol.py`로 실행한다. 기존 escape 부모와 .73.1~.73.5의 V100 전체 회귀는 각각 371 통과·33 실패였고 실패 테스트 이름 33개가 같았다. VM에서 escape 및 .72.2 회귀와 신규 테스트는 .73.1 20 통과·1개 비적용, .73.2 21 통과, .73.3 26 통과, .73.4 27 통과, .73.5 28 통과였다. 각 채점 결과에는 2초 이상 정지한 구간, Nav2 취소 사유, 등록한 마커 근처의 익명 단서 재방문, 미등록 상자에서 벽으로 이탈한 시점이 함께 기록된다. 종료 결과는 별도 Git 브랜치 `results/mixed73-unique`에 버전과 해시를 붙여 자동 기록한다.
 
 새로운 정책은 측정된 실패와 함께 별도 스테이지에 보존한다. 실물 배포는 별도 평가 후 결정한다.
