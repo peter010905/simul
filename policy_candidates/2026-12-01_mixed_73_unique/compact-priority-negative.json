@@ -1,0 +1,25 @@
+{
+  "method": "Offline alternative goal selection along recorded poses; SLAM proxy for local/global costmap; reached motion and future map changes were not simulated. Proposals used measured compact face, recorded directional RGB coverage, known registrations and previous selected faces. Fixture shapes used only for scoring.",
+  "max_tasks": 4,
+  "cooldown_s": 25,
+  "promotion": false,
+  "seeds": {
+    "730003": {
+      "missing": 983,
+      "proposals": 3,
+      "on_missing_box": 0
+    },
+    "730123": {
+      "missing": 697,
+      "proposals": 3,
+      "on_missing_box": 0
+    },
+    "730139": {
+      "missing": 105,
+      "proposals": 4,
+      "on_missing_box": 1,
+      "first_missing_box_proposal_s": 347.044,
+      "proposed_face_to_actual_print_m": 0.56
+    }
+  }
+}

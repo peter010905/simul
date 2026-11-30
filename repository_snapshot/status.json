@@ -36,7 +36,8 @@
     "first_normal_planner_retry_arrival": 730139,
     "start_departure_admitted_on": 730139,
     "grazing_face_challenger": "1.5.2.73.12",
-    "grazing_replay_seed": 730139
+    "grazing_replay_seed": 730139,
+    "depth_debris_all_gates_seed": 730157
   },
   "mixed_72_2_escape": {
     "scope": "gazebo_candidate",
