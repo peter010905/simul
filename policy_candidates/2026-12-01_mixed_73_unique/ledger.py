@@ -24,6 +24,7 @@ def publish(worktree,scores,plan,versions):
     dst=worktree/REL
     dst.mkdir(exist_ok=True)
     lookup={j['seed']:j for j in plan}
+    published_versions = {}
     for s,r in scores.items():
         compact={k:r[k] for k in FIELDS if k in r}
         commit=POLICY_COMMITS.get(r['version'])
@@ -32,7 +33,14 @@ def publish(worktree,scores,plan,versions):
             commit=git('log','-1','--format=%H','--diff-filter=A','codex/mixed72-wall-recovery','--',
                        str(REL.parent/patch)).stdout.strip()
         if not commit:
-            raise ValueError(f"Missing policy commit for {r['version']}")
+            digest = lookup[int(s)]['source_settings_sha256']
+            if digest not in published_versions:
+                history = git('log','--reverse','--format=%H','-S',digest,'origin/main','--',
+                              str(REL.parent/'protocol.py')).stdout.splitlines()
+                if not history:
+                    raise ValueError(f"No published policy commit contains the scheduled hash for {r['version']}")
+                published_versions[digest] = history[0]
+            commit = published_versions[digest]
         record=dict(assignment=lookup[int(s)],policy_git_commit=commit,receipt=compact)
         p=dst/(s+'.json')
         if p.exists():
