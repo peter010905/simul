@@ -1,0 +1,708 @@
+{
+  "method": "Run the original continuous-wall-lap first_minutes() on the full Gazebo pose and policy decision streams. Use 0.25 s interpolation on 0\u2013120 s. Rotation is v < 0.02 m/s and |yaw rate| > 0.10 rad/s. Runs ending before 120 s have no result. These historical early-path targets are diagnostic on new random seeds and are reported separately from strict and whole-episode movement.",
+  "source_sha256": "2b643fb5d8cf39d9053bdafef75036e9b6535b7d8ecdebd0794a87e2fc097800",
+  "summary": {
+    "scored": 34,
+    "observed_full_120s": 33,
+    "ended_before_120s": [
+      730164
+    ],
+    "distance_at_least_28m": 2,
+    "stationary_rotation_at_most_20s": 32,
+    "both": 2,
+    "median_path_m": 25.320327370665126,
+    "median_stationary_rotation_s": 9.25,
+    "median_low_translation_s": 21.25,
+    "max_pose_gap_s": 0.8800000000000026
+  },
+  "active_730214": {
+    "source": "native ROS parameters file from the command lines of both currently running navigation processes",
+    "controller": "nav2_mppi_controller::MPPIController",
+    "controller_max_forward_m_per_s": 0.3,
+    "smoother_max_velocity": [
+      0.3,
+      0.0,
+      0.8
+    ]
+  },
+  "results": {
+    "730001": {
+      "version": "73.0",
+      "strict": false,
+      "all_gates": false,
+      "elapsed_s": 273.404,
+      "first_120s": {
+        "path_m": 27.76320903522059,
+        "max_pose_gap_s": 0.8800000000000026,
+        "stationary_rotation_s": 5.0,
+        "low_translation_s": 14.5,
+        "lap_goals": 15,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730002": {
+      "version": "73.0",
+      "strict": true,
+      "all_gates": false,
+      "elapsed_s": 461.784,
+      "first_120s": {
+        "path_m": 25.89059191423705,
+        "max_pose_gap_s": 0.4200000000000017,
+        "stationary_rotation_s": 9.25,
+        "low_translation_s": 17.75,
+        "lap_goals": 15,
+        "repeated_segments": [
+          {
+            "at": 15.8,
+            "previous": 12.344000000000001,
+            "distance_m": 0.5715210912758024
+          }
+        ],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730003": {
+      "version": "73.1",
+      "strict": false,
+      "all_gates": false,
+      "elapsed_s": 600.0,
+      "first_120s": {
+        "path_m": 15.742208132779247,
+        "max_pose_gap_s": 0.18000000000000682,
+        "stationary_rotation_s": 20.0,
+        "low_translation_s": 49.25,
+        "lap_goals": 7,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730005": {
+      "version": "73.2",
+      "strict": false,
+      "all_gates": false,
+      "elapsed_s": 369.476,
+      "first_120s": {
+        "path_m": 28.356603917681472,
+        "max_pose_gap_s": 0.26000000000000156,
+        "stationary_rotation_s": 5.25,
+        "low_translation_s": 10.25,
+        "lap_goals": 16,
+        "repeated_segments": [],
+        "path_pass": true,
+        "rotation_pass": true
+      }
+    },
+    "730007": {
+      "version": "73.0",
+      "strict": true,
+      "all_gates": true,
+      "elapsed_s": 138.684,
+      "first_120s": {
+        "path_m": 23.796923763282507,
+        "max_pose_gap_s": 0.2400000000000091,
+        "stationary_rotation_s": 8.0,
+        "low_translation_s": 20.0,
+        "lap_goals": 11,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730097": {
+      "version": "73.4",
+      "strict": false,
+      "all_gates": false,
+      "elapsed_s": 600.0,
+      "first_120s": {
+        "path_m": 3.473440205363177,
+        "max_pose_gap_s": 0.3400000000000034,
+        "stationary_rotation_s": 8.0,
+        "low_translation_s": 105.25,
+        "lap_goals": 26,
+        "repeated_segments": [
+          {
+            "at": 27.336,
+            "previous": 24.792,
+            "distance_m": 0.9013878322977225
+          },
+          {
+            "at": 28.292,
+            "previous": 17.851999999999997,
+            "distance_m": 0.6292563112675077
+          },
+          {
+            "at": 40.296,
+            "previous": 24.792,
+            "distance_m": 0.0
+          },
+          {
+            "at": 42.792,
+            "previous": 17.851999999999997,
+            "distance_m": 0.057318365865725716
+          },
+          {
+            "at": 45.316,
+            "previous": 24.792,
+            "distance_m": 0.9013878322977225
+          },
+          {
+            "at": 47.792,
+            "previous": 17.851999999999997,
+            "distance_m": 0.6292563112675077
+          },
+          {
+            "at": 57.292,
+            "previous": 24.792,
+            "distance_m": 0.0
+          },
+          {
+            "at": 59.792,
+            "previous": 17.851999999999997,
+            "distance_m": 0.057318365865725716
+          },
+          {
+            "at": 62.292,
+            "previous": 24.792,
+            "distance_m": 0.9013878322977225
+          },
+          {
+            "at": 64.852,
+            "previous": 17.851999999999997,
+            "distance_m": 0.6292563112675077
+          },
+          {
+            "at": 73.792,
+            "previous": 24.792,
+            "distance_m": 0.0
+          },
+          {
+            "at": 76.292,
+            "previous": 17.851999999999997,
+            "distance_m": 0.057318365865725716
+          },
+          {
+            "at": 78.792,
+            "previous": 24.792,
+            "distance_m": 0.9013878322977225
+          },
+          {
+            "at": 81.308,
+            "previous": 17.851999999999997,
+            "distance_m": 0.6292563112675077
+          },
+          {
+            "at": 89.792,
+            "previous": 24.792,
+            "distance_m": 0.0
+          },
+          {
+            "at": 92.292,
+            "previous": 17.851999999999997,
+            "distance_m": 0.057318365865725716
+          },
+          {
+            "at": 95.292,
+            "previous": 24.792,
+            "distance_m": 0.9013878322977225
+          },
+          {
+            "at": 97.828,
+            "previous": 17.851999999999997,
+            "distance_m": 0.6292563112675077
+          },
+          {
+            "at": 105.292,
+            "previous": 24.792,
+            "distance_m": 0.0
+          },
+          {
+            "at": 108.324,
+            "previous": 17.851999999999997,
+            "distance_m": 0.057318365865725716
+          },
+          {
+            "at": 112.792,
+            "previous": 24.792,
+            "distance_m": 0.9013878322977225
+          },
+          {
+            "at": 113.792,
+            "previous": 17.851999999999997,
+            "distance_m": 0.6292563112675077
+          }
+        ],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730098": {
+      "version": "73.4",
+      "strict": true,
+      "all_gates": false,
+      "elapsed_s": 308.916,
+      "first_120s": {
+        "path_m": 25.320327370665126,
+        "max_pose_gap_s": 0.3200000000000074,
+        "stationary_rotation_s": 10.75,
+        "low_translation_s": 21.5,
+        "lap_goals": 13,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730105": {
+      "version": "73.5",
+      "strict": false,
+      "all_gates": false,
+      "elapsed_s": 600.0,
+      "first_120s": {
+        "path_m": 23.643880322647657,
+        "max_pose_gap_s": 0.259999999999998,
+        "stationary_rotation_s": 10.75,
+        "low_translation_s": 29.25,
+        "lap_goals": 12,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730107": {
+      "version": "73.5",
+      "strict": false,
+      "all_gates": false,
+      "elapsed_s": 600.0,
+      "first_120s": {
+        "path_m": 24.467121245300827,
+        "max_pose_gap_s": 0.19999999999999574,
+        "stationary_rotation_s": 4.75,
+        "low_translation_s": 21.25,
+        "lap_goals": 13,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730113": {
+      "version": "73.6",
+      "strict": true,
+      "all_gates": true,
+      "elapsed_s": 305.17199999999997,
+      "first_120s": {
+        "path_m": 25.682194155494983,
+        "max_pose_gap_s": 0.3200000000000074,
+        "stationary_rotation_s": 10.25,
+        "low_translation_s": 19.5,
+        "lap_goals": 13,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730114": {
+      "version": "73.6",
+      "strict": false,
+      "all_gates": false,
+      "elapsed_s": 352.03200000000004,
+      "first_120s": {
+        "path_m": 23.661846967498732,
+        "max_pose_gap_s": 0.2599999999999909,
+        "stationary_rotation_s": 10.25,
+        "low_translation_s": 25.25,
+        "lap_goals": 12,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730116": {
+      "version": "73.6",
+      "strict": true,
+      "all_gates": false,
+      "elapsed_s": 380.508,
+      "first_120s": {
+        "path_m": 25.92249130736448,
+        "max_pose_gap_s": 0.2400000000000091,
+        "stationary_rotation_s": 11.75,
+        "low_translation_s": 18.25,
+        "lap_goals": 16,
+        "repeated_segments": [
+          {
+            "at": 12.0,
+            "previous": 7.523999999999999,
+            "distance_m": 0.5416151935378598
+          }
+        ],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730121": {
+      "version": "73.7",
+      "strict": true,
+      "all_gates": true,
+      "elapsed_s": 284.58,
+      "first_120s": {
+        "path_m": 26.66219928737944,
+        "max_pose_gap_s": 0.28000000000000114,
+        "stationary_rotation_s": 3.75,
+        "low_translation_s": 16.0,
+        "lap_goals": 15,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730122": {
+      "version": "73.7",
+      "strict": true,
+      "all_gates": true,
+      "elapsed_s": 147.164,
+      "first_120s": {
+        "path_m": 24.941810769093138,
+        "max_pose_gap_s": 0.28000000000000114,
+        "stationary_rotation_s": 11.5,
+        "low_translation_s": 23.5,
+        "lap_goals": 13,
+        "repeated_segments": [
+          {
+            "at": 36.668,
+            "previous": 28.168,
+            "distance_m": 0.5691989359937462
+          }
+        ],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730123": {
+      "version": "73.7",
+      "strict": false,
+      "all_gates": false,
+      "elapsed_s": 600.0,
+      "first_120s": {
+        "path_m": 25.653072578246636,
+        "max_pose_gap_s": 0.20000000000000284,
+        "stationary_rotation_s": 2.75,
+        "low_translation_s": 22.25,
+        "lap_goals": 11,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730137": {
+      "version": "73.9",
+      "strict": true,
+      "all_gates": true,
+      "elapsed_s": 323.036,
+      "first_120s": {
+        "path_m": 27.289904119309774,
+        "max_pose_gap_s": 0.240000000000002,
+        "stationary_rotation_s": 9.75,
+        "low_translation_s": 18.0,
+        "lap_goals": 16,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730138": {
+      "version": "73.9",
+      "strict": false,
+      "all_gates": false,
+      "elapsed_s": 600.004,
+      "first_120s": {
+        "path_m": 27.535437351981685,
+        "max_pose_gap_s": 0.30000000000000426,
+        "stationary_rotation_s": 4.5,
+        "low_translation_s": 11.75,
+        "lap_goals": 17,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730139": {
+      "version": "73.9",
+      "strict": false,
+      "all_gates": false,
+      "elapsed_s": 600.02,
+      "first_120s": {
+        "path_m": 21.640272453853704,
+        "max_pose_gap_s": 0.17999999999999972,
+        "stationary_rotation_s": 12.75,
+        "low_translation_s": 32.75,
+        "lap_goals": 7,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730145": {
+      "version": "73.10",
+      "strict": true,
+      "all_gates": false,
+      "elapsed_s": 133.164,
+      "first_120s": {
+        "path_m": 26.522034491075377,
+        "max_pose_gap_s": 0.3200000000000003,
+        "stationary_rotation_s": 5.75,
+        "low_translation_s": 20.75,
+        "lap_goals": 10,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730147": {
+      "version": "73.10",
+      "strict": false,
+      "all_gates": false,
+      "elapsed_s": 284.944,
+      "first_120s": {
+        "path_m": 11.644458938670695,
+        "max_pose_gap_s": 0.1599999999999966,
+        "stationary_rotation_s": 7.75,
+        "low_translation_s": 61.5,
+        "lap_goals": 0,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730157": {
+      "version": "73.11",
+      "strict": true,
+      "all_gates": true,
+      "elapsed_s": 324.128,
+      "first_120s": {
+        "path_m": 25.720680131045082,
+        "max_pose_gap_s": 0.2400000000000002,
+        "stationary_rotation_s": 10.25,
+        "low_translation_s": 21.5,
+        "lap_goals": 15,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730158": {
+      "version": "73.11",
+      "strict": true,
+      "all_gates": true,
+      "elapsed_s": 369.432,
+      "first_120s": {
+        "path_m": 25.43694338437865,
+        "max_pose_gap_s": 0.3200000000000003,
+        "stationary_rotation_s": 9.25,
+        "low_translation_s": 21.75,
+        "lap_goals": 12,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730159": {
+      "version": "73.11",
+      "strict": true,
+      "all_gates": true,
+      "elapsed_s": 428.62399999999997,
+      "first_120s": {
+        "path_m": 26.059488106943558,
+        "max_pose_gap_s": 0.29999999999999716,
+        "stationary_rotation_s": 12.25,
+        "low_translation_s": 22.0,
+        "lap_goals": 11,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730161": {
+      "version": "73.12",
+      "strict": true,
+      "all_gates": true,
+      "elapsed_s": 276.404,
+      "first_120s": {
+        "path_m": 25.207273572420007,
+        "max_pose_gap_s": 0.38000000000000966,
+        "stationary_rotation_s": 8.75,
+        "low_translation_s": 18.75,
+        "lap_goals": 15,
+        "repeated_segments": [
+          {
+            "at": 64.48,
+            "previous": 56.988,
+            "distance_m": 0.9645816389584161
+          }
+        ],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730162": {
+      "version": "73.12",
+      "strict": true,
+      "all_gates": true,
+      "elapsed_s": 308.7,
+      "first_120s": {
+        "path_m": 27.01624770977569,
+        "max_pose_gap_s": 0.23999999999999488,
+        "stationary_rotation_s": 7.0,
+        "low_translation_s": 16.5,
+        "lap_goals": 14,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730164": {
+      "version": "73.12",
+      "strict": true,
+      "all_gates": true,
+      "elapsed_s": 112.44,
+      "first_120s": null
+    },
+    "730182": {
+      "version": "73.14",
+      "strict": true,
+      "all_gates": true,
+      "elapsed_s": 359.904,
+      "first_120s": {
+        "path_m": 25.13559625654269,
+        "max_pose_gap_s": 0.23999999999999488,
+        "stationary_rotation_s": 6.75,
+        "low_translation_s": 14.0,
+        "lap_goals": 14,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730183": {
+      "version": "73.14",
+      "strict": true,
+      "all_gates": false,
+      "elapsed_s": 414.516,
+      "first_120s": {
+        "path_m": 29.396515694100813,
+        "max_pose_gap_s": 0.45999999999999375,
+        "stationary_rotation_s": 3.5,
+        "low_translation_s": 8.0,
+        "lap_goals": 16,
+        "repeated_segments": [],
+        "path_pass": true,
+        "rotation_pass": true
+      }
+    },
+    "730184": {
+      "version": "73.14",
+      "strict": false,
+      "all_gates": false,
+      "elapsed_s": 338.49600000000004,
+      "first_120s": {
+        "path_m": 25.851154480233127,
+        "max_pose_gap_s": 0.29999999999999716,
+        "stationary_rotation_s": 10.75,
+        "low_translation_s": 20.75,
+        "lap_goals": 14,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730187": {
+      "version": "73.15",
+      "strict": true,
+      "all_gates": false,
+      "elapsed_s": 276.552,
+      "first_120s": {
+        "path_m": 21.186089922008343,
+        "max_pose_gap_s": 0.1799999999999926,
+        "stationary_rotation_s": 18.25,
+        "low_translation_s": 37.0,
+        "lap_goals": 5,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730189": {
+      "version": "73.15",
+      "strict": true,
+      "all_gates": true,
+      "elapsed_s": 274.448,
+      "first_120s": {
+        "path_m": 23.36220030048904,
+        "max_pose_gap_s": 0.21999999999999886,
+        "stationary_rotation_s": 15.25,
+        "low_translation_s": 30.0,
+        "lap_goals": 11,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730194": {
+      "version": "73.16",
+      "strict": false,
+      "all_gates": false,
+      "elapsed_s": 482.392,
+      "first_120s": {
+        "path_m": 25.134790701049567,
+        "max_pose_gap_s": 0.20000000000000284,
+        "stationary_rotation_s": 9.0,
+        "low_translation_s": 21.0,
+        "lap_goals": 11,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "730196": {
+      "version": "73.16",
+      "strict": true,
+      "all_gates": false,
+      "elapsed_s": 266.224,
+      "first_120s": {
+        "path_m": 18.814825935743052,
+        "max_pose_gap_s": 0.20000000000000284,
+        "stationary_rotation_s": 20.75,
+        "low_translation_s": 43.75,
+        "lap_goals": 4,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": false
+      }
+    },
+    "730207": {
+      "version": "73.17",
+      "strict": true,
+      "all_gates": false,
+      "elapsed_s": 403.63599999999997,
+      "first_120s": {
+        "path_m": 23.937375537573523,
+        "max_pose_gap_s": 0.22000000000001307,
+        "stationary_rotation_s": 5.5,
+        "low_translation_s": 24.5,
+        "lap_goals": 11,
+        "repeated_segments": [
+          {
+            "at": 21.184,
+            "previous": 5.684,
+            "distance_m": 0.5808767239141455
+          }
+        ],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    }
+  },
+  "source_git_commit": "371c4f0",
+  "source_quality_check": "Original 0.5 s start and maximum 1.5 s intersample gaps passed on every eligible seed. The per-seed maximum_gap diagnostic was additionally computed by including both ends of [0, 120]."
+}
