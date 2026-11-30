@@ -1,0 +1,115 @@
+{
+  "seed": 730219,
+  "original_version": "73.19",
+  "tested_version": "73.20",
+  "tested_source_sha256": "031c1c81f1128d232b94a8e1d6a1134fdc0fb0d67eab3ce1b3829d075aaa2b8e",
+  "source": "Same archived Gazebo policy snapshot, SLAM, both navigation costmaps, scan and transforms. Combined candidate Mission.start_departure callback and its SLAM-checked EscapeRoutes selector. No later motion or simulated time improvement is inferred.",
+  "original": {
+    "strict_pass": false,
+    "raw_strict_pass": true,
+    "all_gates": false,
+    "elapsed_sim_s": 249.676,
+    "registered_s": {
+      "715": 90.684,
+      "913": 230.684,
+      "183": 248.684
+    },
+    "near_after_registration_s": {
+      "715": 107.004,
+      "913": 230.684,
+      "183": 248.664
+    },
+    "raw_registered_pose_witness": {
+      "183": {
+        "sim_s": 248.684,
+        "distance_m": 1.3418188735727268
+      },
+      "913": {
+        "sim_s": 230.684,
+        "distance_m": 1.132060644820474
+      },
+      "715": {
+        "sim_s": 107.004,
+        "distance_m": 1.494747544705649
+      }
+    },
+    "onboard_proof_s": {
+      "715": 107.184,
+      "913": 231.208,
+      "183": 249.184
+    },
+    "longest_gap_s": [
+      0.0,
+      9.942155824884333
+    ],
+    "longest_gap_motion": {
+      "freeze_s": 7.238155824884331,
+      "freeze_pct": 72.80267934211885,
+      "pose_covered_s": 9.938155824884333,
+      "sampled_until": 249.64399999999998,
+      "distance_m": 0.21970066236663102,
+      "absolute_rotation_rad": 1.434453017701287e-06
+    },
+    "freeze_pct": 22.228808535862456,
+    "max_no_navigate_s": 9.942155824884333,
+    "saved_errors_m": {
+      "183": 0.039317763951461956,
+      "715": 0.01173482351492739,
+      "913": 0.06586401579981138
+    },
+    "bumper_events": 0,
+    "unexpected_ids": []
+  },
+  "original_first_rejections": [
+    {
+      "decision_s": 0.2,
+      "candidates": 17,
+      "known_free_clearance_m": 0.1,
+      "distance_to_occupied_or_boundary_m": 1.0,
+      "unknown_inside_departure_clearance": true
+    },
+    {
+      "decision_s": 0.7,
+      "candidates": 17,
+      "known_free_clearance_m": 0.1,
+      "distance_to_occupied_or_boundary_m": 1.0,
+      "unknown_inside_departure_clearance": true
+    },
+    {
+      "decision_s": 1.2,
+      "candidates": 17,
+      "known_free_clearance_m": 0.1,
+      "distance_to_occupied_or_boundary_m": 1.0,
+      "unknown_inside_departure_clearance": true
+    },
+    {
+      "decision_s": 1.7,
+      "candidates": 17,
+      "known_free_clearance_m": 0.1,
+      "distance_to_occupied_or_boundary_m": 1.0,
+      "unknown_inside_departure_clearance": true
+    }
+  ],
+  "replay": {
+    "seed": 730219,
+    "decision": "0001.npz",
+    "elapsed_s": 0.7,
+    "candidates": 17,
+    "slam_connected_cells": 0,
+    "capture_sha256": "d4fc0a64a7f4a0eaf1c9a5b160e5b925d3425cc744a82f9cbf87198cfeb54e2e",
+    "age_s": {
+      "global": 0.8,
+      "local": 0.3,
+      "laser": 0.088
+    },
+    "checked_goal": {
+      "goal": [
+        -48.892699645441844,
+        19.603390269696852
+      ],
+      "distance_m": 0.6,
+      "heading": 1.5748008531755815,
+      "mean_route_cost": 0.0
+    }
+  }
+}

@@ -1,0 +1,60 @@
+--- a/src/osp_mission/osp_mission/mission.py
++++ b/src/osp_mission/osp_mission/mission.py
+@@ -650,6 +650,7 @@
+             self.start_sweep_remaining = math.tau
+         self.start_sweep_attempts = 0
+         self.escape_routes = EscapeRoutes()
++        self.first_departure_pending=True
+         self.started=self.now(); self.state='running'; self.targets={}; res.success=True; res.message='Mission started'
+         if self.p('undock'): self.send(self.undock,Undock.Goal(),'undock')
+         return res
+@@ -666,6 +667,31 @@
+             a=math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
+             return t.transform.translation.x,t.transform.translation.y,a
+         except Exception:return None
++    def start_departure(self, lap, routes):
++        # On an incomplete first map, the normal clearance test can disconnect every
++        # destination at once. The short departure still needs scan, TF and both costmaps.
++        if (not getattr(self,'first_departure_pending',False) or not self.p('use_sim_time')
++                or self.targets or self.now()-self.started>4. or lap is None
++                or lap.phase!='perimeter' or lap.misses<2 or routes is None or np.isfinite(routes).any()):
++            return False
++        self.first_departure_pending=False
++        if self.open_escape():
++            self.empty_plans=0
++            self.get_logger().info('Starting through scan-checked departure corridor')
++            return True
++        flow=self.navigation_flow
++        if (self.rear_clear and self.backup.server_is_ready() and self.now()-self.last_recovery>=15.
++                and (flow is None or flow.backup_allowed(self.now()))):
++            self.empty_plans=0
++            self.recovery_pending=True
++            self.scan_after=False
++            self.spin_blocked_until=self.now()+15.
++            self.plan_after=self.now()
++            self.zero()
++            self.get_logger().info('Initial costmap disconnected; checking rear recovery at next control tick')
++            return True
++        return False
++
+     def open_escape(self, step=.6, need=.9, half_width=math.radians(15), every=20.):
+         """.59: send a Nav2 goal `step` m toward the scan direction with the most free range
+         (at least `need` m within +-15 deg). Nav2 plans and collision-checks the motion."""
+@@ -737,6 +763,8 @@
+                 and not getattr(self, 'recovery_pending', False))
+ 
+     def send(self,client,goal,kind):
++        if kind=='nav':
++            self.first_departure_pending=False
+         self.backup_from_stall = (kind == 'backup' and getattr(self, 'kind', '') == 'nav'
+                                   and self.cancel_reason == 'no_progress_10s')
+         self.readable_turn = False
+@@ -1403,6 +1431,8 @@
+             self.stall_departure_until = 0.
+         if selected is None:
+             lap = getattr(getattr(hybrid, 'schedule', None), 'wall_lap', None)
++            if Mission.start_departure(self, lap, getattr(getattr(hybrid,'schedule',None),'exploration_routes',None)):
++                return
+             if lap is not None and lap.phase == 'perimeter' and lap.misses == 1:
+                 # Give the next decision its connected alternate before starting a separate Spin.
+                 self.scan_after = False

@@ -115,6 +115,10 @@
     "stage-mixed73-r19": {
       "passed": 371,
       "failed": 33
+    },
+    "stage-mixed73-r20": {
+      "passed": 371,
+      "failed": 33
     }
   },
   "new_failures": [],
@@ -176,6 +180,10 @@
     },
     "73.19": {
       "passed": 49
+    },
+    "73.20": {
+      "passed": 54,
+      "navigator_probe": "The first transition observation reported only the successful fallback. The unchanged build passed all native action sequences on retry."
     }
   },
   "v100_focused": {
@@ -236,6 +244,9 @@
     },
     "73.19": {
       "passed": 42
+    },
+    "73.20": {
+      "passed": 47
     }
   },
   "installed_navigator_73_9": {

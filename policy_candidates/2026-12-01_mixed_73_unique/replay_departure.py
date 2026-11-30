@@ -13,9 +13,9 @@ from osp_mission.escape_route import EscapeRoutes
 from osp_mission.mission import Mission
 
 
-def replay(root,captured):
+def replay(root,captured,require_observed=False):
     decisions=sorted((root/'native/policy_decisions').glob('*.npz'))
-    state=EscapeRoutes()
+    state=EscapeRoutes(require_observed_space=True) if require_observed else EscapeRoutes()
     for misses,path in enumerate(decisions,1):
         with np.load(path) as d:
             elapsed=float(d['elapsed'])
@@ -46,7 +46,8 @@ def replay(root,captured):
             sample=[]
             def checked():
                 proposal=state.select(cost('global'),cost('local'),z['map_pose'],z[frame+'_pose'],
-                                      z['odom_pose'],scan,z['laser_pose'],.6,.9,math.radians(15))
+                                      z['odom_pose'],scan,z['laser_pose'],.6,.9,math.radians(15),
+                                      **({'slam_grid':grid} if require_observed else {}))
                 if proposal is None:
                     return False
                 point,yaw,_,mean_cost=proposal
@@ -69,4 +70,5 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('root',type=Path)
     p.add_argument('captured',type=Path)
-    a=p.parse_args();print(json.dumps(replay(a.root,a.captured),indent=2))
+    p.add_argument('--observed', action='store_true', help='Use the SLAM-checked departure from .73.15')
+    a=p.parse_args();print(json.dumps(replay(a.root,a.captured,a.observed),indent=2))
