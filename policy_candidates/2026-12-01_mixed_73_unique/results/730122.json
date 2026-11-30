@@ -1,0 +1,85 @@
+{
+  "assignment": {
+    "seed": 730122,
+    "host": "vm",
+    "version": "73.7",
+    "phase": "development",
+    "profile": "center-start",
+    "start": {
+      "x": 0.32500000000000107,
+      "y": -2.875,
+      "yaw": -1.464596478251551
+    },
+    "world_sha256": "4830cfc626eb73114e1108e7eec8397abd6f1620aa2a48b751156321a82b2808",
+    "source_settings_sha256": "9fe688828d61e456ccafa351949d87598fe65f61916d9ffde05a5f153c0c4706"
+  },
+  "policy_git_commit": "99debe89cdf03bbd0061fed9974b687b604b12c5",
+  "receipt": {
+    "seed": 730122,
+    "host": "vm",
+    "phase": "development",
+    "version": "73.7",
+    "profile": "center-start",
+    "world_sha256": "4830cfc626eb73114e1108e7eec8397abd6f1620aa2a48b751156321a82b2808",
+    "source_settings_sha256": "9fe688828d61e456ccafa351949d87598fe65f61916d9ffde05a5f153c0c4706",
+    "actual_start": [
+      0.32501205286979756,
+      -2.875987138643381,
+      -1.4636303859633166
+    ],
+    "strict_pass": true,
+    "raw_strict_pass": true,
+    "evaluator_sha256": "4183d0860e5d15b8467a8ca36165163759efe8f1fb6db1c40c6a1070c65ab442",
+    "all_gates": true,
+    "elapsed_sim_s": 147.164,
+    "reason": "all_targets_found",
+    "saved_ids": [
+      150,
+      206,
+      725
+    ],
+    "unexpected_ids": [],
+    "saved_errors_m": {
+      "150": 0.013231441407457982,
+      "206": 0.003447071733659565,
+      "725": 0.003660232598379694
+    },
+    "bumper_events": 0,
+    "freeze_pct": 11.701231279388988,
+    "max_no_navigate_s": 3.1947233925970053,
+    "raw_registered_pose_witness": {
+      "725": {
+        "sim_s": 7.16,
+        "distance_m": 1.0739154412552527
+      },
+      "206": {
+        "sim_s": 146.48,
+        "distance_m": 1.4927032412357406
+      },
+      "150": {
+        "sim_s": 49.7,
+        "distance_m": 1.4923333953898115
+      }
+    },
+    "onboard_proof_s": {
+      "725": 7.668000000000001,
+      "150": 50.192,
+      "206": 146.72
+    },
+    "metrics_sha256": "a2e22a855bbea967fc33da080483c16b13ffe04496eb9729ab839593864ab1dc",
+    "bottlenecks": {
+      "weak_returns_near_registered": [],
+      "interior_to_wall": [],
+      "missed_strong_arrivals": [],
+      "repeated_wall_runs": [],
+      "nav_cancel_reasons": {
+        "marker_hint": 5,
+        "near_pass_inspection": 1,
+        "registered_marker": 1,
+        "readable_marker": 1
+      },
+      "stationary_over_2s": 0,
+      "longest_stationary_spells": []
+    }
+  }
+}
