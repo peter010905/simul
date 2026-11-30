@@ -2,7 +2,6 @@
 from pathlib import Path
 
 import numpy as np
-from scipy.ndimage import distance_transform_edt
 
 
 def rejected_start(root):
@@ -18,7 +17,13 @@ def rejected_start(root):
             if not (0 <= x < grid.shape[1] and 0 <= y < grid.shape[0]):
                 continue
             def distance(mask):
-                return float(distance_transform_edt(np.pad(mask,1))[y+1,x+1] * res)
+                # Treat the first cell outside the map as occupied, as Grid.reachable does.
+                height,width=mask.shape
+                nearest=min(x+1,width-x,y+1,height-y)**2
+                rows,cols=np.nonzero(~mask)
+                if rows.size:
+                    nearest=min(nearest,int(((rows-y)**2+(cols-x)**2).min()))
+                return float(np.sqrt(nearest)*res)
             footprint = distance((grid >= 0) & (grid <= 25))
             obstacle = distance(grid <= 25)
             samples.append(dict(decision_s=round(elapsed,3), candidates=len(d['candidates']),
