@@ -19,7 +19,10 @@
     "osp_mission/provisional_marker_cues.py": "4823e2d737b522b45b1d196488a35634ef86c7f1553f175998d0aefd947d4c8c",
     "osp_mission/relook_timing.py": null,
     "osp_mission/wall_coverage_map.py": null,
-    "config/slam.yaml": "f014705463cdb13688294b5db57a2b3001ca1b9ee199f9a7f0de82283931a101"
+    "config/slam.yaml": "f014705463cdb13688294b5db57a2b3001ca1b9ee199f9a7f0de82283931a101",
+    "osp_mission/edge_print.py": "31a95d1b52dde4aa6bdefe9937cc762c4d4da65427950795ba277b34941058cd",
+    "osp_mission/small_wall_cues.py": "c23f54271b1bb62c848e184f5e63c8779f668d57e96eda1ca016888d85f0c08b",
+    "osp_mission/wall_bearings.py": "f573975674b69b117731d5a5d1fa2aac37b17b0f1f518f152857451cc48dab80"
   },
   "candidate": {
     "config/gazebo72.yaml": "21f2a69634aacd20026f009b6b2af177cb085680444a1d1150b2d87b692aea69",
@@ -41,7 +44,10 @@
     "osp_mission/provisional_marker_cues.py": "0a0214dd5c2b4c723358c20170b685347859420053d2827314c18a036cc0c62c",
     "osp_mission/relook_timing.py": "1f91fd64e0249599e9ebcacb8cc8d3ed7b6e463dd75d2bd1b3ec6c20e80ff637",
     "osp_mission/wall_coverage_map.py": "51a49a1e9c498d729ba7fceb382bee89e90f38c440799d83dd4f041bdacedfdc",
-    "config/slam.yaml": "f014705463cdb13688294b5db57a2b3001ca1b9ee199f9a7f0de82283931a101"
+    "config/slam.yaml": "f014705463cdb13688294b5db57a2b3001ca1b9ee199f9a7f0de82283931a101",
+    "osp_mission/edge_print.py": "31a95d1b52dde4aa6bdefe9937cc762c4d4da65427950795ba277b34941058cd",
+    "osp_mission/small_wall_cues.py": "c23f54271b1bb62c848e184f5e63c8779f668d57e96eda1ca016888d85f0c08b",
+    "osp_mission/wall_bearings.py": "f573975674b69b117731d5a5d1fa2aac37b17b0f1f518f152857451cc48dab80"
   },
   "hardware": {
     "config/gazebo72.yaml": "21f2a69634aacd20026f009b6b2af177cb085680444a1d1150b2d87b692aea69",
@@ -52,7 +58,7 @@
     "osp_mission/bearing_advance.py": "f8948cafd3925c15e123e6d9a15048ed55340f1bc0053dd18523db58dd09160b",
     "osp_mission/box_orbit.py": "ec1f013c983f245ff92c6eb163d9da16ed1f855477495c2e63243e687b5a5f64",
     "osp_mission/center_wall.py": "26664ea6ba17ae0b0248cc09962fb402193888c7ee71616bc7c327d6b64ed386",
-    "osp_mission/detector.py": "e6271b60c09fe5e2ce2887744c352bb22d133cf1c1e0a9b651e697210ac0f565",
+    "osp_mission/detector.py": "7f8fa745d147f1e7d636beffbb427da60bfe57e3c4da56bf693539fd1bf0b55c",
     "osp_mission/dwell_peek.py": "6b8b2d457ded99c0ca0c2db644edf69c61cf44c15d1808f207d74364e6efe2bd",
     "osp_mission/graph_landmarks.py": "f79e3e0d6e1dcf2407b60d1634cd4f1794b3e41b0b613d027318459cf8978db8",
     "osp_mission/live_mask.py": "46350af5e255b785589111a423e02d618c9ae76708a5f46a53750f7dac4479fc",
@@ -63,6 +69,9 @@
     "osp_mission/provisional_marker_cues.py": "0a0214dd5c2b4c723358c20170b685347859420053d2827314c18a036cc0c62c",
     "osp_mission/relook_timing.py": "1f91fd64e0249599e9ebcacb8cc8d3ed7b6e463dd75d2bd1b3ec6c20e80ff637",
     "osp_mission/wall_coverage_map.py": "51a49a1e9c498d729ba7fceb382bee89e90f38c440799d83dd4f041bdacedfdc",
-    "config/slam.yaml": "f014705463cdb13688294b5db57a2b3001ca1b9ee199f9a7f0de82283931a101"
+    "config/slam.yaml": "f014705463cdb13688294b5db57a2b3001ca1b9ee199f9a7f0de82283931a101",
+    "osp_mission/edge_print.py": "a9027e1ce21b23f9dffb10dc8a233987723839c06ed59071196ee8adf3e7c71a",
+    "osp_mission/small_wall_cues.py": "3ce69bb5a45e96368484ff9d3cf7786330ade7ff78de819401d71d4a4e7834db",
+    "osp_mission/wall_bearings.py": "8b209a230f08c60a68d78e53c6dd02d493b32498362fbda65107c63b45086771"
   }
 }

@@ -74,7 +74,10 @@ for raw_stamp,frame,jpg in samples:
         observed.append(dict(id=ident,seconds=round(t-start,3),size=round(size,2),pattern=bool(verified),tier=tier,archive_only=size<5.))
         if tier and not (out/f'id-{ident}.jpg').exists():
             (out/f'id-{ident}.jpg').write_bytes(jpg)
-summary=dict(run=run.name,start_epoch=start,stop_epoch=end,strict_ids_original=None,
+dest=next((run/'artifacts').glob('*/graph_scan_poses.csv')).parent
+with (dest/'markers.csv').open() as stream:
+    original_ids=sorted(int(row['id']) for row in csv.DictReader(stream))
+summary=dict(run=run.name,start_epoch=start,stop_epoch=end,strict_ids_original=original_ids,
              rgb_frames=image_count,tf_missing_cue_frames=tf_misses,rate_at_end=clock.fps,archived_ids=sorted(set(k[0] for k in state.archive)),
              raw_id_counts=Counter(o['id'] for o in observed),
              tier_counts=Counter(f"{o['id']}_{o['tier']}" for o in observed if o['tier']),
@@ -85,7 +88,6 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 import yaml
-dest=next((run/'artifacts').glob('*/graph_scan_poses.csv')).parent
 with (dest/'graph_scan_poses.csv').open() as f:
     graph=list(csv.DictReader(f))
 t=np.asarray([float(row['stamp_sim_s'])-start for row in graph])
