@@ -1,0 +1,31 @@
+[
+  {
+    "elapsed_s": 220.34,
+    "pose_sample_s": 220.34,
+    "world": [
+      0.5429,
+      3.8711,
+      -0.0649
+    ],
+    "nearest_static_geometry": [
+      {
+        "model": "debris_6",
+        "shape": "collision",
+        "center_to_surface_m": 0.1765,
+        "top_m": 0.077
+      },
+      {
+        "model": "demo_furniture",
+        "shape": "table_north_4_leg_1_1",
+        "center_to_surface_m": 0.7756,
+        "top_m": 0.7
+      },
+      {
+        "model": "demo_furniture",
+        "shape": "table_north_3_leg_1_-1",
+        "center_to_surface_m": 1.2086,
+        "top_m": 0.7
+      }
+    ]
+  }
+]

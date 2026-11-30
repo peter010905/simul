@@ -27,8 +27,8 @@ def publish(worktree,scores,plan,versions):
     for s,r in scores.items():
         compact={k:r[k] for k in FIELDS if k in r}
         commit=POLICY_COMMITS.get(r['version'])
-        if r['version'] in ('73.6','73.7','73.8','73.9','73.10'):
-            patch={'73.6':'wall_fairness.patch','73.7':'close_retry.patch','73.8':'lateral_relook.patch','73.9':'planner_fallback.patch','73.10':'start_departure.patch'}[r['version']]
+        if r['version'] in ('73.6','73.7','73.8','73.9','73.10','73.11'):
+            patch={'73.6':'wall_fairness.patch','73.7':'close_retry.patch','73.8':'lateral_relook.patch','73.9':'planner_fallback.patch','73.10':'start_departure.patch','73.11':'low_obstacle_depth.patch'}[r['version']]
             commit=git('log','-1','--format=%H','--diff-filter=A','codex/mixed72-wall-recovery','--',
                        str(REL.parent/patch)).stdout.strip()
         if not commit:

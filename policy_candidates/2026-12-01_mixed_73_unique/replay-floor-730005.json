@@ -1,0 +1,53 @@
+{
+  "seed": 730005,
+  "bumper_elapsed_s": 220.34,
+  "sensor_frame": "oakd_rgb_camera_optical_frame",
+  "intrinsics": [
+    173.2539094374952,
+    173.2539094374952,
+    125.0,
+    125.0
+  ],
+  "model": "Analytic rays to flat floor and measured SDF debris only, using recorded trajectory and native camera TF. This is a synthetic depth replay.",
+  "first_returns": [
+    {
+      "frame": 2171,
+      "t": 217.044,
+      "robot_distance_m": 1.111,
+      "cells": 2,
+      "persistent": 0
+    },
+    {
+      "frame": 2173,
+      "t": 217.244,
+      "robot_distance_m": 1.079,
+      "cells": 7,
+      "persistent": 4
+    },
+    {
+      "frame": 2175,
+      "t": 217.444,
+      "robot_distance_m": 1.036,
+      "cells": 5,
+      "persistent": 5
+    }
+  ],
+  "floor_only_frames": 32,
+  "floor_only_returns": 0,
+  "unrelated_native_frames": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ]
+}

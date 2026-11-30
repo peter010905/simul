@@ -41,7 +41,10 @@ def stage(parent, out, version):
                                'planner_fallback.patch'],
                '1.5.2.73.10': ['roster.patch','fresh_focus.patch','drive_clock.patch','weak_wall_cost.patch',
                                'adjacent_face.patch','wall_fairness.patch','close_retry.patch','lateral_relook.patch',
-                               'planner_fallback.patch','start_departure.patch']}[version]
+                               'planner_fallback.patch','start_departure.patch'],
+               '1.5.2.73.11': ['roster.patch','fresh_focus.patch','drive_clock.patch','weak_wall_cost.patch',
+                               'adjacent_face.patch','wall_fairness.patch','close_retry.patch','lateral_relook.patch',
+                               'planner_fallback.patch','low_obstacle_depth.patch']}[version]
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         ws = Path(tmp)/'stage'
         ws.mkdir()
@@ -71,6 +74,6 @@ if __name__ == '__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('parent',type=Path)
     p.add_argument('out',type=Path)
-    p.add_argument('version',choices=['1.5.2.73.1','1.5.2.73.2','1.5.2.73.3','1.5.2.73.4','1.5.2.73.5','1.5.2.73.6','1.5.2.73.7','1.5.2.73.8','1.5.2.73.9','1.5.2.73.10'])
+    p.add_argument('version',choices=['1.5.2.73.1','1.5.2.73.2','1.5.2.73.3','1.5.2.73.4','1.5.2.73.5','1.5.2.73.6','1.5.2.73.7','1.5.2.73.8','1.5.2.73.9','1.5.2.73.10','1.5.2.73.11'])
     a=p.parse_args()
     print(stage(a.parent,a.out,a.version))

@@ -1,0 +1,246 @@
+--- a/src/osp_mission/osp_mission/mission.py
++++ b/src/osp_mission/osp_mission/mission.py
+@@ -71,6 +71,7 @@
+         super().__init__('mission')
+         for k,v in {'duration':600.,'expected_marker_count':3,'output_dir':str(Path.home()/'simul/results'),
+                     'map_frame':'map','base_frame':'base_link','odom_frame':'odom','scan_topic':'scan',
++                    'floor_depth_topic':'','floor_info_topic':'oakd/rgb/preview/camera_info',
+                     'wall_front_snap':True,'wall_seen_max_dist':2.2,'thin_obstacle_ttl_s':2.5,
+                     'peek_enabled':True,'peek_degrees':18.,'progress_timeout':7.,'tiny_limit':4,'soft_limit':3,
+                     'survey_reference_marker_m':.14,'survey_readable_pixels':18.,'survey_distant_enabled':True,
+@@ -122,6 +123,10 @@
+         self.inspection_goal = None
+         self.live_objects = None
+         self.live_mask = LiveMask(self) if self.edge_mode else None
++        self.floor_obstacles=None
++        if self.edge_mode and self.p('use_sim_time') and self.p('floor_depth_topic'):
++            from osp_mission.depth_obstacles import FloorDepthInput
++            self.floor_obstacles=FloorDepthInput(self,self.p('floor_depth_topic'),self.p('floor_info_topic'))
+         self.thin = ThinMemory(self.p('thin_obstacle_ttl_s'))
+         self.leg_speed = self.create_publisher(SpeedLimit, 'speed_limit', 10)
+         self.leg_limit = 0.
+@@ -357,7 +362,10 @@
+         objects = self.live_objects
+         if objects is not None:
+             now = self.get_clock().now().nanoseconds/1e9
+-            self.live_mask.publish(self.map, objects.virtual | self.thin.mask(objects.grid, now))
++            mask=objects.virtual | self.thin.mask(objects.grid,now)
++            if getattr(self,'floor_obstacles',None) is not None:
++                mask=self.floor_obstacles.add_mask(mask,objects.grid,now)
++            self.live_mask.publish(self.map,mask)
+ 
+     def on_motion(self, m):
+         twist = m.twist.twist
+@@ -1003,6 +1011,7 @@
+             'confirmed_surface_cells':int(np.count_nonzero(self.coverage.viewed)) if getattr(self,'coverage',None) is not None and self.coverage.viewed is not None else 0,
+             'confirmed_face_anchors':len(getattr(getattr(self,'coverage',None),'anchors',())),
+             'reassociated_face_records':int(getattr(getattr(self,'coverage',None),'reassociated_faces',0)),
++            'floor_depth':self.floor_obstacles.report() if getattr(self,'floor_obstacles',None) else None,
+             'camera_diagnostics':getattr(self,'camera_diagnostics',{}),
+             'navigation_flow':self.navigation_flow.report() if getattr(self,'navigation_flow',None) is not None else {}})))
+         if self.state=='saving': self.save_tick(); return
+--- a/src/osp_mission/launch/robot.launch.py
++++ b/src/osp_mission/launch/robot.launch.py
+@@ -103,6 +103,8 @@
+             'camera_info_topic':value('camera_info_topic'),'scan_topic':planning_scan}]),
+         Node(package='osp_mission',executable='mission',output='screen',parameters=[str(pkg/'config/gazebo72.yaml'),{'use_sim_time':sim,
+             'expected_marker_count':int(value('expected_marker_count')),
++            'floor_depth_topic':value('floor_depth_topic') if recovery_grid and flow_enabled else '',
++            'floor_info_topic':value('camera_info_topic'),
+             'survey_distant_enabled':value('survey_distant_enabled')=='true',
+             'duration':float(value('duration')),'output_dir':value('output_dir'),'undock':value('undock')=='true',
+             'require_drive_controller':value('require_drive_controller')=='true',
+@@ -131,6 +133,7 @@
+ def generate_launch_description():
+     defaults={'rgb_compressed':'false','startup_guard':'false','use_sim_time':'false','namespace':'','slam_mode':'async','session':'new','posegraph':'',
+         'resume_pose':'0,0,0','resolution':'0.05','base_frame':'base_link','scan_topic':'scan',
++        'floor_depth_topic':'oakd/rgb/preview/depth',
+         'rgb_topic':'oakd/rgb/preview/image_raw','depth_topic':'unused_depth',
+         'camera_info_topic':'oakd/rgb/preview/camera_info','duration':'600.0',
+         'survey_distant_enabled':EnvironmentVariable('OSP_SURVEY_DISTANT_HINTS',default_value='true'),
+--- /dev/null
++++ b/src/osp_mission/osp_mission/depth_obstacles.py
+@@ -0,0 +1,183 @@
++"""Short-lived odometry obstacles observed below the 2-D lidar plane."""
++import math
++
++import cv2
++import numpy as np
++from scipy import ndimage
++from scipy.spatial import cKDTree
++from scipy.spatial.transform import Rotation
++
++from osp_mission.adaptive_faces import indices
++
++
++def low_returns(depth, intrinsics, camera_rotation, camera_translation):
++    """Return compact, locally supported elevations in the footprint frame."""
++    height,width=depth.shape
++    fx,fy,cx,cy=intrinsics
++    if min(fx,fy)<=0 or not np.isfinite(intrinsics).all():
++        return np.empty((0,2))
++    stride=max(1,round(width/100))
++    rows,cols=np.mgrid[height//3:height:stride,0:width:stride]
++    distance=depth[rows,cols]
++    usable=(distance>.15)&(distance<2.)&np.isfinite(distance)
++    d=distance[usable]
++    rays=np.column_stack(((cols[usable]-cx)*d/fx,(rows[usable]-cy)*d/fy,d))
++    points=rays@camera_rotation.T+camera_translation
++    x,y,z=points.T
++    ahead=(x>.20)&(x<1.65)&(abs(y)<.65)
++    # A visible floor supports the height estimate; a tilted or missing calibration
++    # must not turn the whole floor into a keepout layer.
++    ground=z[ahead&(abs(z)<.025)]
++    if len(ground)<24:
++        return np.empty((0,2))
++    z=z-np.median(ground)
++    low=ahead&(z>=.035)&(z<=.145)
++    tall=ahead&(z>.15)&(z<.40)
++    if not low.any():
++        return np.empty((0,2))
++    xy=points[:,:2]
++    cells=np.floor((xy[ahead]+(0.,.7))/.05).astype(int)
++    shape=(36,29)
++    occupied=np.zeros(shape,bool)
++    occupied[tuple(cells[tall[ahead]].T)]=True
++    near_tall=ndimage.maximum_filter(occupied,size=3)
++    low_xy=xy[low]
++    low_cells=cells[low[ahead]]
++    keep=~near_tall[tuple(low_cells.T)]
++    low_xy,low_cells=low_xy[keep],low_cells[keep]
++    if not len(low_cells):
++        return np.empty((0,2))
++    counts=np.zeros(shape,int)
++    np.add.at(counts,tuple(low_cells.T),1)
++    counts=ndimage.convolve(counts,np.ones((3,3),int),mode='constant')
++    supported=counts[tuple(low_cells.T)]>=4
++    keys,inverse=np.unique(low_cells[supported],axis=0,return_inverse=True)
++    if not len(keys):
++        return np.empty((0,2))
++    weights=np.bincount(inverse)
++    return np.column_stack([np.bincount(inverse,weights=low_xy[supported,i])/weights for i in (0,1)])
++
++
++class DepthObstacles:
++    def __init__(self):
++        self.previous=np.empty((0,2))
++        self.stamp=-math.inf
++        self.confirmed={}
++
++    def observe(self, points, stamp):
++        if not np.isfinite(stamp) or stamp<=self.stamp:
++            return
++        if len(points) and len(self.previous) and stamp-self.stamp<=.65:
++            distances,_=cKDTree(self.previous).query(points)
++            for point in points[distances<=.075]:
++                key=tuple(np.floor(point/.05).astype(int))
++                self.confirmed[key]=(point.copy(),stamp)
++        self.previous=points
++        self.stamp=stamp
++
++    def add_mask(self, mask, grid, odom_to_map, now):
++        self.confirmed={k:v for k,v in self.confirmed.items() if 0<=now-v[1]<=4.}
++        if not self.confirmed:
++            return mask
++        frame=odom_to_map()
++        if frame is None:
++            return mask
++        points=np.asarray([p for p,t in self.confirmed.values()])
++        xyz=np.column_stack((points,np.zeros(len(points))))
++        xy=(xyz@frame[0].T+frame[1])[:,:2]
++        rows,cols=indices(grid,xy)
++        result=mask.astype(np.uint8,copy=True)
++        # KeepoutFilter runs after inflation. This is the robot-centre clearance.
++        radius=math.ceil(.27/grid.resolution)
++        for row,col in zip(rows,cols):
++            if grid.inside(row,col):
++                cv2.circle(result,(int(col),int(row)),radius,1,-1)
++        return result.astype(bool)
++
++
++def rigid(transform):
++    q=transform.rotation
++    p=transform.translation
++    return Rotation.from_quat([q.x,q.y,q.z,q.w]).as_matrix(), np.array([p.x,p.y,p.z])
++
++
++def read_depth(message):
++    dtype={'32FC1':'f4','16UC1':'u2'}.get(message.encoding)
++    if dtype is None:
++        return None
++    dtype=np.dtype(('>' if message.is_bigendian else '<')+dtype)
++    if message.step<message.width*dtype.itemsize or len(message.data)<message.height*message.step:
++        return None
++    matrix=np.ndarray((message.height,message.width),dtype=dtype,buffer=message.data,
++                      strides=(message.step,dtype.itemsize))
++    return matrix.astype(np.float32)*.001 if message.encoding=='16UC1' else matrix
++
++
++class FloorDepthInput:
++    def __init__(self, owner, depth_topic, info_topic):
++        from sensor_msgs.msg import CameraInfo, Image
++        from rclpy.qos import qos_profile_sensor_data
++        self.owner=owner
++        self.memory=DepthObstacles()
++        self.info=None
++        self.queued=None
++        self.last_sample=-math.inf
++        self.frames=0
++        self.frames_with_points=0
++        self.peak_cells=0
++        owner.create_subscription(CameraInfo,info_topic,self.calibration,qos_profile_sensor_data)
++        owner.create_subscription(Image,depth_topic,self.capture,qos_profile_sensor_data)
++
++    def calibration(self, message):
++        self.info=message
++
++    def capture(self, latest):
++        from rclpy.time import Time
++        from tf2_ros import TransformException
++        message,self.queued=self.queued,latest
++        if message is None or self.info is None or self.owner.state!='running':
++            return
++        at=Time.from_msg(message.header.stamp)
++        stamp=at.nanoseconds*1e-9
++        age=self.owner.clock_seconds()-stamp
++        if self.owner.clock_seconds()+.1 < self.last_sample:
++            self.memory=DepthObstacles()
++            self.last_sample=-math.inf
++        if stamp-self.last_sample<.18 or not 0<=age<=.65:
++            return
++        info=self.info
++        if (message.width,message.height,message.header.frame_id)!=(info.width,info.height,info.header.frame_id):
++            return
++        self.last_sample=stamp
++        try:
++            camera=rigid(self.owner.tf.lookup_transform('base_footprint',message.header.frame_id,at).transform)
++            odom=rigid(self.owner.tf.lookup_transform(self.owner.p('odom_frame'),'base_footprint',at).transform)
++        except TransformException:
++            return
++        image=read_depth(message)
++        if image is None:
++            return
++        points=low_returns(image,(info.k[0],info.k[4],info.k[2],info.k[5]),*camera)
++        xyz=np.column_stack((points,np.zeros(len(points))))
++        self.frames+=1
++        self.frames_with_points+=int(bool(len(points)))
++        previously=bool(self.memory.confirmed)
++        self.memory.observe((xyz@odom[0].T+odom[1])[:,:2],stamp)
++        if previously or self.memory.confirmed:
++            self.owner.publish_mask()
++
++    def report(self):
++        return dict(frames=self.frames,frames_with_points=self.frames_with_points,
++                    active_cells=len(self.memory.confirmed),peak_cells=self.peak_cells)
++
++    def add_mask(self, mask, grid, now):
++        from rclpy.time import Time
++        from tf2_ros import TransformException
++        def odom_to_map():
++            try:
++                return rigid(self.owner.tf.lookup_transform(self.owner.p('map_frame'),self.owner.p('odom_frame'),Time()).transform)
++            except TransformException:
++                return None
++        result=self.memory.add_mask(mask,grid,odom_to_map,now)
++        self.peak_cells=max(self.peak_cells,len(self.memory.confirmed))
++        return result
