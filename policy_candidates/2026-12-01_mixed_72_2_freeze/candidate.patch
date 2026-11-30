@@ -1,0 +1,753 @@
+--- a/osp_mission/bearing_advance.py
++++ b/osp_mission/bearing_advance.py
+@@ -35,8 +35,19 @@
+         self.fallback = False
+         self.checked = set()
+         self.archive_cooldown = {}
+-
+-    def observe(self, cue, now):
++        self.failed_directions = set()
++        self.deferred_soft = {}
++
++    def missed(self, goal):
++        if goal.get('bearing_tier') in ('soft', 'archive'):
++            self.failed_directions.add((goal['bearing_advance_id'], goal['bearing_yaw']))
++
++    def banned(self, ident, angle):
++        return any(i == ident and abs(math.remainder(a-angle, math.tau)) <= .35
++                   for i, a in self.failed_directions)
++
++
++    def observe(self, cue, now, *, defer_soft=False):
+         ident = cue.get('id')
+         if type(ident) is not int or not 0 <= ident < 1024:
+             return
+@@ -47,12 +58,8 @@
+                 or not -.1 <= now - stamp <= .65 or pixels < 5.):
+             return
+         row = (stamp, origin, angle, pixels)
+-        key = next((key for key, (_, p, a, _) in self.archive.items()
+-                    if key[0] == ident and math.dist(origin, p) < .65
+-                    and abs(math.remainder(a-angle, math.tau)) <= .20), None)
+-        if key is None:
+-            key = (ident, len(self.archive))
+-        self.archive[key] = row
++        if cue.get('verified') is not True and cue.get('weak_quality') is not True:
++            return
+         window = self.windows.setdefault(ident, deque(maxlen=32))
+         if window and stamp <= window[-1][0][0]:
+             return
+@@ -70,12 +77,21 @@
+                       and abs(math.remainder(p[2]-angle, math.tau)) <= tolerance]
+             return any(all(abs(math.remainder(x[2]-y[2], math.tau)) <= tolerance
+                            for x, y in combinations(group, 2)) for group in combinations(others, n-1))
++        if coherent(2, .05, False) and not self.banned(ident, angle):
++            key = next((key for key, (_, p, a, _) in self.archive.items()
++                        if key[0] == ident and math.dist(origin, p) < .65
++                        and abs(math.remainder(a-angle, math.tau)) <= .20), None)
++            if key is None:
++                key = (ident, len(self.archive))
++            self.archive[key] = row
+         if coherent(2, .06, True):
+             tier = 'strong'
+         elif coherent(3, .05, False):
+             tier = 'soft'
+         else:
+             return
++        if tier == 'soft' and defer_soft and not self.banned(ident, angle):
++            self.deferred_soft[ident] = row
+         previous = self.supported.get(ident)
+         if previous and stamp-previous[0] <= 30. and (
+                 self.tiers.get(ident) == 'strong' and tier != 'strong'
+@@ -94,7 +110,7 @@
+         return MISSION_LOOKS + min(2, len(supported_registrations))
+ 
+     def choose(self, grid, cost, safe, nav, distances, pose, transform, known, now, remaining, veto,
+-               expected_count=0):
++               expected_count=0, strong_only=False):
+         limit = self.mission_limit(known, expected_count)
+         if remaining < 12.:
+             return None
+@@ -107,9 +123,12 @@
+         for ident, (stamp, origin, angle, pixels), tier, key in signals:
+             if ident in known:
+                 continue
++            if tier != 'strong' and (strong_only or self.banned(ident, angle)):
++                continue
+             archived = tier == 'archive'
+             if not archived:
+-                if not 0 <= now-stamp <= 30. or len(self.attempts) >= limit:
++                deferred = tier == 'soft' and self.deferred_soft.get(ident) == (stamp, origin, angle, pixels)
++                if now < stamp or (now-stamp > 30. and not deferred) or len(self.attempts) >= limit:
+                     continue
+                 if tier == 'soft' and self.soft_count >= self.soft_limit:
+                     continue
+@@ -187,6 +206,7 @@
+                 return
+             if goal['bearing_pixels'] < 10.:
+                 self.tiny_angles.append(goal.get('bearing_yaw', 0.))
++            self.deferred_soft.pop(goal['bearing_advance_id'], None)
+             if goal.get('bearing_tier') == 'soft':
+                 self.soft_count += 1
+             self.attempts.append((goal['bearing_advance_id'], goal['bearing_stamp'],
+--- a/osp_mission/center_wall.py
++++ b/osp_mission/center_wall.py
+@@ -206,6 +206,28 @@
+                 self.reason = 'route_to_confirmed_print_side'
+                 return goal
+         targets = pending_approach[1] if pending_approach else {}
++        early_lap = not probe_only and self.wall_lap.phase == 'perimeter' and elapsed < 120.
++        live_strong = any(self.bearing_advance.tiers.get(i) == 'strong' and i not in targets
++                          and 0 <= self.weak_clock-row[0] <= 30.
++                          for i, row in self.bearing_advance.supported.items())
++        if early_lap and not live_strong:
++            _, routes = box_routes(grid, costmap, nav, reachable, pose, transform, self.local_box_cost,
++                                   departure=np.isfinite(distances))
++            self.exploration_routes = routes
++            lap_goal = self.wall_lap.choose(grid, routes, pose, transform, elapsed, duration, veto)
++            self.walls.early = self.wall_lap.phase == 'perimeter'
++            if lap_goal is not None:
++                self.phase, self.reason = 'wall', 'quick_perimeter_pass'
++                return lap_goal
++            if self.walls.early:
++                self.reason = 'waiting_for_safe_perimeter'
++                if self.wall_lap.misses >= 2:
++                    orbit = self.orbit.choose(self.batch.centers, self.batch.completed, self.continuity.box,
++                        grid, costmap, nav, routes, distance_cells*grid.resolution, transform, veto, pose, elapsed)
++                    if orbit is not None:
++                        self.phase, self.reason = 'interior', 'connected_box_alternative'
++                        return orbit
++                return None
+         self.marked_boxes = MarkedBoxes()
+         choices = tuple(choice for choice in choices
+                         if not self.chair_band_contains((choice['x'], choice['y'])))
+@@ -452,7 +474,8 @@
+             self.survey.progress(samples, grid, viewed, transform, pose, elapsed, DIRECTIONS)
+             clue = self.bearing_advance.choose(grid, costmap, box_safe, nav, box_distances, pose, transform,
+                 self.survey.known, self.weak_clock, duration-elapsed, veto,
+-                expected_count=pending_approach[0].expected_marker_count if pending_approach else 0)
++                expected_count=pending_approach[0].expected_marker_count if pending_approach else 0,
++                strong_only=elapsed < 120. and self.wall_lap.phase == 'perimeter')
+             if clue is None:
+                 clue = self.weak.choose(weak_walls, grid, transform, self.weak_known,
+                     self.weak_clock, duration-elapsed, self.survey.camera, self.survey.reference_m)
+@@ -470,7 +493,7 @@
+                 if lap is not None:
+                     self.phase, self.reason = 'wall', 'quick_perimeter_pass'
+                     return lap
+-                if self.walls.early:
++                if self.walls.early and self.wall_lap.misses < 2:
+                     self.reason = 'waiting_for_safe_perimeter'
+                     return None
+             wall = self.walls.choose(grid, costmap, box_distances, clearance, pose, elapsed,
+--- a/osp_mission/detector.py
++++ b/osp_mission/detector.py
+@@ -226,7 +226,7 @@
+                         origin, direction = sight_in_odom(optical, np.r_[norm, 1.])
+                         cue = dict(source='native_without_range', id=ident, stamp=stamp.nanoseconds/1e9,
+                                    origin_odom=origin[:2].tolist(), yaw_odom=math.atan2(direction[1], direction[0]),
+-                                   pixels=pixels, verified=bool(verified), fps=fps)
++                                   pixels=pixels, verified=bool(verified), weak_quality=True, fps=fps)
+                         self.bearing_pub.publish(String(data=json.dumps(cue, allow_nan=False)))
+                 except Exception as exc:
+                     self.get_logger().debug(f'Tiny print ray unavailable: {exc}')
+--- a/osp_mission/dwell_peek.py
++++ b/osp_mission/dwell_peek.py
+@@ -34,6 +34,7 @@
+ 
+     def arrive(self, goal, now, fps):
+         self.goal = goal
++        self.confirmation_frames = set()
+         self.stop(now, fps)
+         if goal.get('wall_lap'):
+             self.phase = 'hold' if fps <= 6.5 else 'idle'
+@@ -42,6 +43,7 @@
+     def frame(self, stamp, motion):
+         if self.phase == 'hold' and stamp >= self.start and motion[0] <= .04 and motion[1] <= .12:
+             self.frames.add(stamp)
++            self.confirmation_frames.add(stamp)
+ 
+     def hit(self, ident, stamp, motion):
+         if self.phase != 'hold' or stamp < self.start or motion[0] > .04 or motion[1] > .12:
+--- a/osp_mission/lifecycle_readiness.py
++++ b/osp_mission/lifecycle_readiness.py
+@@ -13,6 +13,7 @@
+         self.updated = {name: -float('inf') for name in self.clients}
+         self.pending = {}
+         self.requested = {}
++        self.unavailable_since = None
+ 
+     def poll(self):
+         now = self.clock()
+@@ -38,6 +39,16 @@
+                     self.pending[name] = client.call_async(GetState.Request())
+                     self.requested[name] = now
+ 
++    def permits(self, available, moving, now):
++        if available:
++            self.unavailable_since = None
++            return True
++        if not moving:
++            return False
++        if self.unavailable_since is None or now < self.unavailable_since:
++            self.unavailable_since = now
++        return now - self.unavailable_since < 1.5
++
+     def ready(self):
+         self.poll()
+         return all(value == State.PRIMARY_STATE_ACTIVE for value in self.states.values())
+--- a/osp_mission/marker_pair.py
++++ b/osp_mission/marker_pair.py
+@@ -8,19 +8,25 @@
+ import numpy as np
+ 
+ 
+-def printed_pattern_matches(image, corners, ident, dictionary):
++def sample_pattern(image, corners, ident, dictionary):
+     # Original tags have five payload cells plus a black border on each side.
+     square = np.float32([[0, 0], [42, 0], [42, 42], [0, 42]])
+     matrix = cv2.getPerspectiveTransform(corners.reshape(4, 2), square)
+     patch = cv2.warpPerspective(image, matrix, (42, 42))
+     cells = np.median(patch.reshape(7, 6, 7, 6)[:, 2:5, :, 2:5], axis=(1, 3))
+-    if not 0 <= ident < len(dictionary.bytesList):
+-        return False
++    if dictionary is None or not 0 <= ident < len(dictionary.bytesList):
++        return None
+     if hasattr(cv2.aruco, 'generateImageMarker'):
+         code = cv2.aruco.generateImageMarker(dictionary, ident, 7)
+     else:
+         code = cv2.aruco.drawMarker(dictionary, ident, 7)
+-    white = code != 0
++    return cells, code != 0
++
++
++def strict_pattern(sample):
++    if sample is None:
++        return False
++    cells, white = sample
+     dark, light = np.median(cells[~white]), np.median(cells[white])
+     if light - dark < 28:
+         return False
+@@ -34,6 +40,29 @@
+         if errors.sum() == 1 and errors[1:-1, 1:-1].any():
+             if abs(cells[errors].item() - cutoff) < .2 * (light - dark):
+                 return True
++    return False
++
++
++def printed_pattern_matches(image, corners, ident, dictionary):
++    return strict_pattern(sample_pattern(image, corners, ident, dictionary))
++
++
++def soft_pattern(sample):
++    if sample is None:
++        return False
++    cells, white = sample
++    payload = cells[1:-1, 1:-1]
++    bits = white[1:-1, 1:-1]
++    if not bits.any() or bits.all():
++        return False
++    dark, light = np.median(payload[~bits]), np.median(payload[bits])
++    if light - dark < 35:
++        return False
++    for fraction in (.5, .4, .6):
++        errors = (cells > dark + fraction * (light-dark)) != white
++        wrong_bits = np.count_nonzero(errors[1:-1, 1:-1])
++        if wrong_bits <= 2 and np.count_nonzero(errors) - wrong_bits <= 3:
++            return True
+     return False
+ 
+ 
+@@ -73,7 +102,7 @@
+                 if (ranged_tiny is not None and verified and size < MIN_CANDIDATE_EDGE_PX
+                         and image.shape[1] > 250 and edge >= MIN_CANDIDATE_EDGE_PX):
+                     ranged_tiny.append((int(ident), quad))
+-                if cue_rows is not None:
++                if cue_rows is not None and (verified or soft_pattern(sample_pattern(image, quad, int(ident), dictionary))):
+                     cue_rows.append((int(ident), pts.mean(axis=0), size, verified))
+             if size < MIN_CANDIDATE_EDGE_PX or not verified:
+                 continue
+--- a/osp_mission/mission.py
++++ b/osp_mission/mission.py
+@@ -248,7 +248,9 @@
+         if cue.get('source') == 'native_without_range':
+             if self.state == 'running' and self.hybrid is not None:
+                 try:
+-                    tier = self.hybrid.schedule.bearing_advance.observe(cue, clock)
++                    schedule = self.hybrid.schedule
++                    early = schedule.wall_lap.phase == 'perimeter' and self.now()-self.started < 120.
++                    tier = schedule.bearing_advance.observe(cue, clock, defer_soft=early)
+                     ident = cue['id']
+                     if (tier == 'strong' and ident not in self.targets and self.goal_handle
+                             and self.kind == 'nav' and not self.cancel_reason and not self.contact_pending
+@@ -343,7 +345,7 @@
+         if self.hybrid is not None:
+             grid = grid_from_message(m)
+             self.live_objects = LiveObjects(grid)
+-            self.hybrid.schedule.walls.update(grid, self.live_objects)
++            self.hybrid.schedule.walls.update(grid, self.live_objects, self.clock_seconds())
+             self.publish_mask()
+ 
+     def publish_mask(self):
+@@ -595,8 +597,14 @@
+     def readiness_reason(self):
+         if self.map is None:return 'map_unavailable'
+         if not self.sensor_fresh(self.scan_stamp):return 'scan_stale'
+-        if not self.nav.server_is_ready() or not self.spin.server_is_ready():return 'nav2_unavailable'
+-        if not self.nav2_state.ready():return 'nav2_unavailable'
++        available = self.nav.server_is_ready() and self.spin.server_is_ready() and self.nav2_state.ready()
++        if available:
++            self.nav2_state.unavailable_since = None
++        else:
++            moving = getattr(self, 'kind', None) in ('nav', 'spin', 'startup_spin', 'peek_spin') and (
++                self.goal_handle or self.pending)
++            if not moving or not self.nav2_state.permits(False, True, self.now()):
++                return 'nav2_unavailable'
+         if getattr(self,'drive_state',None) is not None:
+             if not self.drive_state.ready() or not self.sensor_fresh(self.wheel_stamp):return 'drive_unavailable'
+         if self.surface_mode and not self.sensor_fresh(self.camera_stamp):return 'processed_camera_stale'
+@@ -611,7 +619,13 @@
+         if self.state!='idle': res.message='Mission already started; restart launch for another run'; return res
+         if not self.ready(): res.message='Waiting for map, fresh scan/camera, TF and Nav2'; return res
+         if self.p('undock') and not self.undock.server_is_ready(): res.message='Undock action unavailable'; return res
+-        self.start_sweep_remaining = math.tau
++        # Begin a mixed lap from the fresh SLAM and laser already required by ready().
++        # A separate full Spin consumes the no-navigation budget before the first goal.
++        if self.hybrid is not None:
++            self.start_sweep_remaining = 0.
++            self.initial_scan = self.scan_after = False
++        else:
++            self.start_sweep_remaining = math.tau
+         self.start_sweep_attempts = 0
+         self.started=self.now(); self.state='running'; self.targets={}; res.success=True; res.message='Mission started'
+         if self.p('undock'): self.send(self.undock,Undock.Goal(),'undock')
+@@ -663,6 +677,11 @@
+         x = tm.transform.translation.x + step*math.cos(heading)
+         y = tm.transform.translation.y + step*math.sin(heading)
+         self.last_open_escape = self.now()
++        self.inspection_goal = None
++        if self.navigation_flow is not None:
++            self.navigation_flow.current_goal = None
++        if self.hybrid is not None:
++            self.hybrid.schedule.wall_lap.dispatched({})
+         self.get_logger().warning(f'No reachable goal and rear blocked; stepping {step:.1f} m toward open direction ({best[0]:.1f} m free)')
+         g = NavigateToPose.Goal(); g.pose.header.frame_id = self.p('map_frame'); g.pose.header.stamp = self.get_clock().now().to_msg()
+         g.pose.pose.position.x = x; g.pose.pose.position.y = y
+@@ -692,7 +711,7 @@
+             return
+         self.cancel_reason = reason
+         lap = getattr(getattr(getattr(self,'hybrid',None),'schedule',None),'wall_lap',None)
+-        if lap is not None:
++        if lap is not None and reason not in SENSOR_REASONS:
+             lap.interrupted()
+         schedule = getattr(getattr(self, 'hybrid', None), 'schedule', None)
+         if schedule is not None:
+@@ -702,6 +721,22 @@
+             self.cancel_started = self.now()
+             if self.goal_handle:
+                 self.goal_handle.cancel_goal_async()
++    def resume_after_sensors(self, flow):
++        kind, goal = self.resume_action
++        self.resume_action = None
++        if kind == 'spin' and abs(goal.target_yaw) < 1e-6:
++            if flow is None:
++                self.plan_after = self.now() + 1.5
++            else:
++                flow.begin_settle(self.now(), self.camera_diagnostics['accepted'])
++                self.plan_after = self.now()
++            self.zero()
++            return
++        if kind == 'nav':
++            goal.pose.header.stamp = self.get_clock().now().to_msg()
++        self.get_logger().info(f'Resuming {kind} after sensor recovery')
++        self.send(self.nav if kind == 'nav' else self.spin, goal, kind)
++
+     def accepted(self,future,generation=None):
+         if generation is not None and generation != self.action_generation:
+             try:
+@@ -739,6 +774,7 @@
+                 if flow is not None:flow.record_navigation_result(6,'action_rejected',self.now())
+                 schedule = getattr(getattr(self, 'hybrid', None), 'schedule', None)
+                 if schedule is not None:
++                    schedule.wall_lap.result(6, self.now()-self.started)
+                     schedule.region_transit.navigation_finished()
+             if self.kind in ('spin','startup_spin'):
+                 self.spin_blocked_until=self.now()+30.; self.scan_after=False; self.recovery_pending=True
+@@ -765,6 +801,11 @@
+         if self.state!='running': return
+         schedule = getattr(getattr(self, 'hybrid', None), 'schedule', None)
+         if schedule is not None:
++            if self.kind == 'nav' and getattr(getattr(schedule, 'wall_lap', None), 'goal', None) is not None:
++                resume = result.status == 5 and self.cancel_reason in SENSOR_REASONS
++                schedule.wall_lap.result(result.status, self.now()-self.started, resume)
++                self.get_logger().info(f'Wall lap result status={result.status} resume={resume} '
++                                       f'entered={schedule.wall_lap.entry is not None} stops={len(schedule.wall_lap.normals)}')
+             schedule.face_result(self.kind, result.status, self.cancel_reason, self.now()-self.started)
+         guard=getattr(self,'contact_inspection',None)
+         if guard is not None and guard.action:
+@@ -918,6 +959,7 @@
+         if getattr(self,'drive_state',None) is not None:self.drive_state.poll()
+         lap_status = getattr(getattr(getattr(self,'hybrid',None),'schedule',None),'wall_lap',None)
+         if lap_status is not None and self.state == 'running':
++            self.hybrid.schedule.walls.refresh(self.clock_seconds())
+             lap_status.expire(self.now()-self.started,self.p('duration'))
+         self.status.publish(String(data=json.dumps({'wall_lap':lap_status.report() if lap_status else None,'state':self.state,'approached_ids':self.approach.report()['verified_ids'] if getattr(self,'approach',None) is not None else [],'targets':len(self.targets),'visual_ids':sorted(getattr(self,'visual_ids',())),'collisions':self.collision_count,
+             **outcome_status(self),
+@@ -1085,6 +1127,8 @@
+                 return
+             else:
+                 turn = dwell.tick(self.clock_seconds())
++                if dwell.phase == 'idle' and len(dwell.confirmation_frames) >= 2:
++                    self.hybrid.schedule.bearing_advance.missed(dwell.goal)
+                 if turn is not None:
+                     self.zero()
+                     if turn and now >= self.spin_blocked_until:
+@@ -1157,14 +1201,8 @@
+             self.scan_after=True
+         if getattr(self,'near_pass',None) is not None and self.near_pass.tick():return
+         if getattr(self,'resume_action',None) is not None:
+-            kind,goal=self.resume_action;self.resume_action=None
+-            if kind=='spin' and abs(goal.target_yaw)<1e-6:
+-                if flow is None:self.plan_after=self.now()+1.5
+-                else:flow.begin_settle(self.now(),self.camera_diagnostics['accepted']);self.plan_after=self.now()
+-                self.zero();return
+-            if kind=='nav':goal.pose.header.stamp=self.get_clock().now().to_msg()
+-            self.get_logger().info(f'Resuming {kind} after sensor recovery')
+-            self.send(self.nav if kind=='nav' else self.spin,goal,kind);return
++            self.resume_after_sensors(flow)
++            return
+         if self.now()<self.plan_after: self.zero(); return
+         if flow is not None and flow.waiting_for_frames(self.now(),self.camera_diagnostics['accepted']):self.zero();return
+         if self.recovery_pending:
+@@ -1292,6 +1330,12 @@
+         except Exception as exc:
+             self.get_logger().warning(f'Could not save policy input audit: {exc}')
+         if selected is None:
++            lap = getattr(getattr(hybrid, 'schedule', None), 'wall_lap', None)
++            if lap is not None and lap.phase == 'perimeter' and lap.misses == 1:
++                # Give the next decision its connected alternate before starting a separate Spin.
++                self.scan_after = False
++                self.plan_after = self.now() + .25
++                return
+             # Retry old frontiers after scanning rather than finishing before the deadline.
+             self.excluded=self.excluded[-5:]
+             self.empty_plans=getattr(self,'empty_plans',0)+1
+--- a/osp_mission/navigation_flow.py
++++ b/osp_mission/navigation_flow.py
+@@ -39,6 +39,7 @@
+ 
+     def selected(self, goal, transform):
+         self.current_goal = self.goal_point(goal, transform)
++        self.exclusion_seconds = 15. if goal.get('wall_lap') else 60.
+ 
+     def record_navigation_result(self, status, reason, now):
+         resumable = {'processed_camera_stale','scan_stale','map_unavailable',
+@@ -47,7 +48,7 @@
+         if status == 4 or (status == 5 and reason in resumable):
+             return
+         if self.current_goal is not None:
+-            self.failures.append((self.current_goal, float(now)+60.))
++            self.failures.append((self.current_goal, float(now)+getattr(self, 'exclusion_seconds', 60.)))
+             self.failures = self.failures[-64:]
+ 
+     def blocked(self, goal, transform, now):
+--- a/osp_mission/phased_hybrid.py
++++ b/osp_mission/phased_hybrid.py
+@@ -49,7 +49,7 @@
+         grid = r32.Grid(np.where(objects.virtual, 100, data), mapped.resolution, mapped.origin)
+         self.schedule.objects = objects
+         low_fps = not owner.p('use_sim_time') and owner.rate.fps <= 6.5
+-        self.schedule.wall_lap.spacing = 2.8 if low_fps else 2.65
++        self.schedule.wall_lap.spacing = 2.5
+         self.schedule.wall_lap.look_toward_wall = math.pi / 4 if low_fps else 0.
+ 
+         def veto(goal):
+@@ -134,6 +134,14 @@
+             return cue
+         if print_only:
+             return goal
++        if goal is None and self.schedule.wall_lap.phase == 'perimeter' and self.schedule.wall_lap.misses >= 2:
++            routes = self.schedule.exploration_routes
++            alternatives = [g for g in choices if not g.get('stationary') and not veto(g)
++                            and route_connected(grid, routes, g)]
++            if alternatives:
++                choice = selected if any(g is selected for g in alternatives) else owner.policy_choose(alternatives, owner.weights)
++                self.schedule.reason = 'connected_perimeter_alternative'
++                return dict(choice, r32_kind=choice.get('r32_kind', 'interior_frontier'))
+         if goal is None and self.schedule.wall_lap.phase == 'perimeter':
+             self.band_rejected_selected = True
+             return None
+--- a/osp_mission/wall_coverage_map.py
++++ b/osp_mission/wall_coverage_map.py
+@@ -74,17 +74,24 @@
+     # Stabilize the independent 50-cm fits on the same planar run. Cross-face
+     # normals, disconnected walls and parallel but displaced strips cannot vote.
+     if len(centers):
+-        groups = cKDTree(centers).query_ball_point(centers, 1.5)
+-        smoothed = normals.copy()
+-        for i, group in enumerate(groups):
+-            neighbors = np.asarray(group)
+-            others = normals[neighbors]
+-            coplanar = ((owners[neighbors] == owners[i]) &
+-                        (others @ normals[i] >= math.cos(math.radians(20))) &
+-                        (abs(np.sum((centers[neighbors]-centers[i])*others, axis=1)) <= 1.5*grid.resolution))
+-            median = np.median(others[coplanar], axis=0)
+-            smoothed[i] = median / np.linalg.norm(median)
+-        normals = smoothed
++        tree = cKDTree(centers)
++        pairs = tree.query_pairs(1.5, output_type='ndarray')
++        i = np.r_[pairs[:, 0], pairs[:, 1], np.arange(len(centers))]
++        j = np.r_[pairs[:, 1], pairs[:, 0], np.arange(len(centers))]
++        keep = ((owners[i] == owners[j]) &
++                (np.einsum('ij,ij->i', normals[j], normals[i]) >= math.cos(math.radians(20))) &
++                (abs(np.einsum('ij,ij->i', centers[j]-centers[i], normals[j])) <= 1.5*grid.resolution))
++        i, j = i[keep], j[keep]
++        counts = np.bincount(i, minlength=len(centers))
++        ends = np.cumsum(counts)
++        lo = ends - counts//2 - 1
++        hi = ends - (counts+1)//2
++        smooth = np.empty_like(normals)
++        for axis in range(2):
++            values = normals[j, axis]
++            ordered = values[np.lexsort((values, i))]
++            smooth[:, axis] = .5*(ordered[lo]+ordered[hi])
++        normals = smooth / np.linalg.norm(smooth, axis=1)[:, None]
+     yaw = grid.origin[2]
+     rotate = np.array([[math.cos(yaw), math.sin(yaw)], [-math.sin(yaw), math.cos(yaw)]])
+     return centers @ rotate + grid.origin[:2], normals @ rotate, owners
+@@ -103,9 +110,24 @@
+         self.last_camera = -math.inf
+         self.fallback = False
+         self.grid = None
+-
+-    def update(self, grid, objects):
++        self.fitted_grid = None
++        self.last_fit = -math.inf
++        self.pending_map = None
++
++    def update(self, grid, objects, stamp=None):
+         self.grid = grid
++        old = self.fitted_grid
++        same_frame = (old is not None and old.resolution == grid.resolution
++                      and tuple(old.origin) == tuple(grid.origin) and old.cells.shape == grid.cells.shape)
++        if stamp is not None:
++            if same_frame and 0 <= stamp-self.last_fit < 2.:
++                self.pending_map = (grid, objects)
++                return
++            self.pending_map = None
++            if same_frame and stamp >= self.last_fit and np.array_equal(old.cells, grid.cells):
++                return
++            self.last_fit = stamp
++        self.fitted_grid = grid
+         xy, normals, owners = fitted_faces(grid, objects)
+         sector = np.rint(np.arctan2(normals[:, 1], normals[:, 0]) / (np.pi / 4)).astype(int) % 8
+         labels = np.column_stack((np.floor(xy / .25).astype(int), sector, owners))
+@@ -117,6 +139,10 @@
+         self.keys = [tuple(row[:3]) for row in bins]
+         self.owners = bins[:, 3]
+         self.neighbors = cKDTree(self.xyz).query_ball_point(self.xyz, .37)
++
++    def refresh(self, stamp):
++        if self.pending_map is not None and stamp-self.last_fit >= 2.:
++            self.update(*self.pending_map, stamp)
+ 
+     def observe(self, stamp, pose, hfov, omega, grid=None):
+         angle = math.radians(55 if self.early else 45)
+@@ -184,36 +210,45 @@
+             # Aim near the middle first. If that view is blocked consider every
+             # alternative in the same component before giving up on the face.
+             center = np.mean(self.xyz[group], axis=0)
+-            order = sorted(group, key=lambda j: np.linalg.norm(self.xyz[j]-center))
+-            for i in order:
+-                face, normal = self.xyz[i], self.normals[i]
+-                if objects.chair(face, .05):
++            group = np.asarray(group)
++            group = group[np.argsort(np.linalg.norm(self.xyz[group]-center, axis=1), kind='stable')]
++            faces = self.xyz[group]
++            normals = self.normals[group]
++            r, c = indices(objects.grid, faces)
++            inside = (r >= 0) & (c >= 0) & (r < objects.grid.cells.shape[0]) & (c < objects.grid.cells.shape[1])
++            chair_distance = np.full(len(group), np.inf)
++            chair_distance[inside] = objects.chair_distance[r[inside], c[inside]]
++            stands = np.array([1.3, 1.15]) if self.fallback else np.array([1.75, 1.6, 1.9, 1.5])
++            angles = np.array([0., -.12, .12, -.25, .25])
++            tangent = np.column_stack((-normals[:, 1], normals[:, 0]))
++            rays = normals[:, None]*np.cos(angles)[None,:,None] + tangent[:, None]*np.sin(angles)[None,:,None]
++            points = faces[:, None, None] + stands[None,:,None,None]*rays[:,None]
++            p = points.reshape(-1, 2)
++            face_ids = np.repeat(np.arange(len(group)), len(stands)*len(angles))
++            ok = chair_distance[face_ids] > .05
++            if not self.fallback:
++                stand_ids = np.tile(np.repeat(stands, len(angles)), len(group))
++                ok &= (chair_distance[face_ids] <= 1.5) == (stand_ids == 1.5)
++            r, c = indices(grid, p)
++            u, v = indices(cost, p)
++            ok &= ((r >= 0) & (r < grid.cells.shape[0]) & (c >= 0) & (c < grid.cells.shape[1]) &
++                   (u >= 0) & (u < cost.cells.shape[0]) & (v >= 0) & (v < cost.cells.shape[1]))
++            ids = np.flatnonzero(ok)
++            ids = ids[(cost.cells[u[ids],v[ids]] == 0) & (clearance[r[ids],c[ids]] >= .4)
++                      & np.isfinite(distances[r[ids],c[ids]])]
++            for k in ids:
++                point = p[k]
++                face, normal = faces[face_ids[k]], normals[face_ids[k]]
++                if not grid.line_clear(point, face + normal * grid.resolution):
+                     continue
+-                tangent = np.array([-normal[1], normal[0]])
+-                chair = objects.chair(face, 1.5)
+-                candidate = None
+-                for stand in ((1.3, 1.15) if self.fallback else ((1.5,) if chair else (1.75, 1.6, 1.9))):
+-                    for angle in (0., -.12, .12, -.25, .25):
+-                        point = face + stand * (math.cos(angle)*normal + math.sin(angle)*tangent)
+-                        r, c = grid.index(*point)
+-                        u, v = cost.index(*point)
+-                        if (not grid.inside(r, c) or not cost.inside(u, v) or cost.cells[u, v] != 0 or
+-                                clearance[r, c] < .4 or not np.isfinite(distances[r, c]) or
+-                                not grid.line_clear(point, face + normal * grid.resolution)):
+-                            continue
+-                        yaw = math.atan2(face[1]-point[1], face[0]-point[0])
+-                        goal = dict(x=float(point[0]), y=float(point[1]), yaw=yaw, distance=float(distances[r,c]),
+-                                    r32_kind='wall_surface', face_inspection=True, stationary=False,
+-                                    surface_map=face.tolist(), wall_normal=normal.tolist(), gain_m=min(length,2.4),
+-                                    cluster_m=length, features=np.zeros(5), scan_angle=0.)
+-                        if not veto(goal):
+-                            candidate = goal
+-                            break
+-                    if candidate:
+-                        break
+-                if candidate:
+-                    score = nbv_score(candidate, pose)
++                yaw = math.atan2(face[1]-point[1], face[0]-point[0])
++                goal = dict(x=float(point[0]), y=float(point[1]), yaw=yaw, distance=float(distances[r[k],c[k]]),
++                            r32_kind='wall_surface', face_inspection=True, stationary=False,
++                            surface_map=face.tolist(), wall_normal=normal.tolist(), gain_m=min(length,2.4),
++                            cluster_m=length, features=np.zeros(5), scan_angle=0.)
++                if not veto(goal):
++                    score = nbv_score(goal, pose)
+                     if score > best_score:
+-                        best, best_score = candidate, score
++                        best, best_score = goal, score
+                     break
+         return best
+--- a/osp_mission/wall_lap.py
++++ b/osp_mission/wall_lap.py
+@@ -53,6 +53,8 @@
+ 
+ 
+ class WallLap:
++    credit_on_proximity = True
++
+     def __init__(self, budget_fraction=.30, maximum_seconds=180., waypoint_spacing=2.3,
+                  entry_wait_s=30., continuation_wait_s=15., revisit_radius_m=.8):
+         self.budget_fraction=budget_fraction
+@@ -114,21 +116,26 @@
+         self.previous=point
+         if not self.active or self.goal is None:
+             return
+-        if math.dist(point,self.goal['lap_pose_odom']) <= .55 and not self.goal.get('credited'):
+-            self.goal['credited']=True
+-            self.last_credit_s=elapsed
+-            if self.entry is None:
+-                self.entry=point
+-                self.path=0.
+-            angle=self.goal['lap_normal_odom']
+-            if self.normals:
+-                self.turn += math.remainder(angle-self.normals[-1],2*math.pi)
+-            self.normals.append(angle)
+-            self.visited.append(tuple(self.goal['lap_pose_odom']))
++        if self.credit_on_proximity and math.dist(point,self.goal['lap_pose_odom']) <= .55:
++            self.credit(point, elapsed)
+         if (self.entry is not None and self.path>=max(6.,.60*self.perimeter_m) and abs(self.turn)>=1.5*math.pi
+                 and len({round(a/(math.pi/2)) % 4 for a in self.normals}) >= 4
+                 and self.last_support>=.65 and math.dist(point,self.entry)<=1.2):
+             self.finish('closed_perimeter_pass')
++
++    def credit(self, point, elapsed):
++        if self.goal is None or self.goal.get('credited'):
++            return
++        self.goal['credited']=True
++        self.last_credit_s=elapsed
++        if self.entry is None:
++            self.entry=point
++            self.path=0.
++        angle=self.goal['lap_normal_odom']
++        if self.normals:
++            self.turn += math.remainder(angle-self.normals[-1],2*math.pi)
++        self.normals.append(angle)
++        self.visited.append(tuple(self.goal['lap_pose_odom']))
+ 
+     def interrupted(self):
+         self.active=False
+@@ -246,7 +253,7 @@
+                 if not supported[i]:
+                     continue
+                 entering=self.entry is None
+-                if not entering and not metric and not .8 <= advance <= 4.0:
++                if not entering and not metric and not .8 <= advance <= 5.0:
+                     continue
+                 if entering and np.linalg.norm(world[i]-pose[:2]) > 4.:
+                     continue
+@@ -372,10 +379,14 @@
+ 
+ class ContinuousWallLap(WallLap):
+     """Run the measured contour in one direction and keep an odom dispatch trail."""
++    credit_on_proximity = False
++
+     def __init__(self):
+-        super().__init__(budget_fraction=1., maximum_seconds=180., waypoint_spacing=2.65,
+-                         entry_wait_s=math.inf, continuation_wait_s=math.inf)
+-        self.sent = []
++        super().__init__(budget_fraction=1., maximum_seconds=180., waypoint_spacing=2.5,
++                         entry_wait_s=25., continuation_wait_s=12.)
++        self.arrivals = []
++        self.failed = []
++        self.misses = 0
+         self.look_toward_wall = 0.
+ 
+     def expire(self, elapsed, duration):
+@@ -385,19 +396,41 @@
+             self.finish('perimeter_time_budget')
+         return budget
+ 
++    def _wait(self, elapsed, reason):
++        self.misses += 1
++        return super()._wait(elapsed, reason)
++
+     def accept_stop(self, goal, entering, metric, displacement, reference):
+         point = goal['lap_surface_odom']
+-        if any(math.dist(point, previous) < 1. for previous in self.sent):
++        if any(math.dist(point, p) < 1. for p in self.arrivals):
+             return False
+-        if self.sent and displacement @ reference < 0.:
++        if any(until > self.clock and math.dist(point, p) < .5 for p, until in self.failed):
+             return False
+         if entering:
+             return True
+-        advance = math.dist(point, self.sent[-1]) if metric else goal['lap_advance_m']
+-        return 2.5 <= advance <= 2.8
++        # Around a corner the standoff can lie behind the old tangent. The
++        # contour already supplies a forward arc and rejects reversed tangents.
++        advance = (math.dist(point, self.arrivals[-1]) if metric and self.arrivals
++                   else goal['lap_advance_m'])
++        return 1.2 <= advance <= 5.
+ 
+     def dispatched(self, goal):
+         super().dispatched(goal)
+         self.pending = None
+         if goal.get('wall_lap'):
+-            self.sent.append(tuple(goal['lap_surface_odom']))
++            self.misses = 0
++            self.failed = [(p, t) for p, t in self.failed if t > self.clock]
++
++    def result(self, status, elapsed, resuming=False):
++        if self.goal is None:
++            return
++        surface = tuple(self.goal['lap_surface_odom'])
++        if status == 4:
++            self.credit(tuple(self.goal['lap_pose_odom']), elapsed)
++            self.arrivals.append(surface)
++            self.failed = [(p, t) for p, t in self.failed if p != surface]
++        elif status in (5, 6):
++            self.failed.append((surface, elapsed + 15.))
++        if not resuming:
++            self.active = False
++            self.goal = None

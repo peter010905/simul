@@ -1,4 +1,25 @@
 {
+  "mixed_seed_rotation": {
+    "scope": "gazebo_only",
+    "baseline": "v1.5.2.72.2",
+    "seeds": [3803, 3804, 3805, 3806, 3807, 3808, 3809, 3810, 3811, 3812],
+    "qualification_anchors": [3701, 3801, 3802],
+    "service": "mixed722-seed-rotation.service",
+    "paired_policy_trials": true,
+    "physical_deployment": false,
+    "box_completion_audit": "policy_candidates/2026-12-01_mixed_seed_rotation/box_audit.json"
+  },
+  "mixed_72_2_freeze": {
+    "version": "1.5.2.72.2",
+    "parent": "1.5.2.72.1",
+    "scope": "gazebo_candidate",
+    "strict_pass_count": 3,
+    "all_thresholds_pass_count": 1,
+    "physical_deployment": false,
+    "results": "policy_candidates/2026-12-01_mixed_72_2_freeze/results.json",
+    "first_validation": "policy_candidates/2026-12-01_mixed_72_2_freeze/first_validation.json",
+    "verification": "policy_candidates/2026-12-01_mixed_72_2_freeze/verification.json"
+  },
   "mixed_72_1_continuous_lap": {
     "version": "1.5.2.72.1",
     "scope": "gazebo_candidate",

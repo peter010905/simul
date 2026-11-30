@@ -1,0 +1,321 @@
+{
+  "method": "For each dispatched wall_surface with a non-null surface after a box marker registration, transform the target surface (not robot goal) with the episode initial map-to-world alignment. Measure distance to the nearest already registered box collision polygon in the matching Gazebo SDF. The 0.15 m match tolerance includes map noise. This does not count incidental passes or planned navigation waypoints.",
+  "fixtures": {
+    "3701": {
+      "911": "movable_1",
+      "926": "movable_3",
+      "737": "wall"
+    },
+    "3801": {
+      "835": "movable_1",
+      "155": "movable_2",
+      "154": "wall"
+    },
+    "3802": {
+      "936": "movable_1",
+      "625": "movable_2",
+      "131": "wall"
+    },
+    "3803": {
+      "220": "movable_1",
+      "473": "movable_2",
+      "442": "wall"
+    },
+    "3804": {
+      "116": "movable_1",
+      "934": "movable_2",
+      "548": "wall"
+    },
+    "3805": {
+      "677": "movable_1",
+      "667": "movable_3",
+      "8": "wall"
+    },
+    "3806": {
+      "582": "movable_1",
+      "191": "movable_3",
+      "143": "wall"
+    },
+    "3807": {
+      "350": "movable_1",
+      "342": "movable_2",
+      "811": "wall"
+    },
+    "3808": {
+      "91": "movable_1",
+      "536": "movable_2",
+      "435": "wall"
+    },
+    "3809": {
+      "206": "movable_1",
+      "130": "movable_2",
+      "193": "wall"
+    },
+    "3810": {
+      "161": "movable_1",
+      "927": "movable_2",
+      "94": "wall"
+    },
+    "3811": {
+      "107": "movable_1",
+      "708": "movable_3",
+      "365": "wall"
+    },
+    "3812": {
+      "317": "movable_1",
+      "362": "movable_3",
+      "702": "wall"
+    }
+  },
+  "episodes": [
+    {
+      "build": "mixed-72-2-final",
+      "seed": 3701,
+      "dispatched_wall_surface_after_box_registration": 5,
+      "within_15cm": 0,
+      "nearest_m": 4.1546,
+      "goals": [
+        {
+          "elapsed_s": 194.04,
+          "target_world_xy": [
+            0.1720629465059318,
+            -5.876020866253956
+          ],
+          "nearest_registered_box": "movable_1",
+          "marker_id": 911,
+          "surface_to_collision_m": 4.281,
+          "attributed_this_decision": [
+            911
+          ]
+        },
+        {
+          "elapsed_s": 196.05599999999998,
+          "target_world_xy": [
+            3.3591277885929927,
+            -5.848762930376356
+          ],
+          "nearest_registered_box": "movable_1",
+          "marker_id": 911,
+          "surface_to_collision_m": 4.1546,
+          "attributed_this_decision": [
+            911
+          ]
+        },
+        {
+          "elapsed_s": 214.04,
+          "target_world_xy": [
+            -3.7402217905978006,
+            -5.533743792131094
+          ],
+          "nearest_registered_box": "movable_1",
+          "marker_id": 911,
+          "surface_to_collision_m": 6.6518,
+          "attributed_this_decision": [
+            911
+          ]
+        },
+        {
+          "elapsed_s": 243.54,
+          "target_world_xy": [
+            -1.6994703546884153,
+            -5.417060668431734
+          ],
+          "nearest_registered_box": "movable_1",
+          "marker_id": 911,
+          "surface_to_collision_m": 4.9737,
+          "attributed_this_decision": [
+            911
+          ]
+        },
+        {
+          "elapsed_s": 253.54,
+          "target_world_xy": [
+            -5.660212415562867,
+            -5.648637413204959
+          ],
+          "nearest_registered_box": "movable_1",
+          "marker_id": 911,
+          "surface_to_collision_m": 8.3826,
+          "attributed_this_decision": [
+            911
+          ]
+        }
+      ]
+    },
+    {
+      "build": "mixed-72-2-final",
+      "seed": 3801,
+      "dispatched_wall_surface_after_box_registration": 0,
+      "within_15cm": 0,
+      "nearest_m": null,
+      "goals": []
+    },
+    {
+      "build": "mixed-72-2-final",
+      "seed": 3802,
+      "dispatched_wall_surface_after_box_registration": 3,
+      "within_15cm": 0,
+      "nearest_m": 7.1827,
+      "goals": [
+        {
+          "elapsed_s": 270.296,
+          "target_world_xy": [
+            7.674623373115338,
+            5.3894620969932605
+          ],
+          "nearest_registered_box": "movable_1",
+          "marker_id": 936,
+          "surface_to_collision_m": 10.1004,
+          "attributed_this_decision": [
+            936
+          ]
+        },
+        {
+          "elapsed_s": 308.796,
+          "target_world_xy": [
+            4.543833677079974,
+            5.286233362456071
+          ],
+          "nearest_registered_box": "movable_1",
+          "marker_id": 936,
+          "surface_to_collision_m": 7.1827,
+          "attributed_this_decision": [
+            936
+          ]
+        },
+        {
+          "elapsed_s": 328.296,
+          "target_world_xy": [
+            4.76455541970104,
+            -5.876195164847021
+          ],
+          "nearest_registered_box": "movable_1",
+          "marker_id": 936,
+          "surface_to_collision_m": 10.2611,
+          "attributed_this_decision": [
+            936
+          ]
+        }
+      ]
+    },
+    {
+      "build": "mixed-72-2-handoff",
+      "seed": 3701,
+      "dispatched_wall_surface_after_box_registration": 5,
+      "within_15cm": 0,
+      "nearest_m": 4.0545,
+      "goals": [
+        {
+          "elapsed_s": 186.592,
+          "target_world_xy": [
+            -6.991554565105723,
+            4.850335091446809
+          ],
+          "nearest_registered_box": "movable_1",
+          "marker_id": 911,
+          "surface_to_collision_m": 10.7965,
+          "attributed_this_decision": [
+            911
+          ]
+        },
+        {
+          "elapsed_s": 215.092,
+          "target_world_xy": [
+            -4.847640521284127,
+            5.157796816713997
+          ],
+          "nearest_registered_box": "movable_1",
+          "marker_id": 911,
+          "surface_to_collision_m": 9.3643,
+          "attributed_this_decision": [
+            911
+          ]
+        },
+        {
+          "elapsed_s": 229.10000000000002,
+          "target_world_xy": [
+            -1.5378253277085463,
+            5.247371986801134
+          ],
+          "nearest_registered_box": "movable_1",
+          "marker_id": 911,
+          "surface_to_collision_m": 7.4964,
+          "attributed_this_decision": [
+            911
+          ]
+        },
+        {
+          "elapsed_s": 249.092,
+          "target_world_xy": [
+            2.8527940486988754,
+            -5.871437053185346
+          ],
+          "nearest_registered_box": "movable_1",
+          "marker_id": 911,
+          "surface_to_collision_m": 4.0545,
+          "attributed_this_decision": [
+            911
+          ]
+        },
+        {
+          "elapsed_s": 291.592,
+          "target_world_xy": [
+            2.850231196190613,
+            -5.880149256930885
+          ],
+          "nearest_registered_box": "movable_1",
+          "marker_id": 911,
+          "surface_to_collision_m": 4.0623,
+          "attributed_this_decision": [
+            911
+          ]
+        }
+      ]
+    },
+    {
+      "build": "mixed-72-2-handoff",
+      "seed": 3801,
+      "dispatched_wall_surface_after_box_registration": 0,
+      "within_15cm": 0,
+      "nearest_m": null,
+      "goals": []
+    },
+    {
+      "build": "mixed-72-2-handoff",
+      "seed": 3802,
+      "dispatched_wall_surface_after_box_registration": 2,
+      "within_15cm": 0,
+      "nearest_m": 7.1652,
+      "goals": [
+        {
+          "elapsed_s": 184.504,
+          "target_world_xy": [
+            1.0557119689589882,
+            -5.949464921102622
+          ],
+          "nearest_registered_box": "movable_2",
+          "marker_id": 625,
+          "surface_to_collision_m": 7.1652,
+          "attributed_this_decision": [
+            625,
+            936
+          ]
+        },
+        {
+          "elapsed_s": 199.028,
+          "target_world_xy": [
+            -4.364896071050978,
+            -5.619905585781457
+          ],
+          "nearest_registered_box": "movable_1",
+          "marker_id": 936,
+          "surface_to_collision_m": 7.5133,
+          "attributed_this_decision": [
+            625,
+            936
+          ]
+        }
+      ]
+    }
+  ]
+}

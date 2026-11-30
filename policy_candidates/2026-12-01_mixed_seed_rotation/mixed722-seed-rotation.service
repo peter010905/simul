@@ -1,0 +1,13 @@
+[Unit]
+Description=Mixed Gazebo paired seed evaluation and candidate selection
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/osp-twin/home/classroom-twin/mixed722-rotation
+ExecStart=/usr/bin/python3 -u %h/osp-twin/home/classroom-twin/mixed722-rotation/rotate.py %h/osp-twin/home %h/osp-twin/home/classroom-twin/mixed722-rotation
+Restart=on-failure
+RestartSec=60
+Nice=8
+
+[Install]
+WantedBy=default.target

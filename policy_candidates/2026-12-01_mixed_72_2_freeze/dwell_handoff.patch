@@ -1,0 +1,34 @@
+--- a/osp_mission/mission.py
++++ b/osp_mission/mission.py
+@@ -1117,6 +1117,7 @@
+                     if busy:
+                         self.cancel_action('registered_marker')
+                         return
++        completed_peek = False
+         dwell = getattr(self, 'dwell', None)
+         if dwell and dwell.phase != 'idle':
+             if self.contact_pending or self.recovery_pending or (guard and (guard.pressed or guard.phase)):
+@@ -1129,6 +1130,11 @@
+                 turn = dwell.tick(self.clock_seconds())
+                 if dwell.phase == 'idle' and len(dwell.confirmation_frames) >= 2:
+                     self.hybrid.schedule.bearing_advance.missed(dwell.goal)
++                    completed_peek = dwell.stage == 2
++                    if completed_peek:
++                        self.scan_after = False
++                        if guard is not None:
++                            guard.looked(now)
+                 if turn is not None:
+                     self.zero()
+                     if turn and now >= self.spin_blocked_until:
+@@ -1197,7 +1203,10 @@
+                 self.send(self.spin,goal,step)
+             self.get_logger().info(f'Contact recovery: {step}')
+             return
+-        if guard is not None and not protected and now>=self.spin_blocked_until and (periodic_due or bearing_fresh or wall_due):
++        # A completed two-sided peek has already surveyed this stop. Leave named
++        # marker follow-ups and contact recovery above at their original priority.
++        if (not completed_peek and guard is not None and not protected and now >= self.spin_blocked_until
++                and (periodic_due or bearing_fresh or wall_due)):
+             self.scan_after=True
+         if getattr(self,'near_pass',None) is not None and self.near_pass.tick():return
+         if getattr(self,'resume_action',None) is not None:

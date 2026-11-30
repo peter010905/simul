@@ -1,0 +1,97 @@
+--- a/osp_mission/marked_boxes.py
++++ b/osp_mission/marked_boxes.py
+@@ -2,10 +2,12 @@
+ import math
+ import cv2
+ import numpy as np
++from scipy import ndimage
+ 
+ 
+ class MarkedBoxes:
+     def __init__(self):
++        self.completed_surface = None
+         self.by_component = {}
+         self.markers = {}
+         self.skipped = 0
+@@ -13,6 +15,7 @@
+     def update(self, grid, occupied, bounds, interior, partial, targets):
+         # Component numbers change whenever SLAM updates. Rebind them using the
+         # persistent ID and current map position, including after ID withdrawal.
++        self.completed_surface = None
+         self.by_component.clear()
+         self.markers.clear()
+         self.skipped = 0
+@@ -49,6 +52,15 @@
+             self.by_component.setdefault(component, set()).add(int(ident))
+             self.markers[int(ident)] = np.asarray(xy, dtype=float)
+ 
++        if self.by_component:
++            known = np.isin(occupied, list(self.by_component))
++            # A coarse face centroid can fall one grid cell off the measured edge.
++            # Accept that cell only if no other occupied component borders it.
++            surround = np.ones((3, 3), bool)
++            near = ndimage.binary_dilation(known, structure=surround)
++            other = ndimage.binary_dilation((occupied > 0) & ~known, structure=surround)
++            self.completed_surface = known | (near & ~other)
++
+     def fitted_done(self, center, faces):
+         # Fitted goals have no component index. Only suppress rectangles whose
+         # finite face segment coincides with an already attributed print.
+--- a/osp_mission/wall_coverage_map.py
++++ b/osp_mission/wall_coverage_map.py
+@@ -180,8 +180,11 @@
+                            (self.normals @ normal >= COS45 - 1e-9))
+         return available
+ 
+-    def clusters(self):
+-        remaining = set(np.flatnonzero(self.eligible()))
++    def clusters(self, excluded=None):
++        available = self.eligible()
++        if excluded is not None:
++            available &= ~excluded
++        remaining = set(np.flatnonzero(available))
+         while remaining:
+             seed = min(remaining)
+             queue = [seed]
+@@ -202,11 +205,18 @@
+             if length >= 1.-1e-8:
+                 yield group, float(length)
+ 
+-    def choose(self, grid, cost, distances, clearance, pose, elapsed, veto, objects, front=True):
++    def choose(self, grid, cost, distances, clearance, pose, elapsed, veto, objects, front=True, *, completed_surface=None):
+         if self.early:
+             return None
+         best, best_score = None, -math.inf
+-        for group, length in self.clusters():
++        excluded = None
++        if completed_surface is not None:
++            rows, cols = indices(grid, self.xyz)
++            inside = ((rows >= 0) & (cols >= 0) & (rows < grid.cells.shape[0])
++                      & (cols < grid.cells.shape[1]))
++            excluded = np.zeros(len(rows), bool)
++            excluded[inside] = completed_surface[rows[inside], cols[inside]]
++        for group, length in self.clusters(excluded):
+             # Aim near the middle first. If that view is blocked consider every
+             # alternative in the same component before giving up on the face.
+             center = np.mean(self.xyz[group], axis=0)
+--- a/osp_mission/center_wall.py
++++ b/osp_mission/center_wall.py
+@@ -336,7 +336,7 @@
+         wall_distance = wall_sized_distance(grid)
+         on_wall_skipped = 0
+         for (kind, component, side, _, _), cells in samples.items():
+-            if kind == 'interior' and component in self.marked_boxes.by_component:
++            if component in self.marked_boxes.by_component:
+                 self.marked_boxes.skipped += 1
+                 continue
+             if probe_only and kind != 'interior':
+@@ -497,7 +497,8 @@
+                     self.reason = 'waiting_for_safe_perimeter'
+                     return None
+             wall = self.walls.choose(grid, costmap, box_distances, clearance, pose, elapsed,
+-                                     veto, self.objects, self.front_snap) if self.objects is not None else None
++                                     veto, self.objects, self.front_snap,
++                                     completed_surface=self.marked_boxes.completed_surface) if self.objects is not None else None
+             orbit = self.orbit.choose(self.batch.centers, self.batch.completed, self.continuity.box,
+                 grid, costmap, nav, box_distances, clearance, transform, veto, pose, elapsed)
+             if orbit is not None or wall is not None:
