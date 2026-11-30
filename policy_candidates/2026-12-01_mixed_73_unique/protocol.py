@@ -12,6 +12,7 @@ HASHES={
     '73.4':'7dfec92c57b9d18839f68c3f95e72782195baf8cdb50ac9169328a866108761c',
     '73.5':'481bb7b410694db6b74cf8f4081bc7fea313f1f89db27f0ec1b1f1dba3967866',
     '73.6':'379d27ab983c2e0e23f0031adb9f9cae7c994877e80076499f76c36122ba2057',
+    '73.7':'9fe688828d61e456ccafa351949d87598fe65f61916d9ffde05a5f153c0c4706',
 }
 VERSIONS=tuple(v for v in HASHES if v!='73.6')
 
@@ -39,7 +40,7 @@ def with_challengers(jobs,fixtures):
     if any(j['phase']!='development' for j in jobs):
         return jobs
     merged=list(jobs)
-    for version,first in [('73.3',730089),('73.4',730097),('73.5',730105)]:
+    for version,first in [('73.3',730089),('73.4',730097),('73.5',730105),('73.7',730121)]:
         if any(j['version']==version for j in merged):
             continue
         for i in range(8):

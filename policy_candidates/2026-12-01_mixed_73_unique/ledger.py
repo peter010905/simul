@@ -27,9 +27,10 @@ def publish(worktree,scores,plan,versions):
     for s,r in scores.items():
         compact={k:r[k] for k in FIELDS if k in r}
         commit=POLICY_COMMITS.get(r['version'])
-        if r['version']=='73.6':
-            commit=git('log','-1','--format=%H','codex/mixed72-wall-recovery','--',
-                       str(REL.parent/'wall_fairness.patch')).stdout.strip()
+        if r['version'] in ('73.6','73.7'):
+            patch={'73.6':'wall_fairness.patch','73.7':'close_retry.patch'}[r['version']]
+            commit=git('log','-1','--format=%H','--diff-filter=A','codex/mixed72-wall-recovery','--',
+                       str(REL.parent/patch)).stdout.strip()
         if not commit:
             raise ValueError(f"Missing policy commit for {r['version']}")
         record=dict(assignment=lookup[int(s)],policy_git_commit=commit,receipt=compact)

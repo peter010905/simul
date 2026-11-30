@@ -1,0 +1,94 @@
+--- a/src/osp_mission/osp_mission/marker_approach.py
++++ b/src/osp_mission/osp_mission/marker_approach.py
+@@ -26,6 +26,7 @@
+         self.near = {}
+         self.last_attempt = {}
+         self.routed_views = {}
++        self.failed_close_view = {}
+         self.positions = {}
+         self.range_witnesses = {}
+         self.confirmed_ids = set()
+@@ -87,7 +88,7 @@
+     def reconcile_targets(self, targets):
+         current=set(targets)
+         for ident in self.confirmed_ids-current:
+-            for mapping in (self.positions,self.range_witnesses,self.hints,self.near,self.last_attempt,self.routed_views):
++            for mapping in (self.positions,self.range_witnesses,self.hints,self.near,self.last_attempt,self.routed_views,self.failed_close_view):
+                 mapping.pop(ident,None)
+         self.confirmed_ids=current
+ 
+@@ -151,13 +152,13 @@
+         return result
+ 
+     @staticmethod
+-    def near_views(target, direction):
++    def near_views(target, direction, standoffs=(.75, .85, .9)):
+         # Keep the existing approach geometry on the observed printed side.
+         base_yaw = math.atan2(direction[1], direction[0])
+         for offset in (-.45, -.22, 0., .22, .45):
+             yaw = base_yaw + offset
+             normal = np.array((math.cos(yaw), math.sin(yaw)))
+-            for standoff in (.75, .85, .9):
++            for standoff in standoffs:
+                 yield offset, target + standoff * normal
+ 
+     def routed_approach(self, grid, cost, safe, nav, distances, pose, targets, now, remaining, veto):
+@@ -176,8 +177,9 @@
+         for ident, point in targets.items():
+             attempts = self.routed_views.get(ident, ())
+             hint = self.hints.get(ident)
+-            if (ident not in self.confirmed_ids or self.verified(ident) or hint is None
+-                    or now - self.last_attempt.get(ident, -math.inf) < 15. or len(attempts) >= 2):
++            failed = self.failed_close_view.get(ident)
++            if (ident not in self.confirmed_ids or self.verified(ident) or hint is None or len(attempts) >= 2
++                    or (failed is None and now - self.last_attempt.get(ident, -math.inf) < 15.)):
+                 continue
+             target = np.asarray(point, dtype=float)
+             if not np.isfinite(target).all() or np.linalg.norm(target-hint['point']) > .25:
+@@ -185,7 +187,12 @@
+             direction = hint['observer'] - target
+             if not np.isfinite(direction).all() or np.linalg.norm(direction) < .3:
+                 continue
+-            for offset, position in self.near_views(target, direction):
++            # After a real stall, try one distinct safe pose on the observed print side.
++            # The outer ring is still inside the independent 1.5 m RGB proof radius.
++            standoffs = (.75, .85, .9) if failed is None else (.75, .85, .9, 1.1, 1.25)
++            for offset, position in self.near_views(target, direction, standoffs):
++                if failed is not None and math.dist(failed, position) < .35:
++                    continue
+                 # Do not send the same side twice if an approach failed to produce evidence.
+                 if offset in attempts:
+                     continue
+@@ -213,10 +220,20 @@
+         _, walk, goal = min(scored, key=lambda row: row[0])
+         return dict(goal, distance=walk, routed_approach_m=walk, features=np.array([0., 0., walk, 0., 0.]))
+ 
++    def navigation_result(self, goal, status, reason):
++        if not goal or 'routed_offset' not in goal or 'approach_id' not in goal:
++            return
++        ident = goal['approach_id']
++        stalled = status == 6 or (status == 5 and reason in ('navigation_stalled','no_progress_10s'))
++        if (stalled and ident in self.confirmed_ids and not self.verified(ident)
++                and len(self.routed_views.get(ident, ())) == 1):
++            self.failed_close_view[ident] = (goal['x'], goal['y'])
++
+     def dispatched(self, goal, now):
+         ident = goal.get('approach_id')
+         if ident is None:
+             return
++        self.failed_close_view.pop(ident, None)
+         self.last_attempt[ident] = now
+         self.routed_dispatched(goal, now)
+ 
+--- a/src/osp_mission/osp_mission/mission.py
++++ b/src/osp_mission/osp_mission/mission.py
+@@ -903,6 +903,9 @@
+             # Successful observations are remembered with orientation, never banned.
+             self.scan_after = result.status==4 and not (lap is not None and lap.last_was_lap)
+             inspection = getattr(self, 'inspection_goal', None)
++            approach = getattr(self, 'approach', None)
++            if approach is not None and inspection and 'routed_offset' in inspection:
++                approach.navigation_result(inspection,result.status,getattr(self,'cancel_reason',''))
+             if result.status == 4 and inspection and schedule is not None:
+                 schedule.walls.arrived(inspection)
+                 if getattr(schedule, 'adjacent', None) is not None:

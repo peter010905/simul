@@ -2,7 +2,7 @@
   "mixed_73_unique": {
     "scope": "native_gazebo_candidate_campaign",
     "production": false,
-    "development_seeds": 48,
+    "development_seeds": 56,
     "confirmation_seeds": 16,
     "blind_seeds": 16,
     "conditional_reserve_seeds": 32,
@@ -13,6 +13,7 @@
     "physical_deployment": false,
     "conditional_wall_fairness_seeds": 8,
     "camera_replay_730002": "policy_candidates/2026-12-01_mixed_73_unique/camera-730002-through367.json",
+    "close_retry_challenger": "1.5.2.73.7",
     "drive_clock_challenger": "1.5.2.73.3",
     "wall_and_box_challengers": [
       "1.5.2.73.4",

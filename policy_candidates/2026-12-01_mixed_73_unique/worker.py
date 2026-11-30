@@ -1,5 +1,6 @@
 """Restart-safe native Gazebo dispatch and scoring; one user service per host."""
 import argparse
+from collections import Counter
 import csv
 import math
 import fcntl
@@ -52,7 +53,7 @@ class Worker:
         seed=j['seed']
         trial=self.suite/'runs'/str(seed)
         base=self.home if self.vm else self.suite.parent
-        stages = ('mixed722-escape-backup0','mixed73-r1-q','mixed73-r2-q','mixed73-r3','mixed73-r4','mixed73-r5','mixed73-r6') if self.vm else ('stage-mixed73-r0','stage-mixed73-r1-q','stage-mixed73-r2-q','stage-mixed73-r3','stage-mixed73-r4','stage-mixed73-r5','stage-mixed73-r6')
+        stages = ('mixed722-escape-backup0','mixed73-r1-q','mixed73-r2-q','mixed73-r3','mixed73-r4','mixed73-r5','mixed73-r6','mixed73-r7') if self.vm else ('stage-mixed73-r0','stage-mixed73-r1-q','stage-mixed73-r2-q','stage-mixed73-r3','stage-mixed73-r4','stage-mixed73-r5','stage-mixed73-r6','stage-mixed73-r7')
         ws=base/stages[int(j['version'].split('.')[1])]
         if source_hash(ws)!=j['source_settings_sha256']:
             raise ValueError(f'Frozen policy mismatch for {seed}')
@@ -218,10 +219,20 @@ class Worker:
                     save(self.scores/f'{seed}.json',dict(seed=seed,host=self.host,version=j['version'],
                          infra_error='No observer output after admission'))
         if shutil.disk_usage(self.suite).free>3*1024**3:
-            for j,domain in zip(pending,self.free_domains(active)):
-                if (self.ops/('tested-'+j['version'])).exists():
-                    self.launch(j,domain)
-                    info.append(dict(seed=j['seed'],elapsed=None))
+            # Give newly admitted development revisions a first trial before repeating older revisions.
+            attempts=Counter(j['version'] for j in jobs if (self.ops/f"admitted-{j['seed']}.json").exists())
+            ready=[j for j in pending if (self.ops/('tested-'+j['version'])).exists()]
+            for domain in self.free_domains(active):
+                if not ready:
+                    break
+                if ready[0]['phase']=='development':
+                    j=min(ready,key=lambda j:(attempts[j['version']],-int(j['version'].split('.')[-1])))
+                else:
+                    j=ready[0]
+                ready.remove(j)
+                self.launch(j,domain)
+                attempts[j['version']]+=1
+                info.append(dict(seed=j['seed'],elapsed=None))
         save(self.ops/'live.json',dict(host=self.host,updated=time.time(),active=info,
                                         pending=len(pending),free_gib=round(shutil.disk_usage(self.suite).free/1024**3,2)))
 
