@@ -1,0 +1,65 @@
+{
+  "scored_seeds": [
+    730001,
+    730002,
+    730003,
+    730005,
+    730007,
+    730097,
+    730098,
+    730105,
+    730113,
+    730114,
+    730121,
+    730122,
+    730123,
+    730137,
+    730139,
+    730145
+  ],
+  "strong_under_14px_named_targets": 30,
+  "seeds_with_qualifying_goals": 14,
+  "goals_with_target_behind_camera": [
+    {
+      "seed": 730003,
+      "version": "73.1",
+      "id": 928,
+      "decision_s": 311.688,
+      "tier": "strong",
+      "pixels": 6.082762718200684,
+      "used_measured_normal": false,
+      "expected_id": true,
+      "goal_world": [
+        -6.51,
+        -0.188
+      ],
+      "goal_marker_distance_m": 1.151,
+      "goal_face_incidence_deg": 91.7,
+      "goal_body_bearing_deg": 168.07,
+      "actual_closest_to_goal_m": 2.269,
+      "mount": "movable_2",
+      "eventually_registered": true
+    },
+    {
+      "seed": 730139,
+      "version": "73.9",
+      "id": 105,
+      "decision_s": 534.044,
+      "tier": "strong",
+      "pixels": 5.0,
+      "used_measured_normal": false,
+      "expected_id": true,
+      "goal_world": [
+        -4.649,
+        -0.264
+      ],
+      "goal_marker_distance_m": 1.121,
+      "goal_face_incidence_deg": 93.65,
+      "goal_body_bearing_deg": 169.64,
+      "actual_closest_to_goal_m": 0.004,
+      "mount": "movable_1",
+      "eventually_registered": false
+    }
+  ],
+  "method": "Original goal pose and nearest independently sampled robot heading transform each selection to world. Fixture truth only scores endpoint geometry. Distance to goal is the actual minimum until the next planner selection."
+}
