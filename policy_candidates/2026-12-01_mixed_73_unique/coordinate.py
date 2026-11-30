@@ -1,0 +1,122 @@
+"""Join two independent native workers and lock a finalist before blind evaluation."""
+import argparse
+import concurrent.futures
+import json
+from pathlib import Path
+import shlex
+import subprocess
+import time
+import traceback
+
+from report import summary
+from protocol import initial, job, locked_panel, save, select
+
+HERE=Path(__file__).resolve().parent
+ROOTS={'vm':'mixed73-suite','v100':'osp-twin/home/classroom-twin/mixed73-suite'}
+
+
+def remote(host, command, payload=None):
+    runner=(['ssh','-o','BatchMode=yes','-o','ConnectTimeout=8','milab-v100'] if host=='v100'
+            else ['multipass','exec','osp-jazzy','--','bash','-c'])
+    return subprocess.run(runner+[command],input=payload,text=True,check=True,capture_output=True,timeout=55).stdout
+
+
+def fetch(host):
+    root=ROOTS[host]
+    return json.loads(remote(host,f'python3 {root}/ops/snapshot.py {root}'))
+
+
+def deploy(host, plan):
+    name=ROOTS[host]+'/ops/plan.json'
+    # Send content as a command argument: multipass does not forward stdin on every backend.
+    raw=json.dumps(plan,separators=(',',':'))
+    cmd="from pathlib import Path; import sys; p=Path(sys.argv[1]); t=p.with_suffix('.next'); t.write_text(sys.argv[2]); t.replace(p)"
+    remote(host,shlex.join(['python3','-c',cmd,name,raw]))
+
+
+def effective(jobs):
+    replaced={j['replaces'] for j in jobs if 'replaces' in j}
+    return [j for j in jobs if j['seed'] not in replaced]
+
+
+def next_plan(plan, scores, fixtures):
+    jobs=effective(plan)
+    additions=[]
+    used={j['seed'] for j in plan}
+    for j in jobs:
+        r=scores.get(str(j['seed']),{})
+        # Only a proven pre-observer launch failure earns a replacement.
+        # Unexplained observer/scoring failures stay visible and block promotion.
+        if not r.get('infra_error','').startswith('Launcher exited'):
+            continue
+        for seed in range(730057,730089):
+            if seed not in used and fixtures[str(seed)]['profile']==j['profile']:
+                added=job(fixtures,seed,j['host'],j['version'],j['phase'])
+                additions.append(dict(added,replaces=j['seed']))
+                used.add(seed)
+                break
+    if additions:
+        return plan+additions
+    if not any(j['phase']!='development' for j in jobs):
+        finalist=select(jobs,scores)
+        if finalist:
+            return plan+locked_panel(fixtures,finalist)
+    return plan
+
+
+def run(store,public,once=False):
+    store.mkdir(parents=True,exist_ok=True)
+    public.mkdir(parents=True,exist_ok=True)
+    fixtures=json.loads((HERE/'fixtures.json').read_text())
+    ledger=store/'plan.json'
+    if not ledger.exists():
+        save(ledger,initial(fixtures))
+    while True:
+        try:
+            with concurrent.futures.ThreadPoolExecutor(2) as pool:
+                requests={h:pool.submit(fetch,h) for h in ROOTS}
+                for h,request in requests.items():
+                    try:
+                        save(store/(h+'.json'),request.result())
+                    except Exception as exc:
+                        print(f'{h}: {exc}',flush=True)
+            snapshots={h:json.loads((store/(h+'.json')).read_text()) for h in ROOTS if (store/(h+'.json')).exists()}
+            plan=json.loads(ledger.read_text())
+            scores={s:r for snap in snapshots.values() for s,r in snap['scores'].items()}
+            proposed=next_plan(plan,scores,fixtures)
+            if proposed!=plan:
+                save(ledger,proposed)
+                plan=proposed
+            for h in ROOTS:
+                ack=store/(h+'-dispatched.json')
+                if not ack.exists() or json.loads(ack.read_text())!=plan:
+                    deploy(h,plan)
+                    save(ack,plan)
+            for s,r in scores.items():
+                save(public/(s+'-score.json'),r)
+            tracks={s:t for snap in snapshots.values() for s,t in snap['tracks'].items()}
+            by_version=summary(plan,scores)
+            small={s:{k:v for k,v in r.items() if k in ('strict_pass','raw_strict_pass','all_gates','elapsed_sim_s',
+                       'freeze_pct','max_no_navigate_s','unexpected_ids','bumper_events','saved_ids','infra_error',
+                       'saved_errors_m','version','profile','world_sha256','source_settings_sha256')} for s,r in scores.items()}
+            save(public/'status.json',dict(updated=time.time(),jobs=plan,scores=small,tracks=tracks,
+                hosts={h:v['live'] for h,v in snapshots.items()},planned=56,versions=by_version))
+            if any(j['phase']=='blind' for j in plan) and all(str(j['seed']) in scores for j in effective(plan)):
+                save(store/'panel-conclusion.json',dict(versions=by_version,
+                     qualified=[v for v,s in by_version.items() if s['qualified']],
+                     needs_followup=not any(v['qualified'] for v in by_version.values())))
+                return
+        except Exception:
+            traceback.print_exc()
+        if once:
+            return
+        time.sleep(18)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('store',type=Path)
+    p.add_argument('public',type=Path)
+    p.add_argument('--once',action='store_true')
+    a=p.parse_args()
+    run(a.store,a.public,a.once)

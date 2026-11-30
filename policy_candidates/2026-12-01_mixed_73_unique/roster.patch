@@ -1,0 +1,156 @@
+--- a/src/osp_mission/osp_mission/center_wall.py
++++ b/src/osp_mission/osp_mission/center_wall.py
+@@ -6,6 +6,7 @@
+ from scipy import ndimage
+ 
+ from osp_mission import _r32_navigation_core as r32
++from osp_mission.marker_approach import search_open
+ from osp_mission.adaptive_faces import inspection_pose, partial_face_pose
+ from osp_mission.box_views import odom_point
+ from osp_mission.edge_policy import DIRECTIONS, inside_coverage_range
+@@ -206,8 +207,9 @@
+                 self.reason = 'route_to_confirmed_print_side'
+                 return goal
+         targets = pending_approach[1] if pending_approach else {}
++        seeking = search_open(pending_approach[0] if pending_approach else None, targets)
+         early_lap = not probe_only and self.wall_lap.phase == 'perimeter' and elapsed < 120.
+-        live_strong = any(self.bearing_advance.tiers.get(i) == 'strong' and i not in targets
++        live_strong = seeking and any(self.bearing_advance.tiers.get(i) == 'strong' and i not in targets
+                           and 0 <= self.weak_clock-row[0] <= 30.
+                           for i, row in self.bearing_advance.supported.items())
+         if early_lap and not live_strong:
+@@ -472,17 +474,19 @@
+             # Preserve the complete existing wall candidate set for measured
+             # marker bearings, including surfaces normally omitted from coverage.
+             self.survey.progress(samples, grid, viewed, transform, pose, elapsed, DIRECTIONS)
+-            clue = self.bearing_advance.choose(grid, costmap, box_safe, nav, box_distances, pose, transform,
+-                self.survey.known, self.weak_clock, duration-elapsed, veto,
+-                expected_count=pending_approach[0].expected_marker_count if pending_approach else 0,
+-                strong_only=elapsed < 120. and self.wall_lap.phase == 'perimeter')
+-            if clue is None:
+-                clue = self.weak.choose(weak_walls, grid, transform, self.weak_known,
+-                    self.weak_clock, duration-elapsed, self.survey.camera, self.survey.reference_m)
+-            if clue is None:
+-                proposal = self.survey.choose(grid, costmap, nav, reachable, distances, pose, transform,
+-                    candidates['wall'], ordered, elapsed, duration, veto)
+-                clue = proposal if hinted(proposal) else None
++            clue = None
++            if seeking:
++                clue = self.bearing_advance.choose(grid, costmap, box_safe, nav, box_distances, pose, transform,
++                    self.survey.known, self.weak_clock, duration-elapsed, veto,
++                    expected_count=pending_approach[0].expected_marker_count if pending_approach else 0,
++                    strong_only=elapsed < 120. and self.wall_lap.phase == 'perimeter')
++                if clue is None:
++                    clue = self.weak.choose(weak_walls, grid, transform, self.weak_known,
++                        self.weak_clock, duration-elapsed, self.survey.camera, self.survey.reference_m)
++                if clue is None:
++                    proposal = self.survey.choose(grid, costmap, nav, reachable, distances, pose, transform,
++                        candidates['wall'], ordered, elapsed, duration, veto)
++                    clue = proposal if hinted(proposal) else None
+             if clue is not None:
+                 self.phase = 'wall' if clue.get('weak_wall') else 'interior'
+                 self.reason = 'wall_marker_evidence'
+--- a/src/osp_mission/osp_mission/marker_approach.py
++++ b/src/osp_mission/osp_mission/marker_approach.py
+@@ -7,6 +7,12 @@
+ from osp_mission.edge_policy import visible
+ from osp_mission.policy import wrap
+ from osp_mission.joint_surface import connecting_distances
++
++
++def search_open(approach, targets):
++    """Whether an unknown ID can still contribute to the published task roster."""
++    expected = getattr(approach, 'expected_marker_count', 0)
++    return type(expected) is not int or expected <= 0 or len(targets) < expected
+ 
+ 
+ class MarkerApproach:
+--- a/src/osp_mission/osp_mission/mission.py
++++ b/src/osp_mission/osp_mission/mission.py
+@@ -42,6 +42,7 @@
+ from osp_mission.lifecycle_readiness import Nav2Readiness
+ from osp_mission.drive_readiness import DriveReadiness
+ from osp_mission.marker_focus import MarkerFocus
++from osp_mission.marker_approach import search_open
+ from osp_mission.work_rules import marker_task_dispatched
+ from osp_mission.marker_directed_look import MarkerDirectedLook
+ from osp_mission.face_directed_look import FaceDirectedLook
+@@ -246,6 +247,8 @@
+     def on_marker_bearing(self, m):
+         cue=json.loads(m.data)
+         clock = self.get_clock().now().nanoseconds/1e9
++        if cue.get('id') not in self.targets and not search_open(getattr(self, 'approach', None), self.targets):
++            return
+         if cue.get('source') == 'native_without_range':
+             if self.state == 'running' and self.hybrid is not None:
+                 try:
+@@ -281,7 +284,8 @@
+             return False
+         guard = self.contact_inspection
+         age = self.get_clock().now().nanoseconds / 1e9 - cue['stamp']
+-        if (not -.1 <= age <= 3.0 or cue['id'] in self.targets or self.contact_pending
++        if (not search_open(getattr(self, 'approach', None), self.targets)
++                or not -.1 <= age <= 3.0 or cue['id'] in self.targets or self.contact_pending
+                 or self.recovery_pending or guard.phase or guard.pressed or now < self.spin_blocked_until
+                 or self.near_pass.task or (self.marker_look.pending or {}).get('kind') in ('approach', 'focus')
+                 or getattr(self, 'batch_approach_id', None) in self.targets):
+@@ -581,6 +585,8 @@
+         if ((guard and (guard.phase or guard.pressed or guard.action))
+                 or (look and look.get('kind') in ('focus', 'approach'))
+                 or getattr(self, 'batch_approach_id', None) in self.targets):
++            return False
++        if not search_open(getattr(self, 'approach', None), self.targets):
+             return False
+         clock = self.get_clock().now().nanoseconds/1e9
+         for ident in identities:
+@@ -1313,7 +1319,7 @@
+         if flow is not None:choices=flow.filter_goals(choices,memory_transform,self.now())
+         selected=(choose_before_deadline(choices,self.weights,self.p('duration')-(self.now()-self.started))
+                   if self.surface_settings.get('deadline_aware') else self.policy_choose(choices,self.weights))
+-        if self.edge_mode:
++        if self.edge_mode and search_open(self.approach, self.targets):
+             focus=self.marker_focus.choose(data,m.info.resolution,(m.info.origin.position.x,m.info.origin.position.y),
+                 (tr.transform.translation.x,tr.transform.translation.y),heading,choices,self.targets,self.get_clock().now().nanoseconds/1e9)
+             if focus is not None:
+--- a/src/osp_mission/osp_mission/near_pass_runtime.py
++++ b/src/osp_mission/osp_mission/near_pass_runtime.py
+@@ -9,6 +9,7 @@
+ from rclpy.time import Time
+ 
+ from osp_mission.near_pass_inspection import NearPassInspection
++from osp_mission.marker_approach import search_open
+ from osp_mission.policy import wrap
+ from osp_mission.edge_print import budget, camera_turn, clearance_at
+ from osp_mission.wall_route import camera_pose as optical_pose
+@@ -44,7 +45,7 @@
+ 
+     def request_print(self):
+         cue, self.print_hint = self.print_hint, None
+-        if cue is None:
++        if cue is None or not search_open(getattr(self.owner, 'approach', None), self.owner.targets):
+             return False
+         owner = self.owner
+         now = owner.now()
+--- a/src/osp_mission/osp_mission/phased_hybrid.py
++++ b/src/osp_mission/osp_mission/phased_hybrid.py
+@@ -7,6 +7,7 @@
+ from rclpy.time import Time
+ 
+ from osp_mission.center_wall import CenterWall
++from osp_mission.marker_approach import search_open
+ from osp_mission.box_views import local_boxes, odom_point
+ from osp_mission.hybrid import Hybrid
+ from osp_mission.r32_drive import grid_from_message
+@@ -67,8 +68,10 @@
+             cell = mapped.index(*point)
+             return mapped.inside(*cell) and not objects.legs[cell] and not objects.chair(point, .30)
+ 
+-        cue = self.memory.choose(grid,cost,pose,transform,owner.targets,clock,veto,white_filter=white_filter,
+-                                 excluded_zone=small_returns.matches)
++        cue = None
++        if search_open(getattr(owner, 'approach', None), owner.targets):
++            cue = self.memory.choose(grid,cost,pose,transform,owner.targets,clock,veto,white_filter=white_filter,
++                                     excluded_zone=small_returns.matches)
+         lap_active = self.schedule.wall_lap.phase == 'perimeter'
+         protected = self.schedule.continuity.protecting(now-owner.started) or lap_active
+         if cue is not None and cue.get('white_leg') and (

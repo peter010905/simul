@@ -1,0 +1,71 @@
+{
+  "host": "V100 osp-twin:jazzy",
+  "inherited_failure_ids": [
+    "src/osp_mission/test/test_assignment.py::test_rgb_and_depth_share_configured_sensor_dimensions",
+    "src/osp_mission/test/test_hybrid.py::test_live_adapter_dispatches_corridor_and_preserves_blocked_flow_fallback",
+    "src/osp_mission/test/test_hybrid.py::test_only_repeat_surface_moves_and_never_confirms_id",
+    "src/osp_mission/test/test_hybrid.py::test_passed_box_view_is_a_single_camera_task_in_the_original_mission",
+    "src/osp_mission/test/test_marker_approach.py::test_all_three_ids_need_three_physical_frames_and_keep_proof_after_map_shift",
+    "src/osp_mission/test/test_marker_approach.py::test_duplicates_and_old_frames_do_not_count_but_missing_samples_preserve_recent_valid_frames",
+    "src/osp_mission/test/test_marker_approach.py::test_retracting_identity_erases_proof_and_prevents_a_stale_revisit_exemption",
+    "src/osp_mission/test/test_marker_directed_runtime.py::test_rejected_navigation_clears_directive",
+    "src/osp_mission/test/test_marker_focus.py::test_followups_have_cooldown_and_four_attempt_limit",
+    "src/osp_mission/test/test_navigation_flow.py::test_actual_mission_tick_advances_after_a_zero_turn_without_stop_or_wait",
+    "src/osp_mission/test/test_navigation_flow.py::test_actual_mission_tick_does_not_interrupt_transit_for_a_wall_glance",
+    "src/osp_mission/test/test_navigation_flow.py::test_stalled_navigation_is_cancelled_but_pending_marker_confirmation_is_preserved",
+    "src/osp_mission/test/test_navigation_flow.py::test_zero_turn_for_marker_inspection_still_waits_for_readable_frames",
+    "src/osp_mission/test/test_near_pass_inspection_runtime.py::test_marker_navigation_deadline_and_initial_survey_are_protected",
+    "src/osp_mission/test/test_near_pass_inspection_runtime.py::test_reservation_cooldown_and_odometry_memory_prevent_repeated_looks",
+    "src/osp_mission/test/test_near_pass_inspection_runtime.py::test_side_face_gets_bounded_look_and_current_field_of_view_does_not",
+    "src/osp_mission/test/test_near_start.py::test_exception_cannot_cross_a_wall_outside_the_start_region",
+    "src/osp_mission/test/test_near_start.py::test_reconnects_start_without_erasing_map_or_relaxing_destinations",
+    "src/osp_mission/test/test_raycast.py::test_native_matches_numpy_at_random_poses_and_exact_cell_boundaries",
+    "src/osp_mission/test/test_recovery.py::test_failed_spin_enters_cooldown_and_retreat_instead_of_retrying",
+    "src/osp_mission/test/test_recovery.py::test_only_successful_arrivals_trigger_observation[4-True]",
+    "src/osp_mission/test/test_recovery.py::test_only_successful_arrivals_trigger_observation[5-False]",
+    "src/osp_mission/test/test_recovery.py::test_only_successful_arrivals_trigger_observation[6-False]",
+    "src/osp_mission/test/test_recovery.py::test_retreat_failure_returns_to_planning_not_another_retreat",
+    "src/osp_mission/test/test_recovery.py::test_successful_scan_does_not_suppress_the_next_nearby_view",
+    "src/osp_mission/test/test_undock.py::test_undock_ignores_camera_and_map_dropouts_but_keeps_scan_watchdog[False-2.759-expected1]",
+    "src/osp_mission/test/test_undock.py::test_undock_ignores_camera_and_map_dropouts_but_keeps_scan_watchdog[True-2.759-expected0]",
+    "src/osp_mission/test/test_undock.py::test_undock_ignores_camera_and_map_dropouts_but_keeps_scan_watchdog[True-66.0-expected2]",
+    "src/osp_mission/test/test_windowed_witness_runtime.py::test_explicit_far_frame_clears_pending_proof",
+    "src/osp_mission/test/test_windowed_witness_runtime.py::test_inconsistent_odom_anchor_needs_three_new_consistent_frames",
+    "src/osp_mission/test/test_windowed_witness_runtime.py::test_missing_measurements_never_create_frames_or_revoke_a_real_past_approach",
+    "src/osp_mission/test/test_windowed_witness_runtime.py::test_native_cylinder_sequence_keeps_only_three_individually_valid_frames",
+    "src/osp_mission/test/test_windowed_witness_runtime.py::test_three_frames_need_to_fit_the_same_one_second_window[2.0-True]"
+  ],
+  "full": {
+    "stage-mixed73-r0": {
+      "passed": 371,
+      "failed": 33
+    },
+    "stage-mixed73-r1-q": {
+      "passed": 371,
+      "failed": 33
+    },
+    "stage-mixed73-r2-q": {
+      "passed": 371,
+      "failed": 33
+    }
+  },
+  "new_failures": [],
+  "vm_focused": {
+    "73.1": {
+      "passed": 20,
+      "not_applicable": 1
+    },
+    "73.2": {
+      "passed": 21
+    }
+  },
+  "v100_focused": {
+    "73.1": {
+      "passed": 13,
+      "not_applicable": 1
+    },
+    "73.2": {
+      "passed": 14
+    }
+  }
+}

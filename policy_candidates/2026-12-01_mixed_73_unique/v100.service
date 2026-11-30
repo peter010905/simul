@@ -1,0 +1,13 @@
+[Unit]
+Description=Distinct-world Mixed Gazebo trials on the V100 host
+After=docker.service
+
+[Service]
+WorkingDirectory=%h/osp-twin/home/classroom-twin/mixed73-suite/ops
+ExecStart=/usr/bin/python3 -u worker.py %h/osp-twin/home/classroom-twin/mixed73-suite v100
+Restart=always
+RestartSec=10
+Nice=5
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,84 @@
+{
+  "source_3701": "mixed722-handoff-eval/3701",
+  "registered_ids": [
+    737,
+    911,
+    926
+  ],
+  "registered_elapsed_s": 408.576,
+  "later_focus": [
+    {
+      "id": 736,
+      "elapsed_s": 409.592
+    }
+  ],
+  "source_3802": "mixed722-rotation/anchor-3802",
+  "stale_views": [
+    {
+      "stamp": 82.0,
+      "id": 936,
+      "point": [
+        -53.73701617376494,
+        20.796983549950607
+      ],
+      "observer": [
+        -52.40469508510632,
+        18.69216675408333
+      ],
+      "goal": [
+        -52.998744275885734,
+        19.72605401155222,
+        2.174355671662762
+      ],
+      "stationary": true,
+      "attempt": 2,
+      "observed_min_edge_pixels": 16.031219482421875,
+      "predicted_min_edge_pixels": 30.701331880325732,
+      "view_resolution_penalty_s": 1.1774818043720598
+    },
+    {
+      "stamp": 112.0,
+      "id": 936,
+      "point": [
+        -53.73701617376494,
+        20.796983549950607
+      ],
+      "observer": [
+        -52.40469508510632,
+        18.69216675408333
+      ],
+      "goal": [
+        -52.998744275885755,
+        19.726054011550925,
+        2.1743556716621844
+      ],
+      "stationary": true,
+      "attempt": 3,
+      "observed_min_edge_pixels": 16.031219482421875,
+      "predicted_min_edge_pixels": 30.70133188030089,
+      "view_resolution_penalty_s": 1.1774818043775799
+    },
+    {
+      "stamp": 143.5,
+      "id": 936,
+      "point": [
+        -53.73701617376494,
+        20.796983549950607
+      ],
+      "observer": [
+        -52.40469508510632,
+        18.69216675408333
+      ],
+      "goal": [
+        -52.998744275885755,
+        19.726054011550925,
+        2.1743556716621844
+      ],
+      "stationary": true,
+      "attempt": 4,
+      "observed_min_edge_pixels": 16.031219482421875,
+      "predicted_min_edge_pixels": 30.70133188030089,
+      "view_resolution_penalty_s": 1.1774818043775799
+    }
+  ]
+}

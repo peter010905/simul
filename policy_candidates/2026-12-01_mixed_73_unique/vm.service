@@ -1,0 +1,11 @@
+[Unit]
+Description=Distinct-world Mixed Gazebo trials on the local VM
+
+[Service]
+WorkingDirectory=%h/mixed73-suite/ops
+ExecStart=/usr/bin/python3 -u worker.py %h/mixed73-suite vm
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

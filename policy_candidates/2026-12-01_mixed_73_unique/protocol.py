@@ -1,0 +1,69 @@
+"""Versioned, disjoint Gazebo panel. The evaluator alone sees fixture truth."""
+import json
+import os
+from pathlib import Path
+from statistics import median
+
+HASHES={
+    '73.0':'533135b6f2c5e620700714d527b2854aa16fe4a8c26ff5ede815ab0bf8c04149',
+    '73.1':'0c33786e043adce373f1c9a24600d08bbbc40cd86a0ddda1ea2fb2f974b38375',
+    '73.2':'8b188a2068f6caa52563c662bdf11505dffeb5c223d114fad581f5c3f5fae50f',
+}
+VERSIONS=tuple(HASHES)
+
+
+def save(path, value):
+    path=Path(path)
+    tmp=path.with_name(f'.{path.name}.{os.getpid()}.tmp')
+    tmp.write_text(json.dumps(value,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
+    tmp.replace(path)
+
+
+def initial(fixtures):
+    jobs=[]
+    for i in range(24):
+        block,case=divmod(i,8)
+        # Each eight-world block blends revisions; every revision gets each case exactly once.
+        version=VERSIONS[(block+case//2)%3]
+        host=('v100','vm')[(case+block)%2]
+        jobs.append(job(fixtures,730001+i,host,version,'development'))
+    return jobs
+
+
+def job(fixtures,seed,host,version,phase):
+    f=fixtures[str(seed)]
+    return dict(seed=seed,host=host,version=version,phase=phase,profile=f['profile'],
+                start=f['start'],world_sha256=f['world_sha256'],source_settings_sha256=HASHES[version])
+
+
+def locked_panel(fixtures,version):
+    return [job(fixtures,730001+i,('v100','vm')[(i+i//8)%2],version,
+                'confirmation' if i<40 else 'blind') for i in range(24,56)]
+
+
+def all_gates(row):
+    return bool(row['strict_pass'] and row['raw_strict_pass'] and row['elapsed_sim_s']<=600
+                and row['bumper_events']==0 and not row['unexpected_ids']
+                and row['freeze_pct']<=15 and row['max_no_navigate_s']<=5)
+
+
+def select(jobs, scores):
+    groups={}
+    for j in jobs:
+        if j['phase']!='development':
+            continue
+        r=scores.get(str(j['seed']))
+        if not r or r.get('infra_error'):
+            return None
+        if r['world_sha256']!=j['world_sha256'] or r['source_settings_sha256']!=j['source_settings_sha256']:
+            raise ValueError('Unmatched scoring receipt')
+        groups.setdefault(j['version'],[]).append((j['profile'],r))
+    if len(groups)!=3 or any(len(g)!=8 or len({p for p,r in g})!=8 for g in groups.values()):
+        return None
+    def rank(version):
+        rows=[r for _,r in groups[version]]
+        return (sum(all_gates(r) for r in rows),sum(r['strict_pass'] and r['raw_strict_pass'] for r in rows),
+                -sum(r['bumper_events'] for r in rows),-sum(len(r['unexpected_ids']) for r in rows),
+                -max(r['elapsed_sim_s'] for r in rows),-median(r['elapsed_sim_s'] for r in rows),
+                -VERSIONS.index(version))
+    return max(groups,key=rank)

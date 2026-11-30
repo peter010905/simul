@@ -1,0 +1,32 @@
+--- a/src/osp_mission/osp_mission/marker_focus.py
++++ b/src/osp_mission/osp_mission/marker_focus.py
+@@ -15,6 +15,7 @@
+         self.hints = {}
+         self.attempts = {}
+         self.last_attempt = {}
++        self.stationary_views = {}
+         self.interruptions = {}
+ 
+     def observe(self, evidence, observer, now, frame='map'):
+@@ -125,6 +126,12 @@
+                     continue
+                 yaw = math.atan2(-direction[1], -direction[0])
+                 turn = abs(wrap(yaw-heading))
++                if candidate.get('stationary') and turn <= .12:
++                    previous = self.stationary_views.get(ident)
++                    if (previous is not None and previous[0] == hint['stamp']
++                            and math.dist(position, previous[1]) <= .25
++                            and abs(wrap(yaw-previous[2])) <= .12):
++                        continue
+                 cost = candidate['distance']/.3 + turn/.85 + 2.*distance + 3.*(1.-alignment)
+                 if candidate.get('stationary') and self.attempts.get(ident,0)>0 and distance>1.5:
+                     cost+=8.  # after a failed distant look, prefer a closer safe view
+@@ -157,4 +164,7 @@
+         self.attempts[ident] = self.attempts.get(ident, 0)+1
+         self.last_attempt[ident] = now
+         if ident in self.hints:
+-            self.hints[ident]['evaluated'] = True
++            hint = self.hints[ident]
++            hint['evaluated'] = True
++            if goal.get('stationary'):
++                self.stationary_views[ident] = (hint['stamp'], (goal['x'], goal['y']), goal['yaw'])

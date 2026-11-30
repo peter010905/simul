@@ -1,0 +1,176 @@
+"""Restart-safe native Gazebo dispatch and scoring; one user service per host."""
+import argparse
+import fcntl
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import time
+
+from protocol import all_gates, save
+from stage import source_hash
+
+
+def call(argv, **kw):
+    return subprocess.run(argv, check=True, text=True, **kw)
+
+
+class Worker:
+    def __init__(self, suite, host):
+        self.suite=suite.resolve()
+        self.host=host
+        self.ops=self.suite/'ops'
+        self.home=Path.home()
+        self.docker_home=self.home/'osp-twin/home'
+        self.vm=host=='vm'
+        self.scores=self.suite/'scores'
+        self.scores.mkdir(exist_ok=True)
+
+    def at(self, p):
+        return str(p) if self.vm else str(Path('/home/ubuntu')/p.relative_to(self.docker_home))
+
+    def command(self,j,domain):
+        seed=j['seed']
+        trial=self.suite/'runs'/str(seed)
+        base=self.home if self.vm else self.suite.parent
+        stages = ('mixed722-escape-backup0','mixed73-r1-q','mixed73-r2-q') if self.vm else ('stage-mixed73-r0','stage-mixed73-r1-q','stage-mixed73-r2-q')
+        ws=base/stages[int(j['version'].split('.')[1])]
+        if source_hash(ws)!=j['source_settings_sha256']:
+            raise ValueError(f'Frozen policy mismatch for {seed}')
+        script=base/('classroom-twin/code-v100/twin/trial.sh' if self.vm else 'code/twin/trial.sh')
+        return ['bash',self.at(script),self.at(self.suite/'fixtures'/f'seed-{seed}'),self.at(ws),self.at(trial),str(domain)]
+
+    def docker(self, cpus):
+        return ['docker','run','--network','none','--cpus',str(cpus),'--cpu-shares','256','--shm-size','1g',
+                '-u','1000:1000','-e','HOME=/home/ubuntu','-v',str(self.docker_home)+':/home/ubuntu']
+
+    def running(self):
+        if self.vm:
+            data=call(['systemctl','--user','list-units','--type=service','--state=active,activating',
+                       '--plain','--no-legend','--no-pager'],capture_output=True).stdout
+            return {line.split()[0].removesuffix('.service') for line in data.splitlines() if line.strip()}
+        return set(call(['docker','ps','--format','{{.Names}}'],capture_output=True).stdout.splitlines())
+
+    def name(self,seed):
+        return ('mixed73-' if self.vm else 'osp-m73-')+str(seed)
+
+    def free_domains(self, active):
+        if not self.vm:
+            return [175]*max(0,2-sum(n.startswith('osp-') for n in active))
+        # trial.sh owns this kernel lock, including runs launched outside this service.
+        import os
+        runtime=Path(os.environ.get('XDG_RUNTIME_DIR','/tmp'))
+        domains=[]
+        for d in (174,175):
+            if d==174 and 'mixed722-escape-other-anchors' in active:
+                continue
+            with (runtime/f'classroom-twin-domain-{d}.lock').open('a') as f:
+                try:
+                    fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                except BlockingIOError:
+                    continue
+                domains.append(d)
+        return domains
+
+    def launch(self,j,domain):
+        seed=j['seed']
+        scene=self.suite/'fixtures'/f'seed-{seed}'
+        if hashlib.sha256((scene/'world/osp_studio.sdf').read_bytes()).hexdigest()!=j['world_sha256']:
+            raise ValueError(f'Fixture mismatch for {seed}')
+        cmd=self.command(j,domain)
+        if self.vm:
+            cmd=['systemd-run','--user','--collect','--unit',self.name(seed),'--property=MemoryMax=4G',
+                 '--property=MemorySwapMax=1G','--property=KillMode=control-group',
+                 f'--property=StandardOutput=append:{self.ops}/{seed}.log',
+                 f'--property=StandardError=append:{self.ops}/{seed}.log',*cmd]
+        else:
+            cmd=self.docker(12)+['-d','--rm','--name',self.name(seed),'osp-twin:jazzy','bash','-c',
+                'log=$1; shift; exec "$@" >"$log" 2>&1','_',self.at(self.ops/f'{seed}.log'),*cmd]
+        save(self.ops/f'admitted-{seed}.json',dict(time=time.time(),domain=domain,job=j))
+        try:
+            call(cmd)
+        except subprocess.CalledProcessError as exc:
+            save(self.scores/f'{seed}.json',dict(seed=seed,host=self.host,version=j['version'],
+                                               infra_error=f'Launcher exited {exc.returncode}'))
+
+    def score(self,j):
+        seed=j['seed']
+        root=self.suite/'runs'/str(seed)
+        evaluation=(self.home if self.vm else self.suite.parent)/'mixed722-handoff-eval/evaluate.py'
+        scorer=evaluation.parents[1]/'mixed722-rotation/score_episode.py'
+        cmd=['python3',self.at(evaluation),self.at(root),'--scorer',self.at(scorer)]
+        if not self.vm:
+            cmd=self.docker(1)+['--rm','osp-twin:jazzy',*cmd]
+        score=json.loads(call(cmd,capture_output=True,timeout=360).stdout)
+        if any(score[k]!=j[k] for k in ('seed','world_sha256','source_settings_sha256')):
+            raise ValueError(f'Observer provenance mismatch for {seed}')
+        if abs(score['pose_covered_s']-score['elapsed_sim_s'])>2:
+            raise ValueError(f'Incomplete movement trace for {seed}')
+        score.update(host=self.host,phase=j['phase'],version=j['version'],profile=j['profile'],all_gates=all_gates(score))
+        save(self.scores/f'{seed}.json',score)
+
+    def tick(self):
+        plan=json.loads((self.ops/'plan.json').read_text())
+        jobs=[j for j in plan if j['host']==self.host]
+        active=self.running()
+        pending=[]
+        info=[]
+        for j in jobs:
+            seed=j['seed']
+            root=self.suite/'runs'/str(seed)
+            if (self.scores/f'{seed}.json').exists():
+                continue
+            if self.name(seed) in active:
+                elapsed=None
+                if (root/'headings.csv').exists():
+                    with (root/'headings.csv').open('rb') as f:
+                        f.seek(max(0,f.seek(0,2)-2048))
+                        for line in reversed(f.read().splitlines()):
+                            try:
+                                elapsed=float(line.split(b',')[0])
+                                break
+                            except ValueError:
+                                pass
+                info.append(dict(seed=seed,elapsed=elapsed))
+            elif (root/'metrics.json').is_file():
+                try:
+                    self.score(j)
+                except (ValueError, KeyError, subprocess.SubprocessError) as exc:
+                    detail=getattr(exc,'stderr',None) or str(exc)
+                    save(self.scores/f'{seed}.json',dict(seed=seed,host=self.host,version=j['version'],
+                         infra_error='Score unavailable',detail=str(detail)[-1200:]))
+            elif root.exists() and time.time()-root.stat().st_mtime>60:
+                save(self.scores/f'{seed}.json',dict(seed=seed,host=self.host,
+                     infra_error='Observer stopped without terminal metrics',version=j['version']))
+            elif not root.exists():
+                admitted=self.ops/f'admitted-{seed}.json'
+                if not admitted.exists():
+                    pending.append(j)
+                elif time.time()-admitted.stat().st_mtime>60:
+                    save(self.scores/f'{seed}.json',dict(seed=seed,host=self.host,version=j['version'],
+                         infra_error='No observer output after admission'))
+        if shutil.disk_usage(self.suite).free>3*1024**3:
+            for j,domain in zip(pending,self.free_domains(active)):
+                if (self.ops/('tested-'+j['version'])).exists():
+                    self.launch(j,domain)
+                    info.append(dict(seed=j['seed'],elapsed=None))
+        save(self.ops/'live.json',dict(host=self.host,updated=time.time(),active=info,
+                                        pending=len(pending),free_gib=round(shutil.disk_usage(self.suite).free/1024**3,2)))
+
+
+if __name__=='__main__':
+    a=argparse.ArgumentParser(description=__doc__)
+    a.add_argument('suite',type=Path)
+    a.add_argument('host',choices=('vm','v100'))
+    opt=a.parse_args()
+    worker=Worker(opt.suite,opt.host)
+    with (worker.ops/'service.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        while True:
+            try:
+                worker.tick()
+            except Exception as exc:
+                print(repr(exc),flush=True)
+                save(worker.ops/'last-error.json',dict(time=time.time(),error=repr(exc)))
+            time.sleep(12)

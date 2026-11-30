@@ -1,4 +1,17 @@
 {
+  "mixed_73_unique": {
+    "scope": "native_gazebo_candidate_campaign",
+    "production": false,
+    "development_seeds": 24,
+    "confirmation_seeds": 16,
+    "blind_seeds": 16,
+    "conditional_reserve_seeds": 32,
+    "seed_reuse": false,
+    "sources": "policy_candidates/2026-12-01_mixed_73_unique/protocol.py",
+    "fixtures": "policy_candidates/2026-12-01_mixed_73_unique/fixtures.json",
+    "service": "mixed73-unique.service",
+    "physical_deployment": false
+  },
   "mixed_72_2_escape": {
     "scope": "gazebo_candidate",
     "parent": "mixed72.2 backup0-yaw0",
