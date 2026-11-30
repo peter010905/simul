@@ -6,6 +6,7 @@
 <section><label>주행 <select id="sel"></select></label> <span id="now" class="stat"></span><canvas id="map" width="1100" height="670"></canvas>
 <p id="intent"></p><small id="legend">월드 충돌 형상 · 청록색 선은 실제 궤적 · 빨간 화살표는 로봇 정면 · 노란 점은 등록된 마커 · 빈 점은 미등록 마커 · 보라색 사각형은 최근 선택한 관찰점(월드 환산)</small><p><a href="audit-730002/wall-detour.png">730002의 벽 재방문 구간</a> · <a href="audit-730002/camera-00409.jpg">40.8초 카메라</a> · <a href="audit-730002/camera-01733.jpg">173.2초 카메라</a> · <a href="audit-730002/first-367-camera.json">367.3초까지의 JPEG 재생 결과</a> · 730105 책상 다리 가림 <a href="audit-730105/00171.jpg">접근 전</a> / <a href="audit-730105/00212.jpg">첫 도착</a> / <a href="audit-730105/04322.jpg">재방문</a> · <a href="audit-730097/native-planner-paths.png">730097 실제 코스트맵의 플래너 경로 12개</a> · <a href="audit-730139/camera-goals.png">730139 실제 카메라와 상자 관찰 목표</a> · 730005 낮은 장애물 <a href="audit-730005/02191.jpg">접촉 1.3초 전</a> / <a href="audit-730005/02204.jpg">범퍼 시점</a> · <a href="audit-730147/corridor.png">730147 유리벽 접촉 직전 RGB·SLAM</a> · <a href="730158-self-cancel.json">730158 같은 마커 목표의 취소 기록</a></p></section>
 <section id="incidentSection" hidden><h2>주행에서 확인한 병목</h2><div id="incidents"></div></section>
+<section><details><summary>버전별 검증 성적</summary><div class="scroll"><table><thead><tr><th>정책</th><th>개발 채점</th><th>개발 Strict</th><th>개발 전체 기준</th><th>추가 검증 통과</th><th>블라인드 통과</th></tr></thead><tbody id="versionRows"></tbody></table></div></details></section>
 <section><h2>시드별 결과</h2><div class="scroll"><table><thead><tr><th>시드</th><th>정책</th><th>조건</th><th>단계</th><th>Strict</th><th>전체 기준</th><th>정지 비율</th><th>최장 목표 공백</th><th>경과</th><th>기록</th></tr></thead><tbody id="rows"></tbody></table></div></section></main>
 <script>
 const $=s=>document.querySelector(s), c=$('#map').getContext('2d'),geometry=new Map();
@@ -30,6 +31,15 @@ const keep=$('#sel').value;$('#sel').replaceChildren(...tracked.map(s=>new Optio
 const causes={metric_focus_wait:'거리까지 측정한 단서의 최초 접근 후 90초 이상 미등록',unexpected_relook:'현장에 없는 ID로 재관찰 목표 발행',contact:'범퍼 접촉',unexpected_ids:'예상 밖 ID 등록',repeated_plan_failures:'경로 생성 실패 10회 이상',missing_front_view:'미등록 마커의 2.2m 이내 정면 프레임 0장',unregistered_cue:'디코딩 단서가 남은 미등록 마커',known_wall_revisit:'이미 확인한 마커 인근으로 3m 이상 재주행',repeated_walls:'내부 후보가 있는 동안 45초 이상 연속 벽 목표',goal_gap:'내비게이션 목표 공백 5초 초과',freeze:'정지 비율 15% 초과',strict_disagreement:'기존 판정과 등록 후 독립 자세 판정 불일치'};
 const summaries=[];for(const [key,label] of Object.entries(causes)){const ids=state.incidents?.[key]||[];if(!ids.length)continue;const div=document.createElement('p');div.append(label+' · '+ids.length+'개 주행　');for(const id of ids){const link=document.createElement('a');link.textContent=String(id);link.href=id+(['missing_front_view','unregistered_cue'].includes(key)?'-camera.json':'-score.json');div.append(link,' ')}summaries.push(div)}
 $('#incidents').replaceChildren(...summaries);$('#incidentSection').hidden=!summaries.length;
+const versionRows=Object.entries(state.versions).sort(([a],[b])=>b.localeCompare(a,'en',{numeric:true})).map(([name,v])=>{
+  const {development:d,confirmation,blind}=v.phases;
+  const finalCell=phase=>phase.planned?phase.pass_all+' / '+phase.planned:'미배정';
+  const tr=document.createElement('tr');
+  for(const field of [name,d.scored+' / '+d.planned,d.scored?d.strict+' / '+d.scored:'—',d.scored?d.pass_all+' / '+d.scored:'—',finalCell(confirmation),finalCell(blind)]){
+    const td=document.createElement('td');td.textContent=field;tr.append(td);
+  }
+  return tr;
+});$('#versionRows').replaceChildren(...versionRows);
 $('#rows').innerHTML=state.jobs.map(j=>{const r=state.scores[j.seed],ended=r&&!r.infra_error;const mapLink=tracked.includes(String(j.seed))?'<a href="?seed='+j.seed+'">'+j.seed+'</a>':j.seed;return '<tr><td>'+mapLink+'</td><td>'+j.version+'</td><td>'+profiles[j.profile]+'</td><td>'+phases[j.phase]+'</td><td>'+(ended?(r.strict_pass&&r.raw_strict_pass?'통과':r.raw_strict_pass?'원본 실패 · 자세 재생 통과':'실패'):r?'판정 보류':active.includes(j.seed)?'주행 중':'대기')+'</td><td>'+(ended?(r.all_gates?'통과':'미달'):'—')+'</td><td>'+fmt(r?.freeze_pct,'%')+'</td><td>'+fmt(r?.max_no_navigate_s,'초')+'</td><td>'+fmt(r?.elapsed_sim_s,'초')+'</td><td>'+(r?'<a href="'+j.seed+'-score.json">JSON</a>':'—')+((state.camera_replays||[]).includes(String(j.seed))?' · <a href="'+j.seed+'-camera.json">RGB 재생</a>':'')+'</td></tr>'}).join('');
 await plot()}
 $('#sel').onchange=()=>{requestedSeed=null;const url=new URL(location.href);url.searchParams.set('seed',$('#sel').value);history.replaceState(null,'',url);plot()};async function tick(){try{await update()}catch(e){$('#health').textContent='갱신 대기 · '+String(e)}setTimeout(tick,12000)}tick();
