@@ -1,0 +1,83 @@
+{
+  "seed": 730002,
+  "requested_interval_s": [
+    0.0,
+    367.304
+  ],
+  "inspected_jpegs": 3674,
+  "missing_jpegs": 0,
+  "pose_synchronized_frames": 3656,
+  "decoder": "mixed722-escape-backup0",
+  "opencv": "4.6.0",
+  "targets": {
+    "702": {
+      "body_front_2_2m_frames": 0,
+      "closest_facing_pose": null,
+      "strict_image_frames": 0,
+      "supported_cue_frames": 0,
+      "first_strict": null,
+      "last_strict": null,
+      "first_cue": null
+    },
+    "778": {
+      "body_front_2_2m_frames": 96,
+      "closest_facing_pose": {
+        "frame": 409,
+        "elapsed_s": 40.8,
+        "body_distance_m": 1.254,
+        "body_bearing_deg": 29.6,
+        "face_incidence_deg": 48.5
+      },
+      "strict_image_frames": 200,
+      "supported_cue_frames": 205,
+      "first_strict": {
+        "frame": 303,
+        "elapsed_s": 30.2,
+        "body_distance_m": 3.082,
+        "body_bearing_deg": 27.7,
+        "face_incidence_deg": 60.3
+      },
+      "last_strict": {
+        "frame": 1779,
+        "elapsed_s": 177.8,
+        "body_distance_m": 1.307,
+        "body_bearing_deg": 29.0,
+        "face_incidence_deg": 33.1
+      },
+      "first_cue": {
+        "frame": 303,
+        "elapsed_s": 30.2,
+        "body_distance_m": 3.082,
+        "body_bearing_deg": 27.7,
+        "face_incidence_deg": 60.3
+      }
+    },
+    "61": {
+      "body_front_2_2m_frames": 0,
+      "closest_facing_pose": null,
+      "strict_image_frames": 77,
+      "supported_cue_frames": 94,
+      "first_strict": {
+        "frame": 1333,
+        "elapsed_s": 133.2,
+        "body_distance_m": 3.688,
+        "body_bearing_deg": 30.1,
+        "face_incidence_deg": 54.5
+      },
+      "last_strict": {
+        "frame": 2176,
+        "elapsed_s": 217.5,
+        "body_distance_m": 0.889,
+        "body_bearing_deg": 35.1,
+        "face_incidence_deg": 73.8
+      },
+      "first_cue": {
+        "frame": 1292,
+        "elapsed_s": 129.1,
+        "body_distance_m": 4.131,
+        "body_bearing_deg": 15.3,
+        "face_incidence_deg": 57.5
+      }
+    }
+  }
+}

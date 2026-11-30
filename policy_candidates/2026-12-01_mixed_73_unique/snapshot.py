@@ -88,4 +88,5 @@ for seed in set(scores) | {str(r['seed']) for r in live['active']}:
         tmp=cache.with_suffix('.tmp')
         tmp.write_text(json.dumps(tracks[seed]))
         tmp.replace(cache)
-print(json.dumps(dict(live=live,scores=scores,tracks=tracks),separators=(',',':')))
+replays={p.stem:json.loads(p.read_text()) for p in (suite/'camera_replays').glob('*.json')}
+print(json.dumps(dict(live=live,scores=scores,tracks=tracks,camera_replays=replays),separators=(',',':')))

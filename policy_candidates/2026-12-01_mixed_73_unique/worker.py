@@ -21,7 +21,7 @@ def call(argv, **kw):
 
 def startup_failure(root, observer_log):
     """Recognize the observed pre-mission Nav2 discovery failure from three independent logs."""
-    if not (root/'failure.json').is_file() or not observer_log.exists():
+    if not observer_log.is_file() or not all((root/f).is_file() for f in ('failure.json','events.jsonl','launch.log')):
         return None
     events=(root/'events.jsonl').read_text()
     if any(json.loads(line).get('event')=='start_ack' for line in events.splitlines() if line.strip()):
@@ -149,6 +149,33 @@ class Worker:
             score['diagnostics_error']=str(exc)
         save(self.scores/f'{seed}.json',score)
 
+    def audit_next_delayed_registration(self):
+        out=self.suite/'camera_replays'
+        out.mkdir(exist_ok=True)
+        for receipt in sorted(self.scores.glob('*.json')):
+            dest=out/receipt.name
+            if dest.exists():
+                continue
+            score=json.loads(receipt.read_text())
+            if score.get('infra_error'):
+                continue
+            end=score['elapsed_sim_s']
+            ids=[i for i in score['expected_ids'] if str(i) not in score['registered_s']
+                 or score['registered_s'][str(i)]>=180]
+            if not ids:
+                continue
+            seed=str(score['seed'])
+            # Replenish simulation slots first. The mission never reads this independent replay.
+            latest=max(score['registered_s'].get(str(i),end) for i in ids)
+            workspace=(self.home if self.vm else self.suite.parent)/score['workspace']
+            cmd=['nice','-n','12','python3',str(self.ops/'camera_replay.py'),str(self.suite/'runs'/seed),
+                 str(self.suite/'fixtures'/('seed-'+seed)),str(workspace),*map(str,ids),
+                 '--end',str(latest),'--through-registration',str(receipt)]
+            replay=json.loads(call(cmd,capture_output=True,timeout=300).stdout)
+            save(dest,dict(replay,source_settings_sha256=score['source_settings_sha256'],
+                           metrics_sha256=score['metrics_sha256'],world_sha256=score['world_sha256']))
+            break
+
     def tick(self):
         plan=json.loads((self.ops/'plan.json').read_text())
         jobs=[j for j in plan if j['host']==self.host]
@@ -210,6 +237,7 @@ if __name__=='__main__':
         while True:
             try:
                 worker.tick()
+                worker.audit_next_delayed_registration()
             except Exception as exc:
                 print(repr(exc),flush=True)
                 save(worker.ops/'last-error.json',dict(time=time.time(),error=repr(exc)))

@@ -112,13 +112,18 @@ def run(store,public,once=False):
                     save(ack,plan)
             for s,r in scores.items():
                 save(public/(s+'-score.json'),r)
+            replays={s:r for snap in snapshots.values() for s,r in snap.get('camera_replays',{}).items()}
+            for s,r in replays.items():
+                dest=public/(s+'-camera.json')
+                if not dest.is_file():
+                    save(dest,r)
             tracks={s:t for snap in snapshots.values() for s,t in snap['tracks'].items()}
             by_version=summary(plan,scores)
             small={s:{k:v for k,v in r.items() if k in ('strict_pass','raw_strict_pass','all_gates','elapsed_sim_s',
                        'freeze_pct','max_no_navigate_s','unexpected_ids','bumper_events','saved_ids','infra_error',
                        'saved_errors_m','version','profile','world_sha256','source_settings_sha256')} for s,r in scores.items()}
             save(public/'status.json',dict(updated=time.time(),jobs=plan,scores=small,tracks=tracks,
-                hosts={h:v['live'] for h,v in snapshots.items()},planned=8*len(by_version)+32,versions=by_version))
+                hosts={h:v['live'] for h,v in snapshots.items()},camera_replays=sorted(replays),planned=8*len(by_version)+32,versions=by_version))
             try:
                 publish(store/'results-worktree',scores,plan,by_version)
             except Exception as exc:
