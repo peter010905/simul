@@ -11,7 +11,7 @@ POLICY_COMMITS={'73.0': '3c27515fc06274671ea0374d77e29d943b78e4d3', '73.1': '3c2
 FIELDS=('seed','host','phase','version','profile','world_sha256','source_settings_sha256','actual_start',
         'strict_pass','raw_strict_pass','evaluator_sha256','all_gates','elapsed_sim_s','reason','saved_ids','unexpected_ids',
         'saved_errors_m','bumper_events','freeze_pct','max_no_navigate_s','raw_registered_pose_witness',
-        'onboard_proof_s','metrics_sha256','infra_error','detail','bottlenecks','diagnostics_error')
+        'onboard_proof_s','metrics_sha256','infra_error','detail','bottlenecks','diagnostics_error','episode_storage')
 
 
 def publish(worktree,scores,plan,versions):

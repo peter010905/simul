@@ -7,11 +7,11 @@ import fcntl
 import hashlib
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import time
 
 from diagnose import diagnose
+from episode_storage import GIB, mounted_runs, reserve, space, writable_target
 from protocol import all_gates, save
 from stage import source_hash
 
@@ -98,12 +98,14 @@ class Worker:
                 domains.append(d)
         return domains
 
-    def launch(self,j,domain):
+    def launch(self,j,domain,overflow=None):
         seed=j['seed']
         scene=self.suite/'fixtures'/f'seed-{seed}'
         if hashlib.sha256((scene/'world/osp_studio.sdf').read_bytes()).hexdigest()!=j['world_sha256']:
             raise ValueError(f'Fixture mismatch for {seed}')
         cmd=self.command(j,domain)
+        if overflow is not None:
+            reserve(self.suite/'runs'/str(seed),overflow)
         if self.vm:
             cmd=['systemd-run','--user','--collect','--unit',self.name(seed),'--property=MemoryMax=4G',
                  '--property=MemorySwapMax=1G','--property=KillMode=control-group',
@@ -112,7 +114,8 @@ class Worker:
         else:
             cmd=self.docker(12)+['-d','--rm','--name',self.name(seed),'osp-twin:jazzy','bash','-c',
                 'log=$1; shift; exec "$@" >"$log" 2>&1','_',self.at(self.ops/f'{seed}.log'),*cmd]
-        save(self.ops/f'admitted-{seed}.json',dict(time=time.time(),domain=domain,job=j))
+        save(self.ops/f'admitted-{seed}.json',dict(time=time.time(),domain=domain,job=j,
+                                                 storage='overflow' if overflow is not None else 'local'))
         try:
             call(cmd)
         except subprocess.CalledProcessError as exc:
@@ -154,6 +157,8 @@ class Worker:
             score['bottlenecks']=diagnose(root,self.suite/'fixtures'/f'seed-{seed}')
         except (OSError,ValueError,KeyError,IndexError,StopIteration) as exc:
             score['diagnostics_error']=str(exc)
+        if root.is_symlink():
+            score['episode_storage']='vm_overflow_ext4'
         save(self.scores/f'{seed}.json',score)
 
     def audit_next_delayed_registration(self):
@@ -184,6 +189,9 @@ class Worker:
             break
 
     def tick(self):
+        overflow=mounted_runs(self.home) if self.vm else None
+        local_free,overflow_free=space(self.suite),space(overflow)
+        storage=writable_target(local_free,overflow,overflow_free)
         plan=json.loads((self.ops/'plan.json').read_text())
         jobs=[j for j in plan if j['host']==self.host]
         active=self.running()
@@ -219,6 +227,9 @@ class Worker:
                 save(self.scores/f'{seed}.json',dict(seed=seed,host=self.host,
                      infra_error=startup_failure(root,self.ops/f'{seed}.log') or 'Observer stopped without terminal metrics',
                      version=j['version']))
+            elif root.is_symlink() and overflow is None and not root.exists():
+                # The overflow medium can be unavailable while the guest is booting.
+                continue
             elif not root.exists():
                 admitted=self.ops/f'admitted-{seed}.json'
                 if not admitted.exists():
@@ -228,7 +239,7 @@ class Worker:
                          infra_error='No observer output after admission'))
         # Let the coordinator see a terminal parent receipt before filling its released slot.
         # Next tick still admits work if publication is slow or the candidate does not qualify.
-        if not scored_parent and shutil.disk_usage(self.suite).free>3*1024**3:
+        if not scored_parent and storage is not None:
             # Give newly admitted development revisions a first trial before repeating older revisions.
             attempts=Counter(j['version'] for j in jobs if (self.ops/f"admitted-{j['seed']}.json").exists())
             ready=[j for j in pending if (self.ops/('tested-'+j['version'])).exists()]
@@ -240,11 +251,12 @@ class Worker:
                 else:
                     j=ready[0]
                 ready.remove(j)
-                self.launch(j,domain)
+                self.launch(j,domain,overflow if storage=='overflow' else None)
                 attempts[j['version']]+=1
                 info.append(dict(seed=j['seed'],elapsed=None))
         save(self.ops/'live.json',dict(host=self.host,updated=time.time(),active=info,
-                                        pending=len(pending),free_gib=round(shutil.disk_usage(self.suite).free/1024**3,2)))
+                                        pending=len(pending),free_gib=round(local_free/GIB,2),
+                                        overflow_gib=round(overflow_free/GIB,2),next_storage=storage))
 
 
 if __name__=='__main__':
