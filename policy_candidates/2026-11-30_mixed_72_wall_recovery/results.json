@@ -1,0 +1,47 @@
+{
+  "version": "1.5.2.72",
+  "parent": "1.5.2.71.2",
+  "hardware_run": false,
+  "physical_deployment": false,
+  "targeted_pytest": {
+    "passed": 49,
+    "failed": 0
+  },
+  "frozen_full_pytest": {
+    "parent_passed": 372,
+    "parent_failed": 32,
+    "candidate_passed": 372,
+    "candidate_failed": 32,
+    "identical_failed_node_ids": true
+  },
+  "slam_sha256": "f014705463cdb13688294b5db57a2b3001ca1b9ee199f9a7f0de82283931a101",
+  "encounter_3801": {
+    "frames": 40,
+    "id": 154,
+    "strong_s": 300.336,
+    "strict_quad_differences": 0
+  },
+  "gazebo": {
+    "3701": {
+      "status": "running"
+    },
+    "3801": {
+      "status": "running"
+    },
+    "3802": {
+      "status": "running"
+    }
+  },
+  "archive_replay": {
+    "jpegs": 50016,
+    "runs": 12,
+    "strict_quad_or_id_differences": 0,
+    "off_scene_supported_run_ids": 13,
+    "by_tier": {
+      "strong": 3,
+      "soft": 10
+    },
+    "off_scene_registrations_in_original_logs": 0,
+    "range_tf_registration_replayed": false
+  }
+}

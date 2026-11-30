@@ -1,0 +1,165 @@
+{
+  "rows": [
+    {
+      "run": "trial-3801-71-2",
+      "frames": 40,
+      "strict_quad_or_id_differences": 0,
+      "supported": [
+        [
+          154,
+          "strong"
+        ],
+        [
+          835,
+          "strong"
+        ]
+      ],
+      "off_scene_supported": [],
+      "original_off_scene_registrations": [],
+      "events": [
+        {
+          "id": 835,
+          "t": 299.036,
+          "verified": false,
+          "tier": null,
+          "normalized_px": 6.082762718200684
+        },
+        {
+          "id": 154,
+          "t": 300.136,
+          "verified": true,
+          "tier": null,
+          "normalized_px": 6.0
+        },
+        {
+          "id": 835,
+          "t": 300.136,
+          "verified": true,
+          "tier": null,
+          "normalized_px": 6.082762718200684
+        },
+        {
+          "id": 835,
+          "t": 300.236,
+          "verified": true,
+          "tier": "strong",
+          "normalized_px": 6.0
+        },
+        {
+          "id": 154,
+          "t": 300.336,
+          "verified": true,
+          "tier": "strong",
+          "normalized_px": 6.0
+        },
+        {
+          "id": 835,
+          "t": 300.336,
+          "verified": true,
+          "tier": "strong",
+          "normalized_px": 6.0
+        },
+        {
+          "id": 835,
+          "t": 300.636,
+          "verified": true,
+          "tier": "strong",
+          "normalized_px": 6.0
+        },
+        {
+          "id": 835,
+          "t": 300.836,
+          "verified": true,
+          "tier": "strong",
+          "normalized_px": 6.0
+        },
+        {
+          "id": 835,
+          "t": 300.936,
+          "verified": true,
+          "tier": "strong",
+          "normalized_px": 6.0
+        },
+        {
+          "id": 835,
+          "t": 301.036,
+          "verified": true,
+          "tier": "strong",
+          "normalized_px": 6.0
+        },
+        {
+          "id": 835,
+          "t": 301.236,
+          "verified": true,
+          "tier": "strong",
+          "normalized_px": 6.082762718200684
+        },
+        {
+          "id": 154,
+          "t": 301.436,
+          "verified": false,
+          "tier": null,
+          "normalized_px": 8.0
+        },
+        {
+          "id": 154,
+          "t": 301.536,
+          "verified": false,
+          "tier": null,
+          "normalized_px": 8.0
+        },
+        {
+          "id": 835,
+          "t": 301.636,
+          "verified": true,
+          "tier": "strong",
+          "normalized_px": 6.0
+        },
+        {
+          "id": 154,
+          "t": 301.936,
+          "verified": true,
+          "tier": null,
+          "normalized_px": 9.05538558959961
+        },
+        {
+          "id": 835,
+          "t": 302.036,
+          "verified": true,
+          "tier": "strong",
+          "normalized_px": 6.082762718200684
+        },
+        {
+          "id": 835,
+          "t": 302.136,
+          "verified": true,
+          "tier": "strong",
+          "normalized_px": 6.082762718200684
+        },
+        {
+          "id": 835,
+          "t": 302.236,
+          "verified": true,
+          "tier": "strong",
+          "normalized_px": 6.082762718200684
+        },
+        {
+          "id": 835,
+          "t": 302.336,
+          "verified": false,
+          "tier": null,
+          "normalized_px": 5.0
+        },
+        {
+          "id": 835,
+          "t": 302.536,
+          "verified": true,
+          "tier": "strong",
+          "normalized_px": 6.082762718200684
+        }
+      ]
+    }
+  ],
+  "frames": 40,
+  "strict_quad_or_id_differences": 0
+}

@@ -1,4 +1,11 @@
 {
+  "mixed_72_wall_recovery": {
+    "version": "1.5.2.72",
+    "parent": "1.5.2.71.2",
+    "scope": "separate_candidate",
+    "physical_deployment": false,
+    "results": "policy_candidates/2026-11-30_mixed_72_wall_recovery/results.json"
+  },
   "mixed_71_relook": {
     "versions": [
       "1.5.2.71.1",

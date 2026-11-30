@@ -1,0 +1,1746 @@
+--- /dev/null
++++ b/config/gazebo72.yaml
+@@ -0,0 +1,10 @@
++/**:
++  ros__parameters:
++    wall_front_snap: true
++    wall_seen_max_dist: 2.2
++    thin_obstacle_ttl_s: 2.5
++    peek_enabled: true
++    peek_degrees: 18.0
++    progress_timeout: 7.0
++    tiny_limit: 4
++    soft_limit: 3
+--- /dev/null
++++ b/config/oakd72.yaml
+@@ -0,0 +1,16 @@
++/**:
++  ros__parameters:
++    rgb.i_fps: 5.0
++    rgb.i_resolution: '1080'
++    rgb.i_set_isp_scale: true
++    rgb.i_isp_num: 2
++    rgb.i_isp_den: 3
++    rgb.i_width: 1280
++    rgb.i_height: 720
++    rgb.i_low_bandwidth: true
++    rgb.i_low_bandwidth_quality: 85
++    rgb.i_publish_compressed: true
++    rgb.r_set_autoexposure_limit: true
++    rgb.r_auto_exposure_limit: 9000
++    rgb.r_set_man_focus: false
++    rgb.r_focus: 130
+--- /dev/null
++++ b/config/physical72.yaml
+@@ -0,0 +1,10 @@
++/**:
++  ros__parameters:
++    wall_front_snap: true
++    wall_seen_max_dist: 2.2
++    thin_obstacle_ttl_s: 2.5
++    peek_enabled: true
++    peek_degrees: 18.0
++    progress_timeout: 7.0
++    tiny_limit: 4
++    soft_limit: 3
+--- /dev/null
++++ b/launch/hardware72.launch.py
+@@ -0,0 +1,128 @@
++"""Shared SLAM, perception and mission launch for real hardware or simulation."""
++from pathlib import Path
++import tempfile
++import yaml
++from ament_index_python.packages import get_package_share_directory as share
++from launch import LaunchDescription
++from launch.substitutions import EnvironmentVariable
++from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, GroupAction, RegisterEventHandler, LogInfo, SetEnvironmentVariable
++from launch.launch_description_sources import PythonLaunchDescriptionSource
++from launch_ros.actions import Node, PushRosNamespace, SetRemap
++from launch.event_handlers import OnProcessExit
++from osp_mission.transport_config import image_environment
++from osp_mission.body_scan_filter import route_costmap_scans
++
++
++def setup(context):
++    def value(k): return context.launch_configurations[k]
++    pkg=Path(share('osp_mission')); sim=value('use_sim_time')=='true'
++    if sim:
++        raise ValueError('Use robot.launch.py for the isolated simulator')
++    raw_scan=value('scan_topic')
++    filtering=not sim and value('body_scan_filter')=='true'
++    planning_scan=('/'+'/'.join(p for p in (value('namespace').strip('/'),'scan_self_filtered') if p)) if filtering else raw_scan
++    filter_actions=([Node(package='osp_mission',executable='body_scan_filter',output='screen',parameters=[{'input_topic':raw_scan,'output_topic':planning_scan,'base_frame':value('base_frame')}])] if filtering else [])
++    guarded=sim and value('startup_guard')=='true'
++    startup_namespace=value('namespace')
++    config=yaml.safe_load((pkg/'config/slam.yaml').read_text())
++    p=config['slam_toolbox']['ros__parameters']
++    p.update(scan_topic=planning_scan,base_frame=value('base_frame'),resolution=float(value('resolution')),
++             scan_queue_size=1 if value('slam_mode')=='async' else 100,
++             minimum_time_interval=.1)
++    if not sim and value('session') == 'new':
++        # The initial spin supplies new lidar views even while odometry XY is steady.
++        p['check_min_dist_and_heading_precisely'] = True
++    if value('session')!='new':
++        filename=str(Path(value('posegraph')).expanduser().resolve())
++        for ext in ['.posegraph','.data']:
++            if not Path(filename+ext).is_file(): raise RuntimeError(f'Missing {filename+ext}; supply posegraph prefix without extension')
++        p.update(map_file_name=filename,map_start_pose=[float(v) for v in value('resume_pose').split(',')])
++    p['mode']='localization' if value('session')=='localization' else 'mapping'
++    dest=Path(tempfile.mkdtemp(prefix='osp_slam_'))/'slam.yaml'; dest.write_text(yaml.safe_dump(config))
++    launch='localization_launch.py' if value('session')=='localization' else f'online_{value("slam_mode")}_launch.py'
++
++    nav2_params=value('nav2_params') or str(pkg/'config/nav2.yaml')
++    flow_enabled = value('navigation_flow_enabled') == 'true'
++    if flow_enabled or filtering:
++        nav_config = yaml.safe_load(Path(nav2_params).read_text())
++        from osp_mission.live_mask import configure
++        configure(nav_config, value('namespace'))
++        if filtering:
++            nav_config = route_costmap_scans(nav_config, raw_scan, planning_scan)
++        if flow_enabled:
++            from osp_mission.transit_control import configure_controller
++            vendor = Path(share('turtlebot4_navigation'))/'config/nav2.yaml'
++            configure_controller(nav_config, yaml.safe_load(vendor.read_text()))
++            if not sim:
++                follower = nav_config['controller_server']['ros__parameters']['FollowPath']
++                follower.update(vx_max=0.30, wz_max=0.80)
++                velocity = nav_config['velocity_smoother']['ros__parameters']
++                velocity['max_velocity'][0] = 0.30
++                velocity['max_velocity'][2] = 0.80
++                velocity['min_velocity'][2] = -0.80
++                nav_config['behavior_server']['ros__parameters']['max_rotational_vel'] = 0.80
++        if not sim:
++            layer = nav_config['local_costmap']['local_costmap']['ros__parameters'].get('voxel_layer', {})
++            if layer.get('plugin') == 'nav2_costmap_2d::VoxelLayer' and layer.get('z_voxels') == 16:
++                layer['z_resolution'] = max(layer.get('z_resolution', .05), .075)
++        if value('forward_045') == 'true':
++            follower = nav_config['controller_server']['ros__parameters']['FollowPath']
++            if follower['plugin'] != 'nav2_mppi_controller::MPPIController':
++                raise ValueError('The 0.45 m/s profile requires the Mixed MPPI controller')
++            follower['vx_max'] = 0.45
++            nav_config['velocity_smoother']['ros__parameters']['max_velocity'][0] = 0.45
++            nav_dest = Path(value('output_dir')) / 'nav2_forward_045.yaml'
++            nav_dest.parent.mkdir(parents=True, exist_ok=True)
++        else:
++            nav_dest=Path(tempfile.mkdtemp(prefix='osp_body_scan_'))/'nav2.yaml'
++        nav_dest.write_text(yaml.safe_dump(nav_config));nav2_params=str(nav_dest)
++    navigation=IncludeLaunchDescription(PythonLaunchDescriptionSource(str(Path(share('turtlebot4_navigation'))/'launch/nav2.launch.py')),
++        launch_arguments={'use_sim_time':value('use_sim_time'),'params_file':nav2_params}.items())
++    slam_action=IncludeLaunchDescription(PythonLaunchDescriptionSource(str(Path(share('slam_toolbox'))/'launch'/launch)),
++        launch_arguments={'use_sim_time':value('use_sim_time'),'slam_params_file':str(dest),'autostart':'false' if guarded else 'true'}.items())
++    if sim:
++        # Scope this ablation to the SLAM process. RGB/depth and perception
++        # keep their original large-image transport settings.
++        slam_action=GroupAction([SetEnvironmentVariable('FASTDDS_BUILTIN_TRANSPORTS','UDPv4'),slam_action])
++    actions=[PushRosNamespace(value('namespace')),SetRemap('/tf','tf'),SetRemap('/tf_static','tf_static'),
++        *filter_actions,slam_action,
++        Node(package='osp_mission',executable='detector',output='screen',additional_env=image_environment(pkg) if sim else {},parameters=[{'use_sim_time':sim,
++            'survey_distant_enabled':value('survey_distant_enabled')=='true','rgb_topic':value('rgb_topic'),'rgb_compressed':value('rgb_compressed')=='true','depth_topic':value('depth_topic'),
++            'camera_info_topic':value('camera_info_topic'),'scan_topic':planning_scan}]),
++        Node(package='osp_mission',executable='mission',output='screen',parameters=[str(pkg/'config/physical72.yaml'),{'use_sim_time':sim,
++            'expected_marker_count':int(value('expected_marker_count')),
++            'survey_distant_enabled':value('survey_distant_enabled')=='true',
++            'duration':float(value('duration')),'output_dir':value('output_dir'),'undock':value('undock')=='true',
++            'require_drive_controller':value('require_drive_controller')=='true',
++            'planner_start_ignore_radius_m':float(value('planner_start_ignore_radius_m')),
++            'navigation_flow_enabled':value('navigation_flow_enabled')=='true',
++            'allow_mid_route_wall_inspection':value('allow_mid_route_wall_inspection')=='true',
++            'base_frame':value('base_frame'),'scan_topic':planning_scan,'policy_file':value('policy_file'),'planner':value('planner')}])]
++
++    if guarded:
++        guard=Node(package='osp_mission',executable='startup_guard',output='screen',parameters=[{
++            'use_sim_time':True,'output_dir':value('output_dir'),'base_frame':value('base_frame'),
++            'scan_topic':planning_scan}])
++        def start_navigation(event,context):
++            if event.returncode!=0:
++                return [LogInfo(msg='SLAM startup readiness failed; preserving diagnostics without releasing Nav2')]
++            return [GroupAction([PushRosNamespace('/'+startup_namespace.strip('/')),
++                SetRemap('/tf','tf'),SetRemap('/tf_static','tf_static'),navigation])]
++        # Register before starting the guard, including when it exits quickly.
++        actions.extend([RegisterEventHandler(OnProcessExit(target_action=guard,on_exit=start_navigation)),guard])
++    else:actions.insert(4,navigation)
++    if value('rviz')=='true':
++        actions.append(Node(package='rviz2',executable='rviz2',arguments=['-d',str(pkg/'rviz/mission.rviz')],parameters=[{'use_sim_time':sim}]))
++    return [GroupAction(actions)]
++
++
++def generate_launch_description():
++    defaults={'rgb_compressed':'true','startup_guard':'false','use_sim_time':'false','namespace':'','slam_mode':'async','session':'new','posegraph':'',
++        'resume_pose':'0,0,0','resolution':'0.05','base_frame':'base_link','scan_topic':'scan',
++        'rgb_topic':'oakd/rgb/image_raw/compressed','depth_topic':'unused_depth',
++        'camera_info_topic':'oakd/rgb/camera_info','duration':'600.0',
++        'survey_distant_enabled':EnvironmentVariable('OSP_SURVEY_DISTANT_HINTS',default_value='true'),
++        'expected_marker_count':EnvironmentVariable('OSP_PUBLIC_MARKER_COUNT',default_value='3'),
++        'policy_file':'','planner':'edge','nav2_params':'','output_dir':str(Path.home()/'simul/results'),'undock':'false','rviz':'true','require_drive_controller':'false','planner_start_ignore_radius_m':'0.0','body_scan_filter':'true','navigation_flow_enabled':'true','allow_mid_route_wall_inspection':'false','forward_045':'false'}
++    choices={'slam_mode':['async','sync'],'session':['new','continue','localization']}
++    return LaunchDescription([DeclareLaunchArgument(k,default_value=v,**({'choices':choices[k]} if k in choices else {})) for k,v in defaults.items()]+[OpaqueFunction(function=setup)])
+--- a/launch/robot.launch.py
++++ b/launch/robot.launch.py
+@@ -46,6 +46,8 @@
+     flow_enabled = value('navigation_flow_enabled') == 'true'
+     if flow_enabled or filtering:
+         nav_config = yaml.safe_load(Path(nav2_params).read_text())
++        from osp_mission.live_mask import configure
++        configure(nav_config, value('namespace'))
+         if filtering:
+             nav_config = route_costmap_scans(nav_config, raw_scan, planning_scan)
+         if flow_enabled:
+@@ -86,9 +88,9 @@
+     actions=[PushRosNamespace(value('namespace')),SetRemap('/tf','tf'),SetRemap('/tf_static','tf_static'),
+         *filter_actions,slam_action,
+         Node(package='osp_mission',executable='detector',output='screen',additional_env=image_environment(pkg) if sim else {},parameters=[{'use_sim_time':sim,
+-            'survey_distant_enabled':value('survey_distant_enabled')=='true','rgb_topic':value('rgb_topic'),'depth_topic':value('depth_topic'),
++            'survey_distant_enabled':value('survey_distant_enabled')=='true','rgb_topic':value('rgb_topic'),'rgb_compressed':value('rgb_compressed')=='true','depth_topic':value('depth_topic'),
+             'camera_info_topic':value('camera_info_topic'),'scan_topic':planning_scan}]),
+-        Node(package='osp_mission',executable='mission',output='screen',parameters=[{'use_sim_time':sim,
++        Node(package='osp_mission',executable='mission',output='screen',parameters=[str(pkg/'config/gazebo72.yaml'),{'use_sim_time':sim,
+             'expected_marker_count':int(value('expected_marker_count')),
+             'survey_distant_enabled':value('survey_distant_enabled')=='true',
+             'duration':float(value('duration')),'output_dir':value('output_dir'),'undock':value('undock')=='true',
+@@ -116,7 +118,7 @@
+ 
+ 
+ def generate_launch_description():
+-    defaults={'startup_guard':'false','use_sim_time':'false','namespace':'','slam_mode':'async','session':'new','posegraph':'',
++    defaults={'rgb_compressed':'false','startup_guard':'false','use_sim_time':'false','namespace':'','slam_mode':'async','session':'new','posegraph':'',
+         'resume_pose':'0,0,0','resolution':'0.05','base_frame':'base_link','scan_topic':'scan',
+         'rgb_topic':'oakd/rgb/preview/image_raw','depth_topic':'unused_depth',
+         'camera_info_topic':'oakd/rgb/preview/camera_info','duration':'600.0',
+--- a/osp_mission/bearing_advance.py
++++ b/osp_mission/bearing_advance.py
+@@ -12,6 +12,7 @@
+ 
+ import numpy as np
+ 
++from osp_mission.relook_timing import cue_window, motion_allowance
+ from osp_mission.r32_drive import in_map
+ 
+ FORWARD_M = (3.0, 2.4, 1.8, 1.4, 1., .65)
+@@ -21,36 +22,68 @@
+ 
+ 
+ class BearingAdvance:
+-    def __init__(self):
++    def __init__(self, tiny_limit=4, soft_limit=3):
+         self.windows = {}
+         self.supported = {}
++        self.tiers = {}
++        self.archive = {}
+         self.attempts = []
++        self.tiny_angles = []
++        self.soft_count = 0
++        self.tiny_limit = tiny_limit
++        self.soft_limit = soft_limit
++        self.fallback = False
++        self.checked = set()
++        self.archive_cooldown = {}
+ 
+     def observe(self, cue, now):
+         ident = cue.get('id')
+         if type(ident) is not int or not 0 <= ident < 1024:
+             return
+-        stamp = float(cue['stamp'])
++        stamp, angle, pixels = (float(cue[k]) for k in ('stamp', 'yaw_odom', 'pixels'))
+         origin = tuple(map(float, cue['origin_odom']))
+-        angle, pixels = float(cue['yaw_odom']), float(cue['pixels'])
+-        if (len(origin) != 2 or not all(map(math.isfinite, (*origin, stamp, now, angle, pixels)))
++        fps = float(cue.get('fps', 10.))
++        if (len(origin) != 2 or not all(map(math.isfinite, (*origin, stamp, now, angle, pixels, fps)))
+                 or not -.1 <= now - stamp <= .65 or pixels < 5.):
+             return
+         row = (stamp, origin, angle, pixels)
+-        window = self.windows.setdefault(ident, deque(maxlen=3))
+-        if window and stamp <= window[-1][0]:
++        key = next((key for key, (_, p, a, _) in self.archive.items()
++                    if key[0] == ident and math.dist(origin, p) < .65
++                    and abs(math.remainder(a-angle, math.tau)) <= .20), None)
++        if key is None:
++            key = (ident, len(self.archive))
++        self.archive[key] = row
++        window = self.windows.setdefault(ident, deque(maxlen=32))
++        if window and stamp <= window[-1][0][0]:
+             return
+-        window.append(row)
+-        if len(window) < 3 or not .18 <= stamp - window[0][0] <= .85:
++        verified = cue.get('verified') is True
++        window.append((row, verified))
++        eligible = [(p, v) for p, v in window if stamp-p[0] <= cue_window(fps)
++                    and math.dist(origin, p[1]) <= motion_allowance(fps)
++                    and .75 <= p[3]/pixels <= 1.33]
++        # Endpoints must agree pairwise, including around the +/-pi wrap.
++        def coherent(n, tolerance, require_pattern):
++            from itertools import combinations
++            if require_pattern and not verified:
++                return False
++            others = [p for p, v in eligible[:-1] if (v or not require_pattern)
++                      and abs(math.remainder(p[2]-angle, math.tau)) <= tolerance]
++            return any(all(abs(math.remainder(x[2]-y[2], math.tau)) <= tolerance
++                           for x, y in combinations(group, 2)) for group in combinations(others, n-1))
++        if coherent(2, .06, True):
++            tier = 'strong'
++        elif coherent(3, .05, False):
++            tier = 'soft'
++        else:
+             return
+-        if any(math.dist(p, origin) > .25 or abs(math.remainder(a-angle, math.tau)) > .05
+-               or not .75 <= size / pixels <= 1.33 for _, p, a, size in window):
+-            return
+-        # Keep stronger recent evidence if the camera is now moving away.
+         previous = self.supported.get(ident)
+-        if pixels < 10. and previous and previous[3] >= 10. and stamp - previous[0] <= 30.:
++        if previous and stamp-previous[0] <= 30. and (
++                self.tiers.get(ident) == 'strong' and tier != 'strong'
++                or pixels < 10. <= previous[3]):
+             return
+         self.supported[ident] = row
++        self.tiers[ident] = tier
++        return tier
+ 
+     def mission_limit(self, known, expected_count):
+         # A confirmed print that used a closer look can release one opportunity
+@@ -63,24 +96,34 @@
+     def choose(self, grid, cost, safe, nav, distances, pose, transform, known, now, remaining, veto,
+                expected_count=0):
+         limit = self.mission_limit(known, expected_count)
+-        if remaining < 12. or len(self.attempts) >= limit or not self.supported:
++        if remaining < 12.:
+             return None
+         best = None
+-        for ident, (stamp, origin, angle, pixels) in list(self.supported.items()):
+-            if ident in known or not 0 <= now-stamp <= 30.:
+-                del self.supported[ident]
++        signals = [(ident, row, self.tiers.get(ident, 'soft'), None)
++                   for ident, row in self.supported.items()]
++        if self.fallback:
++            signals.extend((key[0], row, 'archive', key) for key, row in self.archive.items()
++                           if key not in self.checked and now >= self.archive_cooldown.get(key, 0.))
++        for ident, (stamp, origin, angle, pixels), tier, key in signals:
++            if ident in known:
+                 continue
+-            attempts = [a for a in self.attempts if a[0] == ident]
+-            # One speculative approach per mission. A larger native detection can
+-            # still use the normal follow-up budget after the closer viewpoint.
+-            if pixels < 10. and any(item[3] < 10. for item in self.attempts):
+-                continue
+-            if len(attempts) >= MAX_LOOKS_PER_ID:
+-                continue
+-            if attempts:
+-                _, prior_stamp, prior_origin, prior_size = attempts[-1]
+-                if stamp <= prior_stamp or math.dist(prior_origin, origin) < .65 or pixels < 1.12 * prior_size:
++            archived = tier == 'archive'
++            if not archived:
++                if not 0 <= now-stamp <= 30. or len(self.attempts) >= limit:
+                     continue
++                if tier == 'soft' and self.soft_count >= self.soft_limit:
++                    continue
++                attempts = [a for a in self.attempts if a[0] == ident]
++                if pixels < 10. and (any(a[3] < 10. for a in attempts)
++                        or len(self.tiny_angles) >= self.tiny_limit
++                        or any(abs(math.remainder(a-angle, math.tau)) <= .20 for a in self.tiny_angles)):
++                    continue
++                if len(attempts) >= MAX_LOOKS_PER_ID:
++                    continue
++                if attempts:
++                    _, prior_stamp, prior_origin, prior_size = attempts[-1]
++                    if stamp <= prior_stamp or math.dist(prior_origin, origin) < .65 or pixels < 1.12 * prior_size:
++                        continue
+             observer = np.asarray(in_map(('odom', *origin), transform))
+             bearing = angle - transform[2]
+             axis = np.array([math.cos(bearing), math.sin(bearing)])
+@@ -89,9 +132,25 @@
+             # The ray supplies direction only. No depth is assigned to the marker.
+             # Do not drive back to the old camera position, or steer around a
+             # corner to an endpoint on a different, unobserved ray.
+-            for forward in FORWARD_M:
++            forwards = FORWARD_M
++            surface = None
++            if archived:
++                # A cue is only a ray. Use a currently measured first surface
++                # to plan a close stop; never publish this as a landmark range.
++                for distance in np.arange(.35, 8.01, max(.05, grid.resolution)):
++                    xy = observer+distance*axis
++                    cell = grid.index(*xy)
++                    if not grid.inside(*cell):
++                        break
++                    if grid.cells[cell] >= 65:
++                        surface = xy
++                        break
++                if surface is None:
++                    continue
++                forwards = [distance-stand for stand in (.95, 1.15, 1.35)]
++            for forward in forwards:
+                 progress = forward - projected
+-                if progress < .40:
++                if (not archived and progress < .40) or forward < 0.:
+                     continue
+                 for lateral in (0., -.25, .25):
+                     point = observer + forward * axis + lateral * tangent
+@@ -104,22 +163,31 @@
+                     if not .3 <= walk <= min(MAX_ROUTE_M, .25 * (remaining-8.)):
+                         continue
+                     sweep = math.radians(24)
+-                    goal = dict(x=float(point[0]), y=float(point[1]), yaw=bearing-sweep/2,
++                    goal = dict(x=float(point[0]), y=float(point[1]), yaw=bearing,
+                                 r32_kind='named_bearing_relook', face_inspection=True, stationary=False,
+                                 scan_angle=sweep, distance=walk, features=np.array([0., 0., walk, 0., 0.]),
+                                 bearing_advance_id=ident, bearing_stamp=stamp, bearing_origin=origin,
+                                 bearing_pixels=pixels, bearing_progress_m=progress,
++                                archive_surface=None if surface is None else surface.tolist(),
++                                bearing_tier=tier, bearing_yaw=angle, archive_key=key, dispatch_clock=now,
+                                 bearing_attempt_limit=limit, bearing_attempt_number=len(self.attempts)+1)
+                     if veto(goal):
+                         continue
+                     # A print under 14 px is far: prefer the endpoint that gains the most range.
+                     rank = (progress if pixels < 14. else progress / (1.+walk)) / (1.+abs(lateral))
+-                    rank = (pixels >= 10., rank)
++                    rank = (archived, tier == "strong", pixels >= 10., rank)
+                     if best is None or rank > best[0]:
+                         best = rank, goal
+         return best[1] if best else None
+ 
+     def dispatched(self, goal):
+         if 'bearing_advance_id' in goal:
++            if goal.get('archive_key') is not None:
++                self.archive_cooldown[goal['archive_key']] = goal['dispatch_clock'] + 40.
++                return
++            if goal['bearing_pixels'] < 10.:
++                self.tiny_angles.append(goal.get('bearing_yaw', 0.))
++            if goal.get('bearing_tier') == 'soft':
++                self.soft_count += 1
+             self.attempts.append((goal['bearing_advance_id'], goal['bearing_stamp'],
+                                   goal['bearing_origin'], goal['bearing_pixels']))
+--- a/osp_mission/box_orbit.py
++++ b/osp_mission/box_orbit.py
+@@ -75,9 +75,19 @@
+ 
+ class BoxOrbit:
+     def __init__(self):
++        self.max_dist = VIEW_RANGE_M[1]
+         self.boxes = []          # dicts: center (odom), bearings (odom), attempts{sector}, started, blocked[]
+         self.active = None
+         self.last_choice = None
++
++    def set_range(self, limit):
++        if limit < self.max_dist:
++            for item in self.boxes:
++                item['bearings'] = [b for b in item['bearings'] if item['distances'].get(b, math.inf) <= limit]
++                item['blocked'].clear()
++                item['started'] = None
++                item['attempts'].clear()
++        self.max_dist = limit
+ 
+     def box(self, center):
+         center = np.asarray(center, dtype=float)
+@@ -85,7 +95,7 @@
+             if np.linalg.norm(item['center']-center) < SAME_BOX_M:
+                 item['center'] = .8*item['center'] + .2*center
+                 return item
+-        item = dict(center=center, bearings=[], attempts={}, started=None, blocked=[])
++        item = dict(center=center, bearings=[], distances={}, attempts={}, started=None, blocked=[])
+         self.boxes.append(item)
+         return item
+ 
+@@ -99,7 +109,7 @@
+             middle = to_grid(item['center'], transform)
+             ray = robot - middle
+             distance = float(np.linalg.norm(ray))
+-            if not VIEW_RANGE_M[0] <= distance <= VIEW_RANGE_M[1]:
++            if not VIEW_RANGE_M[0] <= distance <= self.max_dist:
+                 continue
+             if abs(wrap(pose[2] - math.atan2(-ray[1], -ray[0]))) > HEADING_TOL:
+                 continue
+@@ -108,8 +118,11 @@
+             if reach >= distance - .2 or not grid.line_clear(robot, middle + reach*direction, allow_unknown=True):
+                 continue
+             bearing = math.atan2(ray[1], ray[0]) + transform[2]
+-            if not any(abs(wrap(bearing-b)) < math.radians(10) for b in item['bearings']):
++            match = next((b for b in item['bearings'] if abs(wrap(b-bearing)) < math.radians(10)), None)
++            if match is None:
+                 item['bearings'].append(bearing)
++                match = bearing
++            item['distances'][match] = min(distance, item['distances'].get(match, math.inf))
+ 
+     def gap(self, item):
+         return largest_gap(item['bearings'] + item['blocked'])
+@@ -121,7 +134,7 @@
+     def pending(self, item, completed, elapsed):
+         if any(np.linalg.norm(item['center']-np.asarray(c)) < SAME_BOX_M for c in completed):
+             return False
+-        if not item['bearings']:
++        if not item['bearings'] and self.max_dist > 1.4:
+             return False          # never looked at: ordinary exploration finds it first
+         if item['started'] is not None and elapsed - item['started'] > SERVICE_S:
+             return False
+@@ -156,7 +169,8 @@
+         goal = dict(x=float(point[0]), y=float(point[1]),
+                     yaw=math.atan2(face[1]-point[1], face[0]-point[0]) - sweep/2,
+                     scan_angle=sweep, face_inspection=True, stationary=False, features=np.zeros(5),
+-                    distance=float(np.linalg.norm(point-np.asarray(pose[:2]))),
++                    distance=float(np.linalg.norm(point-np.asarray(pose[:2]))), route_m=walk,
++                    gain_m=.25*max(1.,self.gap(item)[0]/(math.pi/4)),
+                     r32_kind='interior_surface', box_view_scope='box_orbit', box_orbit=True,
+                     normal_odom=normal_yaw, surface_odom=to_odom(face, transform).tolist(),
+                     surface_map=face.tolist(), batch_box=tuple(item['center']), previous_attempts=0,
+@@ -184,6 +198,9 @@
+                 gap, bearing = self.gap(item)
+                 if gap <= GAP_DONE:
+                     break
++                if bearing is None:
++                    middle = to_grid(item['center'], transform)
++                    bearing = math.atan2(pose[1]-middle[1], pose[0]-middle[0]) + transform[2]
+                 sector = self.sector(bearing)
+                 if item['attempts'].get(sector, 0) >= MAX_ATTEMPTS:
+                     item['blocked'].append(bearing)
+--- a/osp_mission/center_wall.py
++++ b/osp_mission/center_wall.py
+@@ -11,7 +11,6 @@
+ from osp_mission.edge_policy import DIRECTIONS, inside_coverage_range
+ from osp_mission.tracked_faces import TrackedFaces
+ from osp_mission.cluster_exit import ClusterExit
+-from osp_mission.glass_wall_mask import GlassWallMask
+ from osp_mission.marker_cooldown import exploration_gain
+ from osp_mission.white_legs import ThinObstacles
+ from osp_mission.small_return_filter import SmallReturns
+@@ -20,7 +19,8 @@
+ from osp_mission.box_orbit import BoxOrbit
+ from osp_mission.interior_priority import InteriorPriority, hinted
+ from osp_mission.work_rules import RULES, FaceWork
+-from osp_mission.wall_lap import WallLap
++from osp_mission.wall_coverage_map import WallCoverageMap, CoverageLap, nbv_score
++from osp_mission.dwell_peek import recovery_due
+ from osp_mission.region_transit import RegionTransit, route_connected
+ from osp_mission.box_access import box_routes
+ from osp_mission.box_face_recovery import BoxFaceRecovery
+@@ -158,7 +158,11 @@
+         # .51: about four minutes for one lap (the .50 Gazebo lap needed 3.2-3.3 min).
+         # .57: 150 s lap. With the wall look (.55/.56) wall prints were registered at
+         # 88-160 s in most Gazebo runs while laps ran to 240 s, delaying box search.
+-        self.wall_lap = WallLap(budget_fraction=.25, maximum_seconds=150.)
++        self.walls = WallCoverageMap()
++        self.wall_lap = CoverageLap(self.walls)
++        self.wall_seen_max_dist = 2.2
++        self.front_snap = True
++        self.objects = None
+         self.chair_surface_contains = lambda point: False
+         self.region_transit = RegionTransit()
+         self.exploration_routes = None
+@@ -166,7 +170,6 @@
+         self.box_recovery = BoxFaceRecovery()
+         self.marked_boxes = MarkedBoxes()
+         self.cluster = ClusterExit()
+-        self.glass_wall = GlassWallMask()
+         self.thin_obstacles = ThinObstacles()
+         self.small_returns = SmallReturns()
+         self.chair_band_contains = lambda point: False
+@@ -202,8 +205,7 @@
+         targets = pending_approach[1] if pending_approach else {}
+         self.marked_boxes = MarkedBoxes()
+         choices = tuple(choice for choice in choices
+-                        if not self.glass_wall.includes((choice['x'], choice['y']), .8)
+-                        and not self.chair_band_contains((choice['x'], choice['y'])))
++                        if not self.chair_band_contains((choice['x'], choice['y'])))
+         marker_positions = tuple(targets.values())
+         if marker_positions:
+             adjusted = []
+@@ -221,8 +223,11 @@
+         robot_odom = odom_point(pose[:2],transform)
+         self.batch.update(self.batch.centers,
+             [odom_point(point,transform) for point in self.marked_boxes.markers.values()],robot_odom)
+-        self.orbit.observe(self.batch.centers, grid, pose, transform)
+-        samples = self.glass_wall.filter_samples(samples, grid)
++        fallback = recovery_due(elapsed, len(targets))
++        self.bearing_advance.fallback = fallback
++        self.walls.fallback = fallback
++        self.walls.max_dist = 1.4 if fallback else self.wall_seen_max_dist
++        self.orbit.set_range(self.walls.max_dist)
+         self.small_returns.update(grid)
+         unfiltered_count = len(samples)
+         samples = {key: cells for key, cells in samples.items()
+@@ -279,7 +284,7 @@
+         if not probe_only:
+             def jog_excluded(point):
+                 point = (float(point[0]), float(point[1]))
+-                return self.chair_band_contains(point) or self.glass_wall.includes(point, .8)
++                return self.chair_band_contains(point)
+             for face, normal, half_width in wall_jog_faces(grid, pose, jog_excluded):
+                 normal_yaw = math.atan2(normal[1], normal[0]) + transform[2]
+                 anchor = odom_point(face, transform)
+@@ -420,7 +425,7 @@
+             item[1]['surface_map'], item[1]['normal_odom']-transform[2])]
+         candidates['wall'] = [item for item in ordinary_walls if item[1]['wall_coverage_possible']]
+         self.counts = {k:len(v) for k,v in candidates.items()}
+-        self.counts['glass_wall_skipped'] = self.glass_wall.skipped_groups
++        self.counts['glass_wall_skipped'] = 0
+         self.counts['automatic_end_wall_skipped'] = len(weak_walls)-len(ordinary_walls)
+         self.counts['marker_cooled'] = marker_cooled
+         self.counts['thin_surface_skipped'] = thin_skipped
+@@ -430,8 +435,7 @@
+         self.counts['small_return_cells'] = int(self.small_returns.cells.sum())
+         ordered = sorted(candidates['interior'], key=self.batch.rank)
+         before_chair_strip = len(ordered)
+-        ordered = [item for item in ordered if not self.glass_wall.skip_generic(item[1])
+-                   and not self.chair_surface_contains(item[1]['surface_map'])]
++        ordered = [item for item in ordered if not self.chair_surface_contains(item[1]['surface_map'])]
+         self.counts['glass_chair_skipped'] = before_chair_strip - len(ordered)
+         self.counts['interior'] = len(ordered)
+         for _, goal in ordered:
+@@ -443,7 +447,7 @@
+             # Preserve the complete existing wall candidate set for measured
+             # marker bearings, including surfaces normally omitted from coverage.
+             self.survey.progress(samples, grid, viewed, transform, pose, elapsed, DIRECTIONS)
+-            clue = self.bearing_advance.choose(grid, costmap, reachable, nav, distances, pose, transform,
++            clue = self.bearing_advance.choose(grid, costmap, box_safe, nav, box_distances, pose, transform,
+                 self.survey.known, self.weak_clock, duration-elapsed, veto,
+                 expected_count=pending_approach[0].expected_marker_count if pending_approach else 0)
+             if clue is None:
+@@ -457,14 +461,21 @@
+                 self.phase = 'wall' if clue.get('weak_wall') else 'interior'
+                 self.reason = 'wall_marker_evidence'
+                 return clue
+-            if self.wall_lap.phase == 'perimeter':
+-                lap = self.wall_lap.choose(grid, box_distances, pose, transform, elapsed, duration, veto)
+-                if lap is not None:
+-                    self.phase,self.reason='wall','quick_perimeter_pass'
+-                    return lap
+-                if self.wall_lap.phase == 'perimeter':
+-                    self.reason='waiting_for_safe_perimeter'
+-                    return None
++            from osp_mission.box_orbit import to_grid
++            self.walls.track_boxes([to_grid(center, transform) for center in self.batch.centers])
++            wall = self.walls.choose(grid, costmap, box_distances, clearance, pose, elapsed,
++                                     veto, self.objects, self.front_snap) if self.objects is not None else None
++            if self.walls.perimeter and wall is not None:
++                self.phase, self.reason = 'wall', 'perimeter_coverage'
++                return wall
++            orbit = self.orbit.choose(self.batch.centers, self.batch.completed, self.continuity.box,
++                grid, costmap, nav, box_distances, clearance, transform, veto, pose, elapsed)
++            if orbit is not None or wall is not None:
++                options = [g for g in (wall, orbit) if g is not None]
++                chosen = max(options, key=lambda g: nbv_score(g, pose))
++                self.phase = 'wall' if chosen is wall else 'interior'
++                self.reason = 'wall_box_gain_per_second'
++                return chosen
+         # Region resume/escape and object service share this single arbitration.
+         crowded = self.cluster.crowded_centers(elapsed)
+         ranked = [(walk,g) for walk,g in ordered
+@@ -493,14 +504,8 @@
+             self.phase='interior'
+             self.reason='resume_interrupted_face' if resumed.get('box_face_resume') else 'finish_current_box'
+             return resumed
+-        # .70: an unseen side of a box (the one being served first) before leaving boxes.
+-        orbit = self.orbit.choose(self.batch.centers, self.batch.completed, self.continuity.box,
+-            grid, costmap, nav, box_distances, clearance, transform, veto, pose, elapsed)
+-        if orbit is not None:
+-            self.phase, self.reason = 'interior', 'box_orbit_side'
+-            return orbit
+         recovery = self.box_recovery.choose(grid,costmap,box_safe,nav,box_distances,clearance,
+-            pose,transform,veto,ranked,elapsed,duration,self.glass_wall.in_zone)
++            pose,transform,veto,ranked,elapsed,duration,self.chair_band_contains)
+         if recovery is not None and self.continuity.available(recovery,elapsed):
+             self.phase,self.reason='interior','box_safe_retry'
+             return recovery
+@@ -599,6 +604,7 @@
+ 
+     def dispatched(self, goal, elapsed):
+         self.work.dispatched(goal)
++        self.walls.dispatched(goal, elapsed)
+         self.wall_lap.dispatched(goal)
+         self.continuity.dispatched(dict(goal, face_dispatch_elapsed=elapsed), elapsed)
+         self.region_transit.dispatched(goal, elapsed, self.joint.robot_xy)
+--- a/osp_mission/detector.py
++++ b/osp_mission/detector.py
+@@ -12,7 +12,7 @@
+ from rclpy.duration import Duration
+ from rclpy.qos import QoSProfile,ReliabilityPolicy,qos_profile_sensor_data
+ from cv_bridge import CvBridge
+-from sensor_msgs.msg import Image, CameraInfo, LaserScan
++from sensor_msgs.msg import Image, CompressedImage, CameraInfo, LaserScan
+ from geometry_msgs.msg import PointStamped
+ from visualization_msgs.msg import Marker, MarkerArray
+ from std_msgs.msg import String
+@@ -21,6 +21,7 @@
+ import message_filters
+ from osp_mission.hybrid_geometry import preview_geometry
+ from osp_mission.marker_relook import VisualRange, sight_in_odom
++from osp_mission.relook_timing import ExposureRate, normalized_edge
+ from osp_mission.marker_pair import SeparateMarkers, decode
+ from osp_mission.edge_print import edge_print
+ from osp_mission.landmark_identity import resolved_ids
+@@ -33,7 +34,7 @@
+         super().__init__('aruco_detector')
+         defaults={'rgb_topic':'oakd/rgb/preview/image_raw','depth_topic':'oakd/rgb/preview/depth',
+                   'camera_info_topic':'oakd/rgb/preview/camera_info','scan_topic':'scan',
+-                  'map_frame':'map','odom_frame':'odom','base_frame':'base_link','confirmations':3,'min_marker_pixels':18,'survey_distant_enabled':True}
++                  'map_frame':'map','odom_frame':'odom','base_frame':'base_link','confirmations':3,'min_marker_pixels':18,'survey_distant_enabled':True,'rgb_compressed':False}
+         for k,v in defaults.items(): self.declare_parameter(k,v)
+         self.p=lambda k:self.get_parameter(k).value
+         self.tf=Buffer(); self.listener=TransformListener(self.tf,self)
+@@ -75,7 +76,11 @@
+         self.create_subscription(CameraInfo,self.p('camera_info_topic'),self.on_info,latest_image)
+         self.create_subscription(LaserScan,self.p('scan_topic'),self.on_scan,qos_profile_sensor_data)
+         self.create_subscription(Image,self.p('depth_topic'),self.on_depth,latest_image)
+-        self.create_subscription(Image,self.p('rgb_topic'),self.enqueue_rgb,latest_image)
++        self.rate = ExposureRate()
++        if self.p('rgb_compressed'):
++            self.create_subscription(CompressedImage,self.p('rgb_topic'),self.on_jpeg,latest_image)
++        else:
++            self.create_subscription(Image,self.p('rgb_topic'),self.enqueue_rgb,latest_image)
+         self.create_timer(.02,self.drain_rgb)
+         self.separate_markers=SeparateMarkers()
+         self.dictionary=cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_ARUCO_ORIGINAL)
+@@ -159,6 +164,15 @@
+             min_edge_pixels=pixels), allow_nan=False)))
+         self.diagnostics['distant_hints'] = self.diagnostics.get('distant_hints', 0) + 1
+ 
++    def on_jpeg(self, msg):
++        gray = cv2.imdecode(np.frombuffer(msg.data, np.uint8), cv2.IMREAD_GRAYSCALE)
++        if gray is None:
++            self.diagnostics['errors'] += 1
++            return
++        frame = self.bridge.cv2_to_imgmsg(gray, encoding='mono8')
++        frame.header = msg.header
++        self.enqueue_rgb(frame)
++
+     def enqueue_rgb(self,msg):
+         if self.info is None:return
+         if (self.info.width,self.info.height)!=(msg.width,msg.height):
+@@ -199,19 +213,20 @@
+                 self.get_logger().debug(f'White patch projection unavailable: {exc}')
+             small=[]
+             native = []
+-            tiny = []
+-            corners,ids=decode(image,self.dictionary,small,native,tiny)
+-            if tiny:
++            raw_cues, ranged_tiny = [], []
++            fps = self.rate.observe(Time.from_msg(msg.header.stamp).nanoseconds/1e9)
++            corners,ids=decode(image,self.dictionary,small,native,cue_rows=raw_cues,ranged_tiny=ranged_tiny)
++            if raw_cues:
+                 try:
+                     stamp = Time.from_msg(msg.header.stamp)
+                     optical = self.tf.lookup_transform(self.p('odom_frame'), msg.header.frame_id, stamp).transform
+-                    for ident, uv, pixels in tiny:
++                    for ident, uv, pixels, verified in raw_cues:
+                         norm = cv2.undistortPoints(np.float64([[uv]]), np.asarray(k).reshape(3,3),
+                                                    np.asarray(self.info.d))[0,0]
+                         origin, direction = sight_in_odom(optical, np.r_[norm, 1.])
+                         cue = dict(source='native_without_range', id=ident, stamp=stamp.nanoseconds/1e9,
+                                    origin_odom=origin[:2].tolist(), yaw_odom=math.atan2(direction[1], direction[0]),
+-                                   pixels=pixels)
++                                   pixels=pixels, verified=bool(verified), fps=fps)
+                         self.bearing_pub.publish(String(data=json.dumps(cue, allow_nan=False)))
+                 except Exception as exc:
+                     self.get_logger().debug(f'Tiny print ray unavailable: {exc}')
+@@ -252,19 +267,21 @@
+                                   min_edge_pixels=10. if hardware else 0.)
+                 except Exception as exc:
+                     self.get_logger().debug(f'Anonymous print projection unavailable: {exc}')
+-            if ids is None:
++            if ids is None and not ranged_tiny:
+                 return
++            ranged_quads = [(q, i, False) for q, i in zip(corners, ids.flatten())] if ids is not None else []
++            ranged_quads.extend((q, i, True) for i, q in ranged_tiny)
+             # CameraInfo distortion is applied before back projection.
+-            for c,ident in zip(corners,ids.flatten()):
++            for c,ident,only_relook in ranged_quads:
+                 try:
+                     key=str(int(ident));self.diagnostics['decoded'][key]=self.diagnostics['decoded'].get(key,0)+1
+                     edges=np.linalg.norm(c[0]-np.roll(c[0],1,axis=0),axis=1)
+                     detail=self.id_diagnostics.setdefault(key,{})
+                     detail.update(last_min_edge_pixels=float(edges.min()),last_stamp=msg.header.stamp.sec+msg.header.stamp.nanosec/1e9)
+-                    provisional = edges.min()<self.p('min_marker_pixels')
++                    provisional = only_relook or edges.min()<self.p('min_marker_pixels')
+                     if provisional:
+                         self.reject(ident,'small')
+-                        if edges.min() < MIN_CANDIDATE_EDGE_PX:continue
++                        if not only_relook and normalized_edge(edges.min(), msg.width) < MIN_CANDIDATE_EDGE_PX:continue
+                     if np.any(c[0][:,0]<4) or np.any(c[0][:,1]<4) or np.any(c[0][:,0]>msg.width-5) or np.any(c[0][:,1]>msg.height-5): self.reject(ident,'border');continue
+                     uv=c[0].mean(axis=0)
+                     normalized=cv2.undistortPoints(np.array([[uv]],dtype=np.float64),
+@@ -295,19 +312,9 @@
+                             self.diagnostics['multiview_ranges'] = self.diagnostics.get('multiview_ranges', 0) + 1
+                     if xyz is None:
+                         self.reject(ident,'no_range')
+-                        if edges.min() < 10.:
++                        if normalized_edge(edges.min(), msg.width) < 10.:
+                             # Unranged tiny quads already feed the anonymous wall-bearing tracker.
+                             continue
+-                        if any(i == ident and np.array_equal(q, c) for i, q, _ in native):
+-                            try:
+-                                optical = self.tf.lookup_transform(self.p('odom_frame'), frame, stamp).transform
+-                                origin, direction = sight_in_odom(optical, ray)
+-                                self.bearing_pub.publish(String(data=json.dumps(dict(
+-                                    source='native_without_range', stamp=stamp.nanoseconds/1e9, id=int(ident),
+-                                    origin_odom=origin[:2].tolist(), yaw_odom=math.atan2(direction[1], direction[0]),
+-                                    pixels=float(edges.min())), allow_nan=False)))
+-                            except Exception as exc:
+-                                self.get_logger().debug(f'Unranged print ray unavailable: {exc}')
+                         try:
+                             self.distant_sighting(int(ident), c, native, ray, float(edges.min()), frame, stamp)
+                         except Exception as exc:
+@@ -343,7 +350,8 @@
+                     if provisional:
+                         # A candidate requests a closer view. It never enters the
+                         # recognition history, targets, map output or approach log.
+-                        if self.provisional.observe(ident,pos,stamp.nanoseconds/1e9,float(edges.min())):
++                        if self.provisional.observe(ident,pos,stamp.nanoseconds/1e9,
++                                normalized_edge(edges.min(), msg.width), verified_tiny=only_relook):
+                             evidence=dict(stamp=stamp.nanoseconds/1e9,id=ident,map_point=pos.tolist(),
+                                 min_edge_pixels=float(edges.min()),provisional=True,
+                                 camera_origin_map=[tr.transform.translation.x,tr.transform.translation.y,tr.transform.translation.z],
+--- /dev/null
++++ b/osp_mission/dwell_peek.py
+@@ -0,0 +1,76 @@
++"""A Nav2 spin is always followed by a new stopped exposure window."""
++import math
++from collections import deque
++
++
++class ExposureMotion:
++    def __init__(self):
++        self.samples = deque(maxlen=128)
++
++    def add(self, stamp, speed, omega):
++        self.samples.append((stamp, abs(speed), abs(omega)))
++
++    def at(self, stamp):
++        if self.samples:
++            t, v, w = min(self.samples, key=lambda p: abs(stamp-p[0]))
++            if abs(t-stamp) <= .16:
++                return v, w
++        return math.inf, math.inf
++
++
++class DwellPeek:
++    def __init__(self, enabled=True, degrees=18.):
++        self.enabled = enabled
++        self.angle = math.radians(degrees)
++        self.goal = None
++        self.phase = 'idle'
++
++    def stop(self, now, fps, stage=0):
++        self.stage = stage
++        self.phase = 'hold'
++        self.start = now
++        self.until = now + (max(.35, 2.5/max(fps, 2.)) if stage == 0 else .35)
++        self.frames = set()
++
++    def arrive(self, goal, now, fps):
++        self.goal = goal
++        self.stop(now, fps)
++
++    def frame(self, stamp, motion):
++        if self.phase == 'hold' and stamp >= self.start and motion[0] <= .04 and motion[1] <= .12:
++            self.frames.add(stamp)
++
++    def hit(self, ident, stamp, motion):
++        if self.phase != 'hold' or stamp < self.start or motion[0] > .04 or motion[1] > .12:
++            return False
++        if self.goal.get('bearing_advance_id', ident) != ident:
++            return False
++        self.phase = 'idle'
++        return True
++
++    def tick(self, now):
++        if self.phase != 'hold':
++            return None
++        if now < self.until or (len(self.frames) < 2 and now < self.until+1.):
++            return 0.
++        if self.stage == 2 or not self.enabled:
++            self.phase = 'idle'
++            return None
++        self.phase = 'spin'
++        # The second viewing orientation is +angle relative to the arrival yaw.
++        return -self.angle if not self.stage else 2*self.angle
++
++    def spun(self, success, now, fps):
++        if self.phase == 'spin' and success:
++            self.stop(now, fps, self.stage+1)
++        else:
++            self.phase = 'idle'
++
++
++def needs_dwell(goal):
++    return bool(goal and (goal.get('face_inspection') or goal.get('white_leg')
++                          or 'bearing_advance_id' in goal or goal.get('wall_lap')))
++
++
++def recovery_due(elapsed, registered, expected=3):
++    return elapsed >= 420. and registered < expected
+--- a/osp_mission/graph_landmarks.py
++++ b/osp_mission/graph_landmarks.py
+@@ -50,7 +50,7 @@
+             angle=scan[7]-scan[4];c,s=math.cos(angle),math.sin(angle)
+             relative=point[:2]-scan[2:4]
+             mapped=scan[5:7]+np.array([[c,-s],[s,c]])@relative
+-            rows.append(dict(stamp=stamp,node_id=int(scan[0]),scan_stamp=float(scan[1]),point=mapped.tolist()))
++            rows.append(dict(stamp=stamp,node_id=int(scan[0]),scan_stamp=float(scan[1]),point=mapped.tolist(),stopped=value.get('stopped') is True))
+         except (ValueError,TypeError,KeyError,IndexError):
+             rejected['malformed_observation']=rejected.get('malformed_observation',0)+1
+     reports=[]
+@@ -62,7 +62,7 @@
+             nodes={row['node_id'] for row in inliers}
+             record.update(inlier_observations=len(inliers),distinct_scan_nodes=len(nodes))
+             if len(inliers)>=3 and len(nodes)>=3:
+-                point=np.median([row['point'] for row in inliers],axis=0)
++                point=np.median([row['point'] for row in inliers for _ in range(2 if row['stopped'] else 1)],axis=0)
+                 record.update(applied=True,point=point.tolist(),shift_m=float(np.linalg.norm(point-final[ident])),
+                     observations=inliers)
+                 final[ident]=tuple(map(float,point))
+--- /dev/null
++++ b/osp_mission/live_mask.py
+@@ -0,0 +1,39 @@
++"""Publish replacement map-frame keepout rasters for both Nav2 costmaps."""
++import numpy as np
++from nav2_msgs.msg import CostmapFilterInfo
++from nav_msgs.msg import OccupancyGrid
++from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
++
++
++class LiveMask:
++    def __init__(self, node):
++        qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
++                         reliability=ReliabilityPolicy.RELIABLE)
++        self.pub = node.create_publisher(OccupancyGrid, 'mission/live_mask', qos)
++        info_pub = node.create_publisher(CostmapFilterInfo, 'mission/live_mask_info', qos)
++        info = CostmapFilterInfo()
++        info.header.frame_id = node.p('map_frame')
++        info.filter_mask_topic = self.pub.topic_name
++        info.multiplier = 1.
++        info_pub.publish(info)
++        self.previous = None
++
++    def publish(self, msg, cells):
++        signature = (cells.shape, msg.info.resolution, str(msg.info.origin), cells.tobytes())
++        if self.previous == signature:
++            return
++        self.previous = signature
++        mask = OccupancyGrid()
++        mask.header, mask.info = msg.header, msg.info
++        mask.data = (cells.astype(np.int8)*100).ravel().tobytes()
++        self.pub.publish(mask)
++
++
++def configure(nav, namespace=''):
++    for name in ('local_costmap','global_costmap'):
++        params = nav[name][name]['ros__parameters']
++        filters = params.setdefault('filters', [])
++        filters.append('live_geometry')
++        params['live_geometry'] = dict(plugin='nav2_costmap_2d::KeepoutFilter', enabled=True,
++                                       filter_info_topic='/'+'/'.join(v for v in (namespace.strip('/'),'mission/live_mask_info') if v))
++        params['inflation_layer']['inflation_radius'] = .30
+--- /dev/null
++++ b/osp_mission/live_obstacles.py
+@@ -0,0 +1,82 @@
++"""Metric occupancy components and scan-aged thin returns, in the live map frame."""
++import math
++
++import numpy as np
++from scipy import ndimage
++from scipy.spatial import cKDTree
++
++
++def disk(radius, resolution):
++    n = math.ceil(radius/resolution)
++    y, x = np.ogrid[-n:n+1, -n:n+1]
++    return x*x + y*y <= (radius/resolution+1e-8)**2
++
++
++class LiveObjects:
++    def __init__(self, grid):
++        self.grid = grid
++        labels, count = ndimage.label(grid.cells >= 65, np.ones((3, 3)))
++        classes = np.zeros(count+1, np.uint8)
++        centers, ids = [], []
++        for ident, region in enumerate(ndimage.find_objects(labels), 1):
++            extent = max(s.stop-s.start for s in region)*grid.resolution
++            if extent >= .30-1e-9:
++                classes[ident] = 1
++            elif extent < .25-1e-9:
++                pixels = np.argwhere(labels[region] == ident).mean(axis=0)
++                centers.append(grid.world(*(pixels + [s.start for s in region])))
++                ids.append(ident)
++        if ids:
++            neighbors = cKDTree(centers).query_ball_point(centers, .50+1e-9)
++            for ident, group in zip(ids, neighbors):
++                others = len(group)-1
++                classes[ident] = 3 if others >= 3 else 2 if others <= 1 else 0
++        self.surface = classes[labels] == 1
++        self.legs = classes[labels] == 2
++        dense = classes[labels] == 3
++        self.virtual = np.zeros_like(dense)
++        if dense.any():
++            # Give point returns a physical footprint before the 40 cm closing;
++            # otherwise erosion can collapse a single row back into points.
++            seeds = ndimage.binary_dilation(dense, structure=disk(.12, grid.resolution))
++            self.virtual = ndimage.binary_closing(seeds, structure=disk(.40, grid.resolution)) | seeds
++            self.virtual = ndimage.binary_fill_holes(self.virtual)
++        self.chair_distance = (ndimage.distance_transform_edt(~self.virtual)*grid.resolution
++                               if dense.any() else np.full(dense.shape, np.inf))
++
++    def chair(self, point, margin=0.):
++        cell = self.grid.index(*point)
++        return self.grid.inside(*cell) and self.chair_distance[cell] <= margin
++
++
++class ThinMemory:
++    def __init__(self, ttl=2.5):
++        self.ttl = ttl
++        self.rows = {}
++        self.stamp = -math.inf
++
++    def update(self, stamp, robot, hits):
++        if stamp <= self.stamp:
++            return
++        self.stamp = stamp
++        if self.ttl <= 0:
++            self.rows.clear()
++            return
++        observed = {tuple(round(float(v)/.10) for v in xy) for xy in hits}
++        for key, (last, misses) in list(self.rows.items()):
++            near = math.dist(robot, [v*.10 for v in key]) <= .50
++            if key not in observed:
++                if stamp-last >= self.ttl or (near and misses+1 >= 2):
++                    del self.rows[key]
++                else:
++                    self.rows[key] = last, misses+1
++        for key in observed:
++            self.rows[key] = stamp, 0
++
++    def mask(self, grid, now):
++        mask = np.zeros(grid.cells.shape, bool)
++        for key, (stamp, _) in self.rows.items():
++            cell = grid.index(*(v*.10 for v in key))
++            if 0 <= now-stamp < self.ttl and grid.inside(*cell):
++                mask[cell] = True
++        return mask
+--- a/osp_mission/marker_pair.py
++++ b/osp_mission/marker_pair.py
+@@ -1,5 +1,6 @@
+ """Verify small Original tags and retain independently observed neighbours."""
+ import itertools
++from osp_mission.relook_timing import normalized_edge
+ from osp_mission.warped_marker import decode_rejected
+ from osp_mission.provisional_marker_cues import MIN_CANDIDATE_EDGE_PX
+ 
+@@ -41,9 +42,9 @@
+     return area > 0
+ 
+ 
+-def decode(image, dictionary, small=None, native=None, tiny=None):
++def decode(image, dictionary, small=None, native=None, tiny=None, cue_rows=None, ranged_tiny=None):
+     results = []
+-    for scale in (1, 2):
++    for scale in ((1,) if image.shape[1] >= 1000 else (1, 2)):
+         frame = image if scale == 1 else cv2.resize(
+             image, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+         corners, ids, rejected = cv2.aruco.detectMarkers(frame, dictionary)
+@@ -60,12 +61,21 @@
+             edge = np.linalg.norm(quad[0] - np.roll(quad[0], 1, axis=0), axis=1).min()
+             # A small native decode can request a second view. Keep it out of
+             # the recognised/ranged detections and exclude image-edge fragments.
+-            if scale == 1 and tiny is not None and 5. <= edge < 10.:
+-                pts = quad.reshape(4, 2)
+-                if ((pts >= 4).all() and (pts <= (image.shape[1]-5, image.shape[0]-5)).all()
+-                        and printed_pattern_matches(image, quad, int(ident), dictionary)):
+-                    tiny.append((int(ident), pts.mean(axis=0), float(edge)))
+-            if edge < MIN_CANDIDATE_EDGE_PX or not printed_pattern_matches(image, quad, int(ident), dictionary):
++            size = normalized_edge(edge, image.shape[1])
++            if size < 5.:
++                continue
++            verified = printed_pattern_matches(image, quad, int(ident), dictionary)
++            pts = quad.reshape(4, 2)
++            interior = (pts >= 4).all() and (pts <= (image.shape[1]-5, image.shape[0]-5)).all()
++            if scale == 1 and interior:
++                if tiny is not None and size < 10. and verified:
++                    tiny.append((int(ident), pts.mean(axis=0), size))
++                if (ranged_tiny is not None and verified and size < MIN_CANDIDATE_EDGE_PX
++                        and image.shape[1] > 250 and edge >= MIN_CANDIDATE_EDGE_PX):
++                    ranged_tiny.append((int(ident), quad))
++                if cue_rows is not None:
++                    cue_rows.append((int(ident), pts.mean(axis=0), size, verified))
++            if size < MIN_CANDIDATE_EDGE_PX or not verified:
+                 continue
+             if scale == 1 and native is not None:
+                 native.append((int(ident), quad, float(edge)))
+--- a/osp_mission/mission.py
++++ b/osp_mission/mission.py
+@@ -53,6 +53,12 @@
+ from osp_mission.exploration_memory import ExplorationMemory
+ from osp_mission.action_priority import SENSOR_REASONS, priority
+ from osp_mission.near_pass_runtime import NearPassRuntime
++from osp_mission.live_obstacles import LiveObjects, ThinMemory
++from osp_mission.live_mask import LiveMask
++from osp_mission.relook_timing import ExposureRate
++from osp_mission.dwell_peek import DwellPeek, ExposureMotion, needs_dwell, recovery_due
++from osp_mission.r32_drive import grid_from_message
++from osp_mission.adaptive_faces import indices
+ from osp_mission.general_route import inspectable_route
+ 
+ 
+@@ -61,6 +67,8 @@
+         super().__init__('mission')
+         for k,v in {'duration':600.,'expected_marker_count':3,'output_dir':str(Path.home()/'simul/results'),
+                     'map_frame':'map','base_frame':'base_link','odom_frame':'odom','scan_topic':'scan',
++                    'wall_front_snap':True,'wall_seen_max_dist':2.2,'thin_obstacle_ttl_s':2.5,
++                    'peek_enabled':True,'peek_degrees':18.,'progress_timeout':7.,'tiny_limit':4,'soft_limit':3,
+                     'survey_reference_marker_m':.14,'survey_readable_pixels':18.,'survey_distant_enabled':True,
+                     'undock':False,'policy_file':'','planner':'legacy','require_drive_controller':False,'planner_start_ignore_radius_m':0.,'navigation_flow_enabled':True,'allow_mid_route_wall_inspection':False}.items(): self.declare_parameter(k,v)
+         self.p=lambda k:self.get_parameter(k).value
+@@ -104,6 +112,16 @@
+         self.spin=ActionClient(self,Spin,'spin'); self.undock=ActionClient(self,Undock,'undock')
+         self.nav2_state=Nav2Readiness(self)
+         self.drive_state=DriveReadiness(self) if self.p('require_drive_controller') else None
++        self.rate = ExposureRate()
++        self.motion = ExposureMotion()
++        self.dwell = DwellPeek(self.p('peek_enabled'), self.p('peek_degrees'))
++        self.inspection_goal = None
++        self.live_objects = None
++        self.live_mask = LiveMask(self) if self.edge_mode else None
++        self.thin = ThinMemory(self.p('thin_obstacle_ttl_s'))
++        self.strong_interrupt_at = {}
++        self.recovery_active = False
++        self.create_subscription(Odometry, 'odom', self.on_motion, qos_profile_sensor_data)
+         self.wheel_stamp=None
+         if self.drive_state is not None:
+             self.create_subscription(Odometry,'wheel/odom',self.on_wheel_odom,qos_profile_sensor_data)
+@@ -132,6 +150,10 @@
+         self.contact_pending=False
+         self.hybrid=Hybrid() if self.edge_mode else None
+         if self.hybrid is not None:
++            self.hybrid.schedule.bearing_advance.tiny_limit = self.p('tiny_limit')
++            self.hybrid.schedule.bearing_advance.soft_limit = self.p('soft_limit')
++            self.hybrid.schedule.front_snap = self.p('wall_front_snap')
++            self.hybrid.schedule.wall_seen_max_dist = self.p('wall_seen_max_dist')
+             self.create_subscription(String, 'mission/distant_marker_hint', self.on_distant_hint, 5)
+             self.hybrid.schedule.survey.reference_m = self.p('survey_reference_marker_m')
+             self.hybrid.schedule.survey.readable_px = self.p('survey_readable_pixels')
+@@ -222,7 +244,16 @@
+         if cue.get('source') == 'native_without_range':
+             if self.state == 'running' and self.hybrid is not None:
+                 try:
+-                    self.hybrid.schedule.bearing_advance.observe(cue, clock)
++                    tier = self.hybrid.schedule.bearing_advance.observe(cue, clock)
++                    ident = cue['id']
++                    if (tier == 'strong' and ident not in self.targets and self.goal_handle
++                            and self.kind == 'nav' and not self.cancel_reason and not self.contact_pending
++                            and not self.recovery_pending and not self.contact_inspection.phase
++                            and not self.hybrid.active_print_priority
++                            and ident != (self.inspection_goal or {}).get('bearing_advance_id')
++                            and clock-self.strong_interrupt_at.get(ident, -math.inf) >= 12.):
++                        self.strong_interrupt_at[ident] = clock
++                        self.cancel_action('marker_hint')
+                 except (TypeError, ValueError, KeyError, OverflowError) as exc:
+                     self.get_logger().debug(f'Invalid native print bearing: {exc}')
+             return
+@@ -303,7 +334,27 @@
+             if self.goal_handle or self.pending:self.cancel_action('bump_contact')
+             else:self.contact_pending=False
+             self.zero()
+-    def on_map(self,m): self.map=m
++    def on_map(self, m):
++        self.map = m
++        if self.hybrid is not None:
++            grid = grid_from_message(m)
++            self.live_objects = LiveObjects(grid)
++            self.hybrid.schedule.walls.update(grid, self.live_objects)
++            self.publish_mask()
++
++    def publish_mask(self):
++        objects = self.live_objects
++        if objects is not None:
++            now = self.get_clock().now().nanoseconds/1e9
++            self.live_mask.publish(self.map, objects.virtual | self.thin.mask(objects.grid, now))
++
++    def on_motion(self, m):
++        twist = m.twist.twist
++        self.motion.add(Time.from_msg(m.header.stamp).nanoseconds/1e9,
++                        math.hypot(twist.linear.x, twist.linear.y), twist.angular.z)
++
++    def clock_seconds(self):
++        return self.get_clock().now().nanoseconds/1e9
+     def on_wheel_odom(self,m):
+         self.wheel_stamp=Time.from_msg(m.header.stamp).nanoseconds/1e9
+     def on_scan(self,m):
+@@ -317,6 +368,24 @@
+             angle=math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
+             self.rear_clear=rear_clear(m,(tr.transform.translation.x,tr.transform.translation.y,angle))
+         except Exception:pass
++        if getattr(self, 'live_objects', None) is not None:
++            try:
++                t = self.tf.lookup_transform(self.p('map_frame'), m.header.frame_id, Time.from_msg(m.header.stamp)).transform
++                q = t.rotation
++                yaw = math.atan2(2*(q.w*q.z+q.x*q.y), 1-2*(q.y*q.y+q.z*q.z))
++                robot = np.array([t.translation.x, t.translation.y])
++                rs = np.asarray(m.ranges)
++                valid = np.flatnonzero(np.isfinite(rs) & (rs>m.range_min) & (rs<m.range_max))
++                angles = m.angle_min + valid*m.angle_increment + yaw
++                hits = robot + rs[valid,None]*np.column_stack((np.cos(angles),np.sin(angles)))
++                objects = self.live_objects
++                r,c = indices(objects.grid,hits)
++                inside = (r>=0)&(c>=0)&(r<objects.legs.shape[0])&(c<objects.legs.shape[1])
++                hits = hits[inside][objects.legs[r[inside],c[inside]]]
++                self.thin.update(self.scan_stamp, robot, hits)
++                self.publish_mask()
++            except Exception as exc:
++                self.get_logger().debug(f'Thin scan transform unavailable: {exc}')
+         if self.surface_mode:return
+         if self.last_scan-self.last_view<.8: return
+         self.last_view=self.last_scan
+@@ -343,6 +412,18 @@
+             self.camera_diagnostics['duplicate']+=1;return
+         # A decoded frame is alive even if its exact-time TF has not arrived yet.
+         # Only observe_camera() may credit inspected surfaces.
++        if hasattr(self, 'rate'):
++            self.rate.observe(seconds)
++            self.dwell.frame(seconds, self.motion.at(seconds))
++            goal = self.dwell.goal or {}
++            if (self.dwell.phase == 'hold' and len(self.dwell.frames) >= 2 and
++                    goal.get('archive_key') is not None and goal.get('archive_surface') is not None):
++                try:
++                    base = self.tf.lookup_transform(self.p('map_frame'),self.p('base_frame'),stamp).transform.translation
++                    if math.dist((base.x,base.y),goal['archive_surface']) <= 1.5:
++                        self.hybrid.schedule.bearing_advance.checked.add(goal['archive_key'])
++                except Exception as exc:
++                    self.get_logger().debug(f'Archive dwell pose unavailable: {exc}')
+         self.camera_stamp=seconds;self.pending_camera=m
+         self.inspection_camera=(float(m.k[0]),2*math.atan(m.width/(2*m.k[0])))
+         self.inspection_camera_frame=m.header.frame_id
+@@ -386,6 +467,14 @@
+                     from osp_mission.r32_drive import grid_from_message
+                     from osp_mission.wall_route import yaw as map_yaw
+                     mt=self.tf.lookup_transform('odom',self.p('map_frame'),stamp).transform
++                    if hasattr(self, 'motion'):
++                        schedule = self.hybrid.schedule
++                        omega = self.motion.at(exposure)[1]
++                        cam = self.wall_camera_sample[1:]
++                        schedule.walls.observe(exposure, cam, self.inspection_camera[1], omega)
++                        if omega <= .25:
++                            schedule.orbit.observe(schedule.batch.centers, grid_from_message(grid), cam,
++                                (mt.translation.x,mt.translation.y,map_yaw(mt.rotation)))
+                     views.observe(grid_from_message(grid),(camera.transform.translation.x,camera.transform.translation.y,yaw),
+                                   endpoints,(mt.translation.x,mt.translation.y,map_yaw(mt.rotation)),
+                                   exposure,2*math.atan(m.width/(2*m.k[0])))
+@@ -401,6 +490,15 @@
+             evidence=json.loads(m.data)
+             self.graph_observations.append({key:evidence.get(key) for key in
+                 ('id','stamp','odom_point','min_edge_pixels','provisional')})
++            if hasattr(self, 'motion'):
++                stamp = float(evidence['stamp'])
++                motion = self.motion.at(stamp)
++                self.graph_observations[-1]['stopped'] = motion[0] <= .04 and motion[1] <= .12
++                if not evidence.get('provisional') and self.dwell.hit(int(evidence['id']), stamp, motion):
++                    key = self.dwell.goal.get('archive_key')
++                    if key is not None and evidence.get('close_base_xy') is not None:
++                        self.hybrid.schedule.bearing_advance.checked.add(key)
++                    self.scan_after = False
+             del self.graph_observations[:-30000]
+             stamp=float(evidence['stamp'])
+             tr=self.tf.lookup_transform(self.p('map_frame'),self.p('base_frame'),Time(seconds=stamp))
+@@ -613,6 +711,10 @@
+             if self.kind=='undock':self.finish('undock_request_failed')
+             return
+         if not handle.accepted:
++            if self.kind == 'peek_spin':
++                self.dwell.phase = 'idle'
++                self.zero()
++                return
+             if guard is not None and guard.action:
+                 guard.result(False,self.now());self.contact_pending=False;return
+             self.contact_pending=False
+@@ -670,6 +772,10 @@
+                 # NavigationFlow owns timed failure exclusions.
+                 flow=getattr(self,'navigation_flow',None)
+                 if flow is not None:flow.record_navigation_result(result.status,'bump_contact',self.now())
++            return
++        if self.kind == 'peek_spin':
++            self.dwell.spun(result.status == 4, self.clock_seconds(), self.rate.fps)
++            self.zero()
+             return
+         if self.kind == 'startup_spin':
+             travelled = abs(self.spin_progress)
+@@ -719,6 +825,11 @@
+             lap = getattr(schedule,'wall_lap',None)
+             # Successful observations are remembered with orientation, never banned.
+             self.scan_after = result.status==4 and not (lap is not None and lap.last_was_lap)
++            if result.status == 4 and needs_dwell(getattr(self,'inspection_goal',None)):
++                self.dwell.arrive(self.inspection_goal, self.clock_seconds(), self.rate.fps)
++                self.face_look.clear('dwell_arrival')
++                self.scan_after = False
++                self.zero()
+             if result.status!=4 and getattr(self,'marker_look',None) is not None:self.marker_look.clear('navigation_failed')
+             if result.status!=4 and getattr(self,'face_look',None) is not None:self.face_look.clear('navigation_failed')
+         elif self.kind=='spin' and result.status!=4:
+@@ -897,6 +1008,16 @@
+         if getattr(self,'near_pass',None) is not None:self.near_pass.poll()
+         guard=getattr(self,'contact_inspection',None)
+         now=self.now()
++        if hasattr(self,'recovery_active') and self.hybrid is not None and not self.recovery_active and recovery_due(now-self.started,len(self.targets)):
++            self.recovery_active = True
++            self.hybrid.schedule.bearing_advance.fallback = True
++            self.hybrid.schedule.walls.max_dist = 1.4
++            self.hybrid.schedule.orbit.set_range(1.4)
++            if (self.goal_handle and self.kind == 'nav' and not self.cancel_reason and not self.contact_pending
++                    and not self.recovery_pending and not (guard and guard.phase)
++                    and not getattr(self.hybrid, 'active_print_priority', False)):
++                self.cancel_action('marker_hint')
++                return
+         if getattr(self, 'kind', '') == 'startup_spin' and (self.goal_handle or self.pending):
+             if now-self.action_start > 35. and not self.cancel_reason:
+                 self.cancel_action('action_timeout')
+@@ -931,10 +1052,32 @@
+                     self.scan_after = False
+                     self.resume_action = None
+                     self.plan_after = now
++                    if hasattr(self, 'dwell'):
++                        self.dwell.phase = 'idle'
+                     self.get_logger().info(f'Reassessing exploration for registered IDs {sorted(unresolved)}')
+                     if busy:
+                         self.cancel_action('registered_marker')
+                         return
++        dwell = getattr(self, 'dwell', None)
++        if dwell and dwell.phase != 'idle':
++            if self.contact_pending or self.recovery_pending or (guard and (guard.pressed or guard.phase)):
++                dwell.phase = 'idle'
++            elif self.goal_handle or self.pending:
++                if now-self.action_start > 8. and not self.cancel_reason:
++                    self.cancel_action('peek_timeout')
++                return
++            else:
++                turn = dwell.tick(self.clock_seconds())
++                if turn is not None:
++                    self.zero()
++                    if turn and now >= self.spin_blocked_until:
++                        g = Spin.Goal()
++                        g.target_yaw = turn
++                        g.time_allowance.sec = 7
++                        self.send(self.spin, g, 'peek_spin')
++                    elif turn:
++                        dwell.phase = 'idle'
++                    return
+         if getattr(self, 'readable_cue', None) and self.follow_readable_cue(now):
+             return
+         focus = getattr(self, 'marker_focus', None)
+@@ -970,7 +1113,9 @@
+                     and (periodic_due or bearing_fresh or wall_due)):
+                 self.cancel_action('inspection_due');return
+             if self.now()-self.action_start>65:self.cancel_action('action_timeout')
+-            elif (flow is not None and self.kind=='nav' and not self.cancel_reason and flow.stalled(self.now())):
++            elif (flow is not None and self.kind=='nav' and not self.cancel_reason and (flow.stalled(self.now()) or
++                    (needs_dwell(getattr(self,'inspection_goal',None)) and flow.progress_time is not None
++                     and now-flow.progress_time >= self.p('progress_timeout')))):
+                 flow.stalls_cancelled+=1;self.cancel_action('navigation_stalled');self.zero()
+             elif (getattr(self,'near_pass',None) is not None and
+                   getattr(self.near_pass,'inspectable_route',False) and
+@@ -1177,6 +1322,10 @@
+             self.near_pass.protected_navigation=any(k in selected for k in ('approach_id','focus_id','print_point','box_recovery_walk_m'))
+             self.near_pass.inspectable_route=False  # The phase scheduler owns surface observations.
+         if flow is not None:flow.selected(selected,memory_transform)
++        self.inspection_goal = selected
++        if needs_dwell(selected) and selected.get('stationary'):
++            # Send the orientation to Nav2 even at the present XY before dwelling.
++            selected = dict(selected, stationary=False)
+         self.marker_look.select(selected,memory_transform)
+         self.face_look.select(selected,memory_transform)
+         self.batch_approach_id = selected.get('approach_id')
+--- a/osp_mission/phased_hybrid.py
++++ b/osp_mission/phased_hybrid.py
+@@ -6,9 +6,6 @@
+ from rclpy.time import Time
+ 
+ from osp_mission.center_wall import CenterWall
+-from osp_mission.auto_chair_strip import ChairCueFilter
+-from osp_mission.chair_band import ChairBandTracker
+-from osp_mission.end_walls import EndWalls
+ from osp_mission.box_views import local_boxes, odom_point
+ from osp_mission.hybrid import Hybrid
+ from osp_mission.r32_drive import grid_from_message
+@@ -24,7 +21,6 @@
+         # Base interrupt logic can still request verified print follow-ups.
+         self.next_box_probe = float('inf')
+         # .51: chair clusters on the glass ends become committed virtual walls.
+-        self.chair_walls = ChairBandTracker()
+         self.chair_wall_errors = 0
+ 
+     def update_local_cost(self, msg):
+@@ -45,32 +41,27 @@
+             return selected
+         cost = grid_from_message(msg)
+         mapped = grid_from_message(owner.map)
+-        grid = r32.Grid(data,mapped.resolution,mapped.origin)
+         now = owner.now()
+-        try:
+-            self.chair_walls.update(data, mapped.resolution, mapped.origin)
+-        except Exception:  # never let the detector stop navigation
+-            self.chair_wall_errors += 1
+-        walls = self.chair_walls
+-        self.schedule.wall_lap.sparse = lambda point: walls.contains(point, 1.6)
+-        self.schedule.wall_lap.project = lambda point: walls.project(point, 1.0)
++        objects = owner.live_objects
++        if objects is None:
++            return selected
++        grid = r32.Grid(np.where(objects.virtual, 100, data), mapped.resolution, mapped.origin)
++        self.schedule.objects = objects
+ 
+         def veto(goal):
+             # .53: a band detected once is avoided until the next update confirms or drops it.
+-            if walls.contains((goal['x'], goal['y']), .3) or walls.suspected((goal['x'], goal['y']), .3):
++            if objects.chair((goal['x'], goal['y']), .30):
+                 return True
+             return ((owner.navigation_flow and owner.navigation_flow.blocked(goal,transform,now))
+                     or (not goal.get('stationary') and any(
+                         np.hypot(goal['x']-x,goal['y']-y)<.45 for x,y in owner.excluded[-8:])))
+ 
+-        chair_strip = ChairCueFilter(grid)
+         small_returns = self.schedule.small_returns
+         small_returns.update(grid)
+ 
+         def white_filter(point):
+-            # .65: white-leg cues are off. Physical runs read no marker from 19 white-leg looks
+-            # (.50) and spent about a minute on them on 2026-11-27; that time goes to the lap.
+-            return False
++            cell = mapped.index(*point)
++            return mapped.inside(*cell) and not objects.legs[cell] and not objects.chair(point, .30)
+ 
+         cue = self.memory.choose(grid,cost,pose,transform,owner.targets,clock,veto,white_filter=white_filter,
+                                  excluded_zone=small_returns.matches)
+@@ -111,13 +102,11 @@
+         self.schedule.cluster.observed = [track.center for track in self.box_views.tracks
+             if track.confirmed and (len(track.seen) >= 2 or
+                                     tuple(track.center) in self.schedule.batch.completed)]
+-        ends = EndWalls(grid)
+-        self.schedule.end_wall_surface = ends.wall_surface
++        self.schedule.end_wall_surface = lambda point, yaw: False
+         def reject_exploration(point):
+-            return (chair_strip.band_contains(point) or ends.contains(point)
+-                    or walls.contains(point, .3))
++            return objects.chair(point, .30)
+         self.schedule.chair_band_contains = reject_exploration
+-        self.schedule.chair_surface_contains = chair_strip.includes
++        self.schedule.chair_surface_contains = objects.chair
+         self.schedule.local_box_cost = None
+         local = self.local_cost
+         if local is not None and local.header.frame_id in ('odom', owner.p('map_frame')):
+@@ -130,7 +119,7 @@
+         goal = self.schedule.decide(grid,cost,pose,transform,viewed,
+                                     now-owner.started,owner.p('duration'),veto,choices,fitted,probe_only=print_only,
+                                     pending_approach=(owner.approach, owner.targets, clock))
+-        if goal is not None and 'routed_approach_m' in goal:
++        if goal is not None and ('routed_approach_m' in goal or 'bearing_advance_id' in goal):
+             return goal
+         if cue is not None and cue.get('white_leg') and goal is not None and (
+                 goal.get('wall_lap') or goal.get('r32_kind') == 'interior_surface' or any(
+@@ -203,7 +192,7 @@
+                    surface=goal.get('surface_map'), fitted_face=goal.get('fitted_face'),
+                    face_aim_map=goal.get('face_aim_map'),
+                    wall_lap=self.schedule.wall_lap.report(),
+-                   chair_walls=[[float(v) for v in (*p, *n)] for p, n in self.chair_walls.walls.values()],
++                   chair_wall_cells=int(self.schedule.objects.virtual.sum()), bearing_tier=goal.get('bearing_tier'),
+                    lap_chair_face=bool(goal.get('lap_chair_face')),
+                    interior_priority=bool(goal.get('interior_priority')),
+                    known_wall_distance_m=goal.get('known_wall_distance_m'),
+--- a/osp_mission/provisional_marker_cues.py
++++ b/osp_mission/provisional_marker_cues.py
+@@ -10,11 +10,11 @@
+         self.history = {}
+         self.last_published = {}
+ 
+-    def observe(self, ident, point, stamp, pixels):
++    def observe(self, ident, point, stamp, pixels, verified_tiny=False):
+         point = np.asarray(point, dtype=float)
+         if point.shape != (3,) or not np.isfinite([*point, stamp, pixels]).all():
+             return False
+-        if not MIN_CANDIDATE_EDGE_PX <= pixels < 18.:
++        if not (5. if verified_tiny else MIN_CANDIDATE_EDGE_PX) <= pixels < 18.:
+             return False
+         old = self.history.get(ident)
+         if old is not None and stamp <= old['stamp']:
+--- /dev/null
++++ b/osp_mission/relook_timing.py
+@@ -0,0 +1,33 @@
++"""Exposure-clock quantities shared by the detector, scheduler and dwell controller."""
++import math
++
++
++def normalized_edge(edge, width):
++    # Cropped unit-test patches use the native 250-pixel reference calibration.
++    return float(edge) * 250. / max(250, width)
++
++
++class ExposureRate:
++    def __init__(self):
++        self.last = None
++        self.period = None
++
++    def observe(self, stamp):
++        if math.isfinite(stamp) and (self.last is None or stamp > self.last):
++            if self.last is not None and .012 <= stamp-self.last <= 1.:
++                dt = stamp - self.last
++                self.period = dt if self.period is None else .8*self.period + .2*dt
++            self.last = stamp
++        return self.fps
++
++    @property
++    def fps(self):
++        return 1./self.period if self.period else 10.
++
++
++def cue_window(fps):
++    return max(.85, 5.5/max(2., fps))
++
++
++def motion_allowance(fps):
++    return .25 + .10 * min(1., max(0., (10.-fps)/5.))
+--- /dev/null
++++ b/osp_mission/wall_coverage_map.py
+@@ -0,0 +1,251 @@
++"""Sample measured surfaces and credit only directionally valid camera exposures."""
++import math
++from collections import defaultdict
++import numpy as np
++from scipy import ndimage
++from scipy.spatial import cKDTree
++from osp_mission.adaptive_faces import indices
++
++
++def wrap(a):
++    return (a+np.pi) % (2*np.pi)-np.pi
++
++
++def nbv_score(goal, pose):
++    travel = goal.get('route_m', goal['distance'])/.26
++    turn = abs(float(wrap(goal['yaw']-pose[2])))/.7
++    return goal.get('gain_m', .25)/max(.5, travel+turn)
++
++
++class WallCoverageMap:
++    def __init__(self, max_dist=2.2):
++        self.max_dist = max_dist
++        self.seen = {}
++        self.keys = []
++        self.xyz = np.empty((0, 2))
++        self.normals = np.empty((0, 2))
++        self.corner = set()
++        self.corner_queue = []
++        self.last_key = None
++        self.cooldown = {}
++        self.coverage = 0.
++        self.reachable = set()
++        self.unreachable = set()
++        self.perimeter = True
++        self.reason = 'initial'
++        self.last_camera = -math.inf
++        self.fallback = False
++        self.grid = None
++        self.box_keys = set()
++        self.no_route_since = None
++
++    def update(self, grid, objects):
++        self.grid = grid
++        free = (grid.cells >= 0) & (grid.cells <= 25)
++        surface = objects.surface & ~objects.virtual
++        self.components, _ = ndimage.label(surface, np.ones((3, 3)))
++        self.owner = {}
++        bins = defaultdict(list)
++        # Local density of measured free cells gives an inward normal on rotated
++        # walls. Split opposing sides of thin walls before averaging.
++        field = ndimage.gaussian_filter(free.astype(float), max(1., .10/grid.resolution))
++        gy, gx = np.gradient(field)
++        c, s = math.cos(grid.origin[2]), math.sin(grid.origin[2])
++        for dr, dc in ((0, 1), (1, 0), (0, -1), (-1, 0)):
++            adj = ndimage.shift(free, (-dr, -dc), order=0, prefilter=False)
++            rr, cc = np.where(surface & adj)
++            for r, col in zip(rr, cc):
++                nx, ny = gx[r,col], gy[r,col]
++                mag = math.hypot(nx, ny)
++                if mag < .01 or (nx*dc+ny*dr) < .50*mag:
++                    nx, ny = dc, dr
++                normal = np.array([c*nx-s*ny, s*nx+c*ny])
++                normal /= np.linalg.norm(normal)
++                face = grid.world(r+.5*dr, col+.5*dc)
++                sector = round(math.atan2(normal[1], normal[0])/(math.pi/4)) % 8
++                key = (math.floor(face[0]/.25), math.floor(face[1]/.25), sector)
++                self.owner[key] = self.components[r,col]
++                bins[key].append((*face, *normal))
++        self.keys = list(bins)
++        if not bins:
++            self.xyz = self.normals = np.empty((0, 2))
++            self.corner = set()
++            return
++        values = np.array([np.mean(group, axis=0) for group in bins.values()])
++        self.xyz = values[:, :2]
++        self.normals = values[:, 2:]/np.linalg.norm(values[:, 2:],axis=1)[:,None]
++        self.neighbors = cKDTree(self.xyz).query_ball_point(self.xyz, .39)
++        self.corner = {i for i, group in enumerate(self.neighbors) if any(
++            -.20 <= self.normals[i] @ self.normals[j] <= math.cos(math.pi/4)+1e-8
++            for j in group)}
++
++    def track_boxes(self, centers):
++        # A connected room wall touching a tracked box remains a perimeter task.
++        # Only bins close to a fitted interior object leave the outer-lap denominator.
++        self.box_keys.clear()
++        if not len(self.xyz):
++            return
++        for xy in centers:
++            self.box_keys.update(self.keys[j] for j in np.flatnonzero(
++                np.linalg.norm(self.xyz-xy,axis=1) < .60))
++
++    def observe(self, stamp, pose, hfov, omega, grid=None):
++        if stamp <= self.last_camera or not np.isfinite(omega) or abs(omega) > .25:
++            return
++        self.last_camera = stamp
++        grid = grid or self.grid
++        if grid is None or not self.keys:
++            return
++        ray = self.xyz-pose[:2]
++        dist = np.linalg.norm(ray, axis=1)
++        cone = np.abs(wrap(np.arctan2(ray[:,1], ray[:,0])-pose[2]))
++        incidence = -np.sum(ray*self.normals, axis=1)
++        valid = ((dist > .05) & (dist <= self.max_dist) & (cone <= min(hfov/2, math.pi/4))
++                 & (incidence >= dist*math.cos(math.pi/4)-1e-9)
++                 & (-(self.normals @ np.array([math.cos(pose[2]), math.sin(pose[2])]))
++                    >= math.cos(math.pi/4)-1e-9))
++        for i in np.flatnonzero(valid):
++            if grid.line_clear(pose[:2], self.xyz[i]+self.normals[i]*grid.resolution):
++                key = self.keys[i]
++                self.seen[key] = min(self.seen.get(key, math.inf), dist[i])
++
++    def choose(self, grid, cost, distances, clearance, pose, elapsed, veto, objects, front=True):
++        keys, n = self.keys, len(self.keys)
++        if not n:
++            self.reachable.clear()
++            self.unreachable.clear()
++            return None
++        # Generate all standoffs before declaring a surface unreachable.
++        direction = self.normals
++        tangent = np.column_stack((-direction[:,1], direction[:,0]))
++        best = {}
++        reachable = set()
++        candidates = []
++        chair = np.array([objects.chair(x, 1.5) for x in self.xyz])
++        chair_faces = np.array([objects.chair(x, .05) for x in self.xyz])
++        for offset in (0., .12, -.12, .25, -.25):
++            axis = direction*math.cos(offset) + tangent*math.sin(offset)
++            for stand in ((1.15, 1.3) if self.fallback else (1.75, 1.6, 1.9)):
++                ranges = np.where(chair, min(stand, 1.5), stand)
++                points = self.xyz+axis*ranges[:,None]
++                r, c = indices(grid, points)
++                u, v = indices(cost, points)
++                valid = ((r>=0)&(r<grid.cells.shape[0])&(c>=0)&(c<grid.cells.shape[1])&
++                         (u>=0)&(u<cost.cells.shape[0])&(v>=0)&(v<cost.cells.shape[1])&~chair_faces)
++                ii = np.flatnonzero(valid)
++                ii = ii[(cost.cells[u[ii],v[ii]] == 0) & (clearance[r[ii],c[ii]] >= .4) &
++                        np.isfinite(distances[r[ii],c[ii]])]
++                for i in ii:
++                    candidates.append((float(distances[r[i],c[i]]), i, points[i], offset))
++        for walk, i, point, offset in sorted(candidates, key=lambda row: row[0]):
++            key = keys[i]
++            if key in best or (key in reachable and self.seen.get(key, math.inf) <= self.max_dist):
++                continue
++            if not grid.line_clear(point, self.xyz[i]+direction[i]*grid.resolution):
++                continue
++            reachable.add(key)
++            if self.seen.get(key, math.inf) <= self.max_dist or elapsed < self.cooldown.get(key, 0.):
++                continue
++            aim = math.atan2(self.xyz[i,1]-point[1], self.xyz[i,0]-point[0])
++            goal = dict(x=float(point[0]), y=float(point[1]), yaw=aim, distance=walk, route_m=walk,
++                        r32_kind='wall_surface', wall_cell=key, face_inspection=True, stationary=False,
++                        surface_map=self.xyz[i].tolist(), gain_m=.25*sum(self.seen.get(keys[j], math.inf)
++                        > self.max_dist for j in self.neighbors[i]), features=np.zeros(5), scan_angle=0.,
++                        wall_front=front, wall_side=i in self.corner)
++            if not front and not self.fallback:
++                goal['yaw'] += math.pi/4
++            if not veto(goal):
++                best[key] = goal
++        self.reachable = reachable
++        self.unreachable = set(keys)-reachable
++        outer = reachable-self.box_keys
++        self.coverage = sum(self.seen.get(k, math.inf) <= self.max_dist for k in outer)/max(1,len(outer))
++        outer_options = {k:g for k,g in best.items() if k in outer}
++        # Follow the same connected occupied contour. A newly fragmented SLAM
++        # component can rejoin via a neighboring wall bin (<0.6 m).
++        connected = set(outer)
++        if self.last_key:
++            nearby = {self.owner[k] for k in outer if math.dist(k[:2],self.last_key[:2])*.25 <= .60}
++            if self.last_key in self.owner:
++                nearby.add(self.owner[self.last_key])
++            connected = {k for k in outer if self.owner[k] in nearby}
++            outer_options = {k:g for k,g in outer_options.items() if k in connected}
++        # Start in the measured neighborhood. An unavailable individual stop
++        # never terminates the lap: every alternate pose was tested above.
++        if self.perimeter:
++            if elapsed >= 240. or (outer and self.coverage >= .85):
++                self.perimeter = False
++                self.reason = '240s' if elapsed >= 240. else '85_percent'
++            elif not outer_options:
++                cooling = any(self.seen.get(k, math.inf)>self.max_dist and elapsed<self.cooldown.get(k,0.)
++                              for k in connected)
++                # Permit another map/obstacle update before concluding the chain ended.
++                if not cooling and np.isfinite(distances).any():
++                    if self.no_route_since is None:
++                        self.no_route_since = elapsed
++                    elif elapsed-self.no_route_since >= 4.:
++                        self.perimeter = False
++                        self.reason = 'no_connected_waypoint'
++            else:
++                self.no_route_since = None
++        if self.perimeter:
++            best = outer_options
++        self.corner_queue = [k for k in self.corner_queue if k in best]
++        if self.perimeter:
++            # Enqueue both sides as soon as a reachable bend is encountered.
++            for i in self.corner:
++                key = keys[i]
++                if key in best and math.dist(self.xyz[i],pose[:2]) <= 2.2 and key not in self.corner_queue:
++                    self.corner_queue.append(key)
++            if self.corner_queue:
++                return best[self.corner_queue[0]]
++        if not best:
++            return None
++        if self.perimeter and self.last_key:
++            near = {k:g for k,g in best.items() if math.dist(k[:2],self.last_key[:2])*.25 <= 2.5}
++            if near:
++                best = near
++        return max(best.values(), key=lambda g:nbv_score(g, pose))
++
++    def dispatched(self, goal, elapsed):
++        key = goal.get('wall_cell')
++        if key is None:
++            return
++        self.cooldown[key] = elapsed+12.
++        self.last_key = key
++        if self.perimeter and goal.get('wall_side'):
++            i = self.keys.index(key)
++            adjacent = [self.keys[j] for j in self.neighbors[i] if j in self.corner and
++                        self.seen.get(self.keys[j],math.inf)>self.max_dist and self.keys[j] != key
++                        and abs(wrap((self.keys[j][2]-key[2])*math.pi/4)) >= math.pi/4]
++            self.corner_queue = list(dict.fromkeys(adjacent + self.corner_queue))
++
++
++class CoverageLap:
++    """Interface used by mission status, prioritization and contact callbacks."""
++    def __init__(self, walls):
++        self.walls = walls
++        self.last_was_lap = False
++
++    @property
++    def phase(self):
++        return 'perimeter' if self.walls.perimeter else 'interior'
++
++    def expire(self, elapsed, duration):
++        if elapsed >= 240. and self.walls.perimeter:
++            self.walls.reason = '240s'
++            self.walls.perimeter = False
++
++    def dispatched(self, goal):
++        self.last_was_lap = bool(goal.get('wall_cell')) and self.walls.perimeter
++
++    def position(self, x, y, elapsed):
++        pass
++
++    def interrupted(self):
++        self.last_was_lap = False
++
++    def report(self):
++        return dict(phase=self.phase, reason=self.walls.reason, coverage=self.walls.coverage,
++                    reachable=len(self.walls.reachable), unreachable=len(self.walls.unreachable),
++                    pending_corner_faces=len(self.walls.corner_queue))
