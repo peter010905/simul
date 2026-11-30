@@ -1,0 +1,84 @@
+{
+  "assignment": {
+    "seed": 730097,
+    "host": "vm",
+    "version": "73.4",
+    "phase": "development",
+    "profile": "standard",
+    "start": {
+      "x": -4.975,
+      "y": 2.325000000000001,
+      "yaw": 2.5098959988889646
+    },
+    "world_sha256": "218294e14528ef78882bd14f8a35943cdeacdc293001005858981589f34ceb9d",
+    "source_settings_sha256": "7dfec92c57b9d18839f68c3f95e72782195baf8cdb50ac9169328a866108761c"
+  },
+  "policy_git_commit": "9db29b81a4b5c57b7256a405783a5a59b3d1da27",
+  "receipt": {
+    "seed": 730097,
+    "host": "vm",
+    "phase": "development",
+    "version": "73.4",
+    "profile": "standard",
+    "world_sha256": "218294e14528ef78882bd14f8a35943cdeacdc293001005858981589f34ceb9d",
+    "source_settings_sha256": "7dfec92c57b9d18839f68c3f95e72782195baf8cdb50ac9169328a866108761c",
+    "actual_start": [
+      -4.976158194741825,
+      2.3255781785474055,
+      2.5098879848937496
+    ],
+    "strict_pass": false,
+    "raw_strict_pass": false,
+    "evaluator_sha256": "4183d0860e5d15b8467a8ca36165163759efe8f1fb6db1c40c6a1070c65ab442",
+    "all_gates": false,
+    "elapsed_sim_s": 600.0,
+    "reason": "common_time_limit",
+    "saved_ids": [],
+    "unexpected_ids": [],
+    "saved_errors_m": {},
+    "bumper_events": 0,
+    "freeze_pct": 96.21666666666665,
+    "max_no_navigate_s": 4.588549527283021,
+    "raw_registered_pose_witness": {},
+    "onboard_proof_s": {},
+    "metrics_sha256": "8306cf6e7278f2b1d11c2ca86b645ab6b5046f486cd0d782ea70312addf712e0",
+    "bottlenecks": {
+      "contacts": [],
+      "floor_depth": null,
+      "initial_rejected_decisions": [],
+      "planner_failures": {
+        "GridBased": 230
+      },
+      "planner_bt": {
+        "captured": false
+      },
+      "weak_returns_near_registered": [],
+      "interior_to_wall": [],
+      "missed_strong_arrivals": [],
+      "repeated_wall_runs": [
+        {
+          "start": 180.292,
+          "end": 599.9,
+          "duration": 419.608,
+          "selections": 168
+        }
+      ],
+      "nav_cancel_reasons": {
+        "no_progress_10s": 3
+      },
+      "stationary_over_2s": 1,
+      "longest_stationary_spells": [
+        {
+          "start": 24.88,
+          "end": 599.9,
+          "duration": 575.02,
+          "world": [
+            -3.542,
+            -0.447
+          ],
+          "last_selected_reason": "quick_perimeter_pass"
+        }
+      ]
+    }
+  }
+}
