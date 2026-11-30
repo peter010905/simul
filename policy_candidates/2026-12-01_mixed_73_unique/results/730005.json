@@ -1,0 +1,95 @@
+{
+  "assignment": {
+    "seed": 730005,
+    "host": "v100",
+    "version": "73.2",
+    "phase": "development",
+    "profile": "pillars-debris",
+    "start": {
+      "x": 3.275000000000002,
+      "y": 4.475000000000001,
+      "yaw": -3.0371151385034993
+    },
+    "world_sha256": "4f42e0453139e6aa6b7ee213ee3285feaebd0886b3e8b60146e44c152f9b7cb5",
+    "source_settings_sha256": "8b188a2068f6caa52563c662bdf11505dffeb5c223d114fad581f5c3f5fae50f"
+  },
+  "policy_git_commit": "3c27515fc06274671ea0374d77e29d943b78e4d3",
+  "receipt": {
+    "seed": 730005,
+    "host": "v100",
+    "phase": "development",
+    "version": "73.2",
+    "profile": "pillars-debris",
+    "world_sha256": "4f42e0453139e6aa6b7ee213ee3285feaebd0886b3e8b60146e44c152f9b7cb5",
+    "source_settings_sha256": "8b188a2068f6caa52563c662bdf11505dffeb5c223d114fad581f5c3f5fae50f",
+    "actual_start": [
+      3.274012160235424,
+      4.474988079353663,
+      -3.036144227064302
+    ],
+    "strict_pass": false,
+    "raw_strict_pass": false,
+    "evaluator_sha256": "4183d0860e5d15b8467a8ca36165163759efe8f1fb6db1c40c6a1070c65ab442",
+    "all_gates": false,
+    "elapsed_sim_s": 369.476,
+    "reason": "all_targets_found",
+    "saved_ids": [
+      95,
+      552,
+      871
+    ],
+    "unexpected_ids": [],
+    "saved_errors_m": {
+      "95": 0.009062226039638029,
+      "552": 0.016437639572750896,
+      "871": 0.11612371279948955
+    },
+    "bumper_events": 1,
+    "freeze_pct": 9.001937879591683,
+    "max_no_navigate_s": 5.630461292467686,
+    "raw_registered_pose_witness": {
+      "552": {
+        "sim_s": 368.42,
+        "distance_m": 1.1977445203165484
+      },
+      "95": {
+        "sim_s": 301.46000000000004,
+        "distance_m": 0.9377944412030937
+      },
+      "871": {
+        "sim_s": 173.48,
+        "distance_m": 1.498577804016277
+      }
+    },
+    "onboard_proof_s": {
+      "871": 176.444,
+      "95": 301.98,
+      "552": 368.94
+    },
+    "metrics_sha256": "1046405ac7ae96b4a463228ab97b1fbe53578d293201aa1f2ed3c338f3427ed3",
+    "bottlenecks": {
+      "initial_rejected_decisions": [],
+      "planner_failures": {},
+      "planner_bt": {
+        "captured": false
+      },
+      "weak_returns_near_registered": [],
+      "interior_to_wall": [],
+      "missed_strong_arrivals": [],
+      "repeated_wall_runs": [
+        {
+          "start": 182.436,
+          "end": 270.936,
+          "duration": 88.5,
+          "selections": 5
+        }
+      ],
+      "nav_cancel_reasons": {
+        "marker_hint": 4,
+        "bump_contact": 1
+      },
+      "stationary_over_2s": 0,
+      "longest_stationary_spells": []
+    }
+  }
+}
