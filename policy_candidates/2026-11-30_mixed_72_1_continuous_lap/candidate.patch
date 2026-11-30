@@ -1,0 +1,707 @@
+--- a/osp_mission/center_wall.py
++++ b/osp_mission/center_wall.py
+@@ -19,7 +19,8 @@
+ from osp_mission.box_orbit import BoxOrbit
+ from osp_mission.interior_priority import InteriorPriority, hinted
+ from osp_mission.work_rules import RULES, FaceWork
+-from osp_mission.wall_coverage_map import WallCoverageMap, CoverageLap, nbv_score
++from osp_mission.wall_coverage_map import WallCoverageMap, nbv_score
++from osp_mission.wall_lap import ContinuousWallLap
+ from osp_mission.dwell_peek import recovery_due
+ from osp_mission.region_transit import RegionTransit, route_connected
+ from osp_mission.box_access import box_routes
+@@ -159,7 +160,8 @@
+         # .57: 150 s lap. With the wall look (.55/.56) wall prints were registered at
+         # 88-160 s in most Gazebo runs while laps ran to 240 s, delaying box search.
+         self.walls = WallCoverageMap()
+-        self.wall_lap = CoverageLap(self.walls)
++        self.wall_lap = ContinuousWallLap()
++        self.walls.early = True
+         self.wall_seen_max_dist = 2.2
+         self.front_snap = True
+         self.objects = None
+@@ -187,6 +189,7 @@
+ 
+     def decide(self, grid, costmap, pose, transform, viewed, elapsed, duration, veto, choices=(), fitted=(), probe_only=False, pending_approach=None):
+         self.wall_lap.expire(elapsed,duration)
++        self.walls.early = self.wall_lap.phase == 'perimeter'
+         self.exploration_routes = None
+         if transform is None or viewed is None or viewed.shape != (4,)+grid.cells.shape:
+             return None
+@@ -461,13 +464,17 @@
+                 self.phase = 'wall' if clue.get('weak_wall') else 'interior'
+                 self.reason = 'wall_marker_evidence'
+                 return clue
+-            from osp_mission.box_orbit import to_grid
+-            self.walls.track_boxes([to_grid(center, transform) for center in self.batch.centers])
++            if self.wall_lap.phase == 'perimeter':
++                lap = self.wall_lap.choose(grid, box_distances, pose, transform, elapsed, duration, veto)
++                self.walls.early = self.wall_lap.phase == 'perimeter'
++                if lap is not None:
++                    self.phase, self.reason = 'wall', 'quick_perimeter_pass'
++                    return lap
++                if self.walls.early:
++                    self.reason = 'waiting_for_safe_perimeter'
++                    return None
+             wall = self.walls.choose(grid, costmap, box_distances, clearance, pose, elapsed,
+                                      veto, self.objects, self.front_snap) if self.objects is not None else None
+-            if self.walls.perimeter and wall is not None:
+-                self.phase, self.reason = 'wall', 'perimeter_coverage'
+-                return wall
+             orbit = self.orbit.choose(self.batch.centers, self.batch.completed, self.continuity.box,
+                 grid, costmap, nav, box_distances, clearance, transform, veto, pose, elapsed)
+             if orbit is not None or wall is not None:
+@@ -479,7 +486,7 @@
+         # Region resume/escape and object service share this single arbitration.
+         crowded = self.cluster.crowded_centers(elapsed)
+         ranked = [(walk,g) for walk,g in ordered
+-                  if not g.get('completed_box') and self.continuity.available(g,elapsed)
++                  if not g.get('wall_jog') and not g.get('completed_box') and self.continuity.available(g,elapsed)
+                   and not self.continuity.recently_swept(g,elapsed)]
+         ranked = self.continuity.unswept_first(ranked)
+         if crowded:
+@@ -493,12 +500,6 @@
+             if transit is not None:
+                 self.phase,self.reason = 'interior','region_'+mode
+                 return transit
+-        # .67: an unvisited wall-step face within a short route is looked at once, first.
+-        jog = min((row for row in ranked if row[1].get('wall_jog') and not row[1].get('previous_attempts')
+-                   and row[0] <= 4.0), key=lambda row: row[0], default=None)
+-        if jog is not None and not active_service:
+-            self.phase, self.reason = 'interior', 'wall_step_face'
+-            return jog[1]
+         resumed = self.continuity.choose(ranked,elapsed,duration-elapsed,grid,box_safe)
+         if resumed is not None:
+             self.phase='interior'
+@@ -604,7 +605,6 @@
+ 
+     def dispatched(self, goal, elapsed):
+         self.work.dispatched(goal)
+-        self.walls.dispatched(goal, elapsed)
+         self.wall_lap.dispatched(goal)
+         self.continuity.dispatched(dict(goal, face_dispatch_elapsed=elapsed), elapsed)
+         self.region_transit.dispatched(goal, elapsed, self.joint.robot_xy)
+--- a/osp_mission/dwell_peek.py
++++ b/osp_mission/dwell_peek.py
+@@ -35,6 +35,9 @@
+     def arrive(self, goal, now, fps):
+         self.goal = goal
+         self.stop(now, fps)
++        if goal.get('wall_lap'):
++            self.phase = 'hold' if fps <= 6.5 else 'idle'
++            self.until = now + (.4 if fps <= 6.5 else 0.)
+ 
+     def frame(self, stamp, motion):
+         if self.phase == 'hold' and stamp >= self.start and motion[0] <= .04 and motion[1] <= .12:
+@@ -51,9 +54,14 @@
+     def tick(self, now):
+         if self.phase != 'hold':
+             return None
++        if self.goal.get('wall_lap'):
++            if now < self.until:
++                return 0.
++            self.phase = 'idle'
++            return None
+         if now < self.until or (len(self.frames) < 2 and now < self.until+1.):
+             return 0.
+-        if self.stage == 2 or not self.enabled:
++        if self.stage == 2 or not self.enabled or not (self.goal.get('white_leg') or 'bearing_advance_id' in self.goal or self.goal.get('weak_wall') or self.goal.get('distant_hint_id') is not None):
+             self.phase = 'idle'
+             return None
+         self.phase = 'spin'
+--- a/osp_mission/live_obstacles.py
++++ b/osp_mission/live_obstacles.py
+@@ -80,3 +80,8 @@
+             if 0 <= now-stamp < self.ttl and grid.inside(*cell):
+                 mask[cell] = True
+         return mask
++
++
++def leg_proximity_limit(hits, base_xy):
++    """Nav2 percentage cap for current classified LiDAR returns (zero releases it)."""
++    return 50. if len(hits) and np.min(np.linalg.norm(hits-base_xy, axis=1)) < .28 else 0.
+--- a/osp_mission/mission.py
++++ b/osp_mission/mission.py
+@@ -56,6 +56,8 @@
+ from osp_mission.live_obstacles import LiveObjects, ThinMemory
+ from osp_mission.live_mask import LiveMask
+ from osp_mission.relook_timing import ExposureRate
++from nav2_msgs.msg import SpeedLimit
++from osp_mission.live_obstacles import leg_proximity_limit
+ from osp_mission.dwell_peek import DwellPeek, ExposureMotion, needs_dwell, recovery_due
+ from osp_mission.r32_drive import grid_from_message
+ from osp_mission.adaptive_faces import indices
+@@ -119,6 +121,8 @@
+         self.live_objects = None
+         self.live_mask = LiveMask(self) if self.edge_mode else None
+         self.thin = ThinMemory(self.p('thin_obstacle_ttl_s'))
++        self.leg_speed = self.create_publisher(SpeedLimit, 'speed_limit', 10)
++        self.leg_limit = 0.
+         self.strong_interrupt_at = {}
+         self.recovery_active = False
+         self.create_subscription(Odometry, 'odom', self.on_motion, qos_profile_sensor_data)
+@@ -382,6 +386,14 @@
+                 r,c = indices(objects.grid,hits)
+                 inside = (r>=0)&(c>=0)&(r<objects.legs.shape[0])&(c<objects.legs.shape[1])
+                 hits = hits[inside][objects.legs[r[inside],c[inside]]]
++                base = self.tf.lookup_transform(self.p('map_frame'), self.p('base_frame'), Time.from_msg(m.header.stamp)).transform.translation
++                limit = leg_proximity_limit(hits, (base.x, base.y))
++                if limit != self.leg_limit:
++                    msg = SpeedLimit()
++                    msg.header = m.header
++                    msg.percentage, msg.speed_limit = True, limit
++                    self.leg_speed.publish(msg)
++                    self.leg_limit = limit
+                 self.thin.update(self.scan_stamp, robot, hits)
+                 self.publish_mask()
+             except Exception as exc:
+@@ -825,7 +837,11 @@
+             lap = getattr(schedule,'wall_lap',None)
+             # Successful observations are remembered with orientation, never banned.
+             self.scan_after = result.status==4 and not (lap is not None and lap.last_was_lap)
+-            if result.status == 4 and needs_dwell(getattr(self,'inspection_goal',None)):
++            inspection = getattr(self, 'inspection_goal', None)
++            if result.status == 4 and inspection and schedule is not None:
++                schedule.walls.arrived(inspection)
++            if result.status == 4 and needs_dwell(inspection) and not (
++                    inspection.get('wall_lap') and (self.p('use_sim_time') or self.rate.fps > 6.5)):
+                 self.dwell.arrive(self.inspection_goal, self.clock_seconds(), self.rate.fps)
+                 self.face_look.clear('dwell_arrival')
+                 self.scan_after = False
+@@ -1011,6 +1027,7 @@
+         if hasattr(self,'recovery_active') and self.hybrid is not None and not self.recovery_active and recovery_due(now-self.started,len(self.targets)):
+             self.recovery_active = True
+             self.hybrid.schedule.bearing_advance.fallback = True
++            self.hybrid.schedule.walls.fallback = True
+             self.hybrid.schedule.walls.max_dist = 1.4
+             self.hybrid.schedule.orbit.set_range(1.4)
+             if (self.goal_handle and self.kind == 'nav' and not self.cancel_reason and not self.contact_pending
+--- a/osp_mission/phased_hybrid.py
++++ b/osp_mission/phased_hybrid.py
+@@ -1,5 +1,6 @@
+ """Preserve marker priority while scheduling inspection of interior and wall surfaces."""
+ import json
++import math
+ from pathlib import Path
+ 
+ import numpy as np
+@@ -47,6 +48,9 @@
+             return selected
+         grid = r32.Grid(np.where(objects.virtual, 100, data), mapped.resolution, mapped.origin)
+         self.schedule.objects = objects
++        low_fps = not owner.p('use_sim_time') and owner.rate.fps <= 6.5
++        self.schedule.wall_lap.spacing = 2.8 if low_fps else 2.65
++        self.schedule.wall_lap.look_toward_wall = math.pi / 4 if low_fps else 0.
+ 
+         def veto(goal):
+             # .53: a band detected once is avoided until the next update confirms or drops it.
+@@ -191,7 +195,8 @@
+                    bearing_progress_m=goal.get('bearing_progress_m'),
+                    surface=goal.get('surface_map'), fitted_face=goal.get('fitted_face'),
+                    face_aim_map=goal.get('face_aim_map'),
+-                   wall_lap=self.schedule.wall_lap.report(),
++                   wall_lap=self.schedule.wall_lap.report(), lap_surface_odom=goal.get('lap_surface_odom'),
++                   target_normal=goal.get('wall_normal'), wall_cluster_m=goal.get('cluster_m'),
+                    chair_wall_cells=int(self.schedule.objects.virtual.sum()), bearing_tier=goal.get('bearing_tier'),
+                    lap_chair_face=bool(goal.get('lap_chair_face')),
+                    interior_priority=bool(goal.get('interior_priority')),
+--- a/osp_mission/wall_coverage_map.py
++++ b/osp_mission/wall_coverage_map.py
+@@ -1,6 +1,5 @@
+-"""Sample measured surfaces and credit only directionally valid camera exposures."""
++"""Surface observations and later gap filling. All geometry uses the live map frame."""
+ import math
+-from collections import defaultdict
+ import numpy as np
+ from scipy import ndimage
+ from scipy.spatial import cKDTree
+@@ -8,244 +7,213 @@
+ 
+ 
+ def wrap(a):
+-    return (a+np.pi) % (2*np.pi)-np.pi
++    return (a + np.pi) % (2 * np.pi) - np.pi
+ 
+ 
+ def nbv_score(goal, pose):
+-    travel = goal.get('route_m', goal['distance'])/.26
+-    turn = abs(float(wrap(goal['yaw']-pose[2])))/.7
+-    return goal.get('gain_m', .25)/max(.5, travel+turn)
++    travel = goal.get('route_m', goal['distance']) / .26
++    turn = abs(float(wrap(goal['yaw'] - pose[2]))) / .7
++    return goal.get('gain_m', .25) / max(.5, travel + turn)
++
++
++COS45 = math.cos(math.pi / 4)
++
++
++def fitted_faces(grid, objects):
++    free = (grid.cells >= 0) & (grid.cells <= 25)
++    surface = objects.surface & ~objects.virtual
++    labels, _ = ndimage.label(surface, np.ones((3, 3)))
++    rows, cols = np.where(surface & ndimage.binary_dilation(free))
++    xy = np.column_stack((cols, rows)) * grid.resolution
++    if len(xy) < 8:
++        return np.empty((0, 2)), np.empty((0, 2)), np.empty(0, int)
++    owners = labels[rows, cols]
++    groups = cKDTree(xy).query_ball_point(xy, .50 + 1e-8)
++    # Smallest eigenvector of the 2-D covariance. A second fit trims isolated
++    # returns beside the wall and keeps the two faces of a stepped wall distinct.
++    count = np.array([len(g) for g in groups])
++    neighbors = np.full((len(xy), max(count)), -1, int)
++    for i, group in enumerate(groups):
++        neighbors[i, :len(group)] = group
++    valid = (neighbors >= 0) & (owners[neighbors] == owners[:, None])
++    delta = xy[neighbors] - xy[:, None, :]
++
++    def fit(mask):
++        weights = mask / np.maximum(mask.sum(axis=1, keepdims=True), 1)
++        mean = np.einsum('ij,ijk->ik', weights, delta)
++        centered = delta - mean[:, None, :]
++        covariance = np.einsum('ij,ijk,ijl->ikl', weights, centered, centered)
++        values, vectors = np.linalg.eigh(covariance)
++        return values, vectors[:, :, 0], mean
++
++    _, normal, mean = fit(valid)
++    residual = np.abs(np.einsum('ijk,ik->ij', delta - mean[:, None, :], normal))
++    inliers = valid & (residual <= .8 * grid.resolution)
++    values, normal, _ = fit(inliers)
++    keep = (inliers.sum(axis=1) >= 8) & (values[:, 1] > 6 * values[:, 0])
++    xy, normal, owners = xy[keep], normal[keep], owners[keep]
++    # Probe a strip on each side at 30..60 cm, counting only measured free cells.
++    tangent = np.column_stack((-normal[:, 1], normal[:, 0]))
++    reach, across = np.meshgrid(np.linspace(.30, .60, 7), [-.10, 0., .10])
++    base = xy[:, None, :] + across.ravel()[None, :, None] * tangent[:, None, :]
++    offset = reach.ravel()[None, :, None] * normal[:, None, :]
++
++    def votes(points):
++        c, r = np.rint(points / grid.resolution).astype(int).transpose(2, 0, 1)
++        inside = (r >= 0) & (c >= 0) & (r < free.shape[0]) & (c < free.shape[1])
++        result = np.zeros_like(inside)
++        result[inside] = free[r[inside], c[inside]]
++        return result.sum(axis=1)
++
++    plus, minus = votes(base + offset), votes(base - offset)
++    pos = (plus > 0) & (plus >= minus)
++    neg = (minus > 0) & (minus >= plus)
++    centers = np.concatenate((xy[pos], xy[neg])) + .5 * grid.resolution
++    normals = np.concatenate((normal[pos], -normal[neg]))
++    owners = np.r_[owners[pos], owners[neg]]
++    # Stabilize the independent 50-cm fits on the same planar run. Cross-face
++    # normals, disconnected walls and parallel but displaced strips cannot vote.
++    if len(centers):
++        groups = cKDTree(centers).query_ball_point(centers, 1.5)
++        smoothed = normals.copy()
++        for i, group in enumerate(groups):
++            neighbors = np.asarray(group)
++            others = normals[neighbors]
++            coplanar = ((owners[neighbors] == owners[i]) &
++                        (others @ normals[i] >= math.cos(math.radians(20))) &
++                        (abs(np.sum((centers[neighbors]-centers[i])*others, axis=1)) <= 1.5*grid.resolution))
++            median = np.median(others[coplanar], axis=0)
++            smoothed[i] = median / np.linalg.norm(median)
++        normals = smoothed
++    yaw = grid.origin[2]
++    rotate = np.array([[math.cos(yaw), math.sin(yaw)], [-math.sin(yaw), math.cos(yaw)]])
++    return centers @ rotate + grid.origin[:2], normals @ rotate, owners
+ 
+ 
+ class WallCoverageMap:
+     def __init__(self, max_dist=2.2):
+         self.max_dist = max_dist
+         self.seen = {}
++        self.early_seen = set()
+         self.keys = []
+-        self.xyz = np.empty((0, 2))
+-        self.normals = np.empty((0, 2))
+-        self.corner = set()
+-        self.corner_queue = []
+-        self.last_key = None
+-        self.cooldown = {}
+-        self.coverage = 0.
+-        self.reachable = set()
+-        self.unreachable = set()
+-        self.perimeter = True
+-        self.reason = 'initial'
++        self.xyz = self.normals = np.empty((0, 2))
++        self.attempts = []
++        self.recovery_attempts = []
++        self.early = False
+         self.last_camera = -math.inf
+         self.fallback = False
+         self.grid = None
+-        self.box_keys = set()
+-        self.no_route_since = None
+ 
+     def update(self, grid, objects):
+         self.grid = grid
+-        free = (grid.cells >= 0) & (grid.cells <= 25)
+-        surface = objects.surface & ~objects.virtual
+-        self.components, _ = ndimage.label(surface, np.ones((3, 3)))
+-        self.owner = {}
+-        bins = defaultdict(list)
+-        # Local density of measured free cells gives an inward normal on rotated
+-        # walls. Split opposing sides of thin walls before averaging.
+-        field = ndimage.gaussian_filter(free.astype(float), max(1., .10/grid.resolution))
+-        gy, gx = np.gradient(field)
+-        c, s = math.cos(grid.origin[2]), math.sin(grid.origin[2])
+-        for dr, dc in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+-            adj = ndimage.shift(free, (-dr, -dc), order=0, prefilter=False)
+-            rr, cc = np.where(surface & adj)
+-            for r, col in zip(rr, cc):
+-                nx, ny = gx[r,col], gy[r,col]
+-                mag = math.hypot(nx, ny)
+-                if mag < .01 or (nx*dc+ny*dr) < .50*mag:
+-                    nx, ny = dc, dr
+-                normal = np.array([c*nx-s*ny, s*nx+c*ny])
+-                normal /= np.linalg.norm(normal)
+-                face = grid.world(r+.5*dr, col+.5*dc)
+-                sector = round(math.atan2(normal[1], normal[0])/(math.pi/4)) % 8
+-                key = (math.floor(face[0]/.25), math.floor(face[1]/.25), sector)
+-                self.owner[key] = self.components[r,col]
+-                bins[key].append((*face, *normal))
+-        self.keys = list(bins)
+-        if not bins:
+-            self.xyz = self.normals = np.empty((0, 2))
+-            self.corner = set()
+-            return
+-        values = np.array([np.mean(group, axis=0) for group in bins.values()])
+-        self.xyz = values[:, :2]
+-        self.normals = values[:, 2:]/np.linalg.norm(values[:, 2:],axis=1)[:,None]
+-        self.neighbors = cKDTree(self.xyz).query_ball_point(self.xyz, .39)
+-        self.corner = {i for i, group in enumerate(self.neighbors) if any(
+-            -.20 <= self.normals[i] @ self.normals[j] <= math.cos(math.pi/4)+1e-8
+-            for j in group)}
+-
+-    def track_boxes(self, centers):
+-        # A connected room wall touching a tracked box remains a perimeter task.
+-        # Only bins close to a fitted interior object leave the outer-lap denominator.
+-        self.box_keys.clear()
+-        if not len(self.xyz):
+-            return
+-        for xy in centers:
+-            self.box_keys.update(self.keys[j] for j in np.flatnonzero(
+-                np.linalg.norm(self.xyz-xy,axis=1) < .60))
++        xy, normals, owners = fitted_faces(grid, objects)
++        sector = np.rint(np.arctan2(normals[:, 1], normals[:, 0]) / (np.pi / 4)).astype(int) % 8
++        labels = np.column_stack((np.floor(xy / .25).astype(int), sector, owners))
++        bins, inv = np.unique(labels, axis=0, return_inverse=True)
++        counts = np.bincount(inv)
++        self.xyz = np.column_stack([np.bincount(inv, weights=x) / counts for x in xy.T])
++        vec = np.column_stack([np.bincount(inv, weights=n) for n in normals.T])
++        self.normals = vec / np.linalg.norm(vec, axis=1)[:, None]
++        self.keys = [tuple(row[:3]) for row in bins]
++        self.owners = bins[:, 3]
++        self.neighbors = cKDTree(self.xyz).query_ball_point(self.xyz, .37)
+ 
+     def observe(self, stamp, pose, hfov, omega, grid=None):
+-        if stamp <= self.last_camera or not np.isfinite(omega) or abs(omega) > .25:
++        angle = math.radians(55 if self.early else 45)
++        if stamp <= self.last_camera or not np.isfinite(omega) or abs(omega) > (.50 if self.early else .25):
+             return
+         self.last_camera = stamp
+         grid = grid or self.grid
+         if grid is None or not self.keys:
+             return
+-        ray = self.xyz-pose[:2]
++        ray = self.xyz - pose[:2]
+         dist = np.linalg.norm(ray, axis=1)
+-        cone = np.abs(wrap(np.arctan2(ray[:,1], ray[:,0])-pose[2]))
+-        incidence = -np.sum(ray*self.normals, axis=1)
+-        valid = ((dist > .05) & (dist <= self.max_dist) & (cone <= min(hfov/2, math.pi/4))
+-                 & (incidence >= dist*math.cos(math.pi/4)-1e-9)
+-                 & (-(self.normals @ np.array([math.cos(pose[2]), math.sin(pose[2])]))
+-                    >= math.cos(math.pi/4)-1e-9))
++        cone = abs(wrap(np.arctan2(ray[:, 1], ray[:, 0]) - pose[2]))
++        valid = ((dist > .05) & (dist <= (2.6 if self.early else self.max_dist)) &
++                 (cone <= hfov / 2) & (-np.sum(ray * self.normals, axis=1) >= dist * math.cos(angle)-1e-9) &
++                 (-(self.normals @ [math.cos(pose[2]), math.sin(pose[2])]) >= math.cos(angle)-1e-9))
+         for i in np.flatnonzero(valid):
+-            if grid.line_clear(pose[:2], self.xyz[i]+self.normals[i]*grid.resolution):
++            if grid.line_clear(pose[:2], self.xyz[i] + self.normals[i] * grid.resolution):
+                 key = self.keys[i]
+                 self.seen[key] = min(self.seen.get(key, math.inf), dist[i])
++                if self.early:
++                    self.early_seen.add(key)
++
++    def arrived(self, goal):
++        if not goal or 'wall_normal' not in goal:
++            return
++        record = (np.asarray(goal['surface_map']), np.asarray(goal['wall_normal']))
++        (self.recovery_attempts if self.fallback else self.attempts).append(record)
++
++    def eligible(self):
++        available = np.array([self.seen.get(k, math.inf) > self.max_dist and
++                              (self.fallback or k not in self.early_seen) for k in self.keys], bool)
++        attempts = self.recovery_attempts if self.fallback else self.attempts
++        for point, normal in attempts:
++            available &= ~((np.linalg.norm(self.xyz - point, axis=1) <= 1.2 + 1e-9) &
++                           (self.normals @ normal >= COS45 - 1e-9))
++        return available
++
++    def clusters(self):
++        remaining = set(np.flatnonzero(self.eligible()))
++        while remaining:
++            seed = min(remaining)
++            queue = [seed]
++            remaining.remove(seed)
++            group = []
++            while queue:
++                i = queue.pop()
++                group.append(i)
++                for j in self.neighbors[i]:
++                    if (j in remaining and self.owners[i] == self.owners[j] and
++                            self.normals[j] @ self.normals[seed] >= COS45-1e-9):
++                        remaining.remove(j)
++                        queue.append(j)
++            if len({self.keys[i][:2] for i in group}) < 4:
++                continue
++            tangent = np.array([-self.normals[seed, 1], self.normals[seed, 0]])
++            length = np.ptp(self.xyz[group] @ tangent) + .25
++            if length >= 1.-1e-8:
++                yield group, float(length)
+ 
+     def choose(self, grid, cost, distances, clearance, pose, elapsed, veto, objects, front=True):
+-        keys, n = self.keys, len(self.keys)
+-        if not n:
+-            self.reachable.clear()
+-            self.unreachable.clear()
++        if self.early:
+             return None
+-        # Generate all standoffs before declaring a surface unreachable.
+-        direction = self.normals
+-        tangent = np.column_stack((-direction[:,1], direction[:,0]))
+-        best = {}
+-        reachable = set()
+-        candidates = []
+-        chair = np.array([objects.chair(x, 1.5) for x in self.xyz])
+-        chair_faces = np.array([objects.chair(x, .05) for x in self.xyz])
+-        for offset in (0., .12, -.12, .25, -.25):
+-            axis = direction*math.cos(offset) + tangent*math.sin(offset)
+-            for stand in ((1.15, 1.3) if self.fallback else (1.75, 1.6, 1.9)):
+-                ranges = np.where(chair, min(stand, 1.5), stand)
+-                points = self.xyz+axis*ranges[:,None]
+-                r, c = indices(grid, points)
+-                u, v = indices(cost, points)
+-                valid = ((r>=0)&(r<grid.cells.shape[0])&(c>=0)&(c<grid.cells.shape[1])&
+-                         (u>=0)&(u<cost.cells.shape[0])&(v>=0)&(v<cost.cells.shape[1])&~chair_faces)
+-                ii = np.flatnonzero(valid)
+-                ii = ii[(cost.cells[u[ii],v[ii]] == 0) & (clearance[r[ii],c[ii]] >= .4) &
+-                        np.isfinite(distances[r[ii],c[ii]])]
+-                for i in ii:
+-                    candidates.append((float(distances[r[i],c[i]]), i, points[i], offset))
+-        for walk, i, point, offset in sorted(candidates, key=lambda row: row[0]):
+-            key = keys[i]
+-            if key in best or (key in reachable and self.seen.get(key, math.inf) <= self.max_dist):
+-                continue
+-            if not grid.line_clear(point, self.xyz[i]+direction[i]*grid.resolution):
+-                continue
+-            reachable.add(key)
+-            if self.seen.get(key, math.inf) <= self.max_dist or elapsed < self.cooldown.get(key, 0.):
+-                continue
+-            aim = math.atan2(self.xyz[i,1]-point[1], self.xyz[i,0]-point[0])
+-            goal = dict(x=float(point[0]), y=float(point[1]), yaw=aim, distance=walk, route_m=walk,
+-                        r32_kind='wall_surface', wall_cell=key, face_inspection=True, stationary=False,
+-                        surface_map=self.xyz[i].tolist(), gain_m=.25*sum(self.seen.get(keys[j], math.inf)
+-                        > self.max_dist for j in self.neighbors[i]), features=np.zeros(5), scan_angle=0.,
+-                        wall_front=front, wall_side=i in self.corner)
+-            if not front and not self.fallback:
+-                goal['yaw'] += math.pi/4
+-            if not veto(goal):
+-                best[key] = goal
+-        self.reachable = reachable
+-        self.unreachable = set(keys)-reachable
+-        outer = reachable-self.box_keys
+-        self.coverage = sum(self.seen.get(k, math.inf) <= self.max_dist for k in outer)/max(1,len(outer))
+-        outer_options = {k:g for k,g in best.items() if k in outer}
+-        # Follow the same connected occupied contour. A newly fragmented SLAM
+-        # component can rejoin via a neighboring wall bin (<0.6 m).
+-        connected = set(outer)
+-        if self.last_key:
+-            nearby = {self.owner[k] for k in outer if math.dist(k[:2],self.last_key[:2])*.25 <= .60}
+-            if self.last_key in self.owner:
+-                nearby.add(self.owner[self.last_key])
+-            connected = {k for k in outer if self.owner[k] in nearby}
+-            outer_options = {k:g for k,g in outer_options.items() if k in connected}
+-        # Start in the measured neighborhood. An unavailable individual stop
+-        # never terminates the lap: every alternate pose was tested above.
+-        if self.perimeter:
+-            if elapsed >= 240. or (outer and self.coverage >= .85):
+-                self.perimeter = False
+-                self.reason = '240s' if elapsed >= 240. else '85_percent'
+-            elif not outer_options:
+-                cooling = any(self.seen.get(k, math.inf)>self.max_dist and elapsed<self.cooldown.get(k,0.)
+-                              for k in connected)
+-                # Permit another map/obstacle update before concluding the chain ended.
+-                if not cooling and np.isfinite(distances).any():
+-                    if self.no_route_since is None:
+-                        self.no_route_since = elapsed
+-                    elif elapsed-self.no_route_since >= 4.:
+-                        self.perimeter = False
+-                        self.reason = 'no_connected_waypoint'
+-            else:
+-                self.no_route_since = None
+-        if self.perimeter:
+-            best = outer_options
+-        self.corner_queue = [k for k in self.corner_queue if k in best]
+-        if self.perimeter:
+-            # Enqueue both sides as soon as a reachable bend is encountered.
+-            for i in self.corner:
+-                key = keys[i]
+-                if key in best and math.dist(self.xyz[i],pose[:2]) <= 2.2 and key not in self.corner_queue:
+-                    self.corner_queue.append(key)
+-            if self.corner_queue:
+-                return best[self.corner_queue[0]]
+-        if not best:
+-            return None
+-        if self.perimeter and self.last_key:
+-            near = {k:g for k,g in best.items() if math.dist(k[:2],self.last_key[:2])*.25 <= 2.5}
+-            if near:
+-                best = near
+-        return max(best.values(), key=lambda g:nbv_score(g, pose))
+-
+-    def dispatched(self, goal, elapsed):
+-        key = goal.get('wall_cell')
+-        if key is None:
+-            return
+-        self.cooldown[key] = elapsed+12.
+-        self.last_key = key
+-        if self.perimeter and goal.get('wall_side'):
+-            i = self.keys.index(key)
+-            adjacent = [self.keys[j] for j in self.neighbors[i] if j in self.corner and
+-                        self.seen.get(self.keys[j],math.inf)>self.max_dist and self.keys[j] != key
+-                        and abs(wrap((self.keys[j][2]-key[2])*math.pi/4)) >= math.pi/4]
+-            self.corner_queue = list(dict.fromkeys(adjacent + self.corner_queue))
+-
+-
+-class CoverageLap:
+-    """Interface used by mission status, prioritization and contact callbacks."""
+-    def __init__(self, walls):
+-        self.walls = walls
+-        self.last_was_lap = False
+-
+-    @property
+-    def phase(self):
+-        return 'perimeter' if self.walls.perimeter else 'interior'
+-
+-    def expire(self, elapsed, duration):
+-        if elapsed >= 240. and self.walls.perimeter:
+-            self.walls.reason = '240s'
+-            self.walls.perimeter = False
+-
+-    def dispatched(self, goal):
+-        self.last_was_lap = bool(goal.get('wall_cell')) and self.walls.perimeter
+-
+-    def position(self, x, y, elapsed):
+-        pass
+-
+-    def interrupted(self):
+-        self.last_was_lap = False
+-
+-    def report(self):
+-        return dict(phase=self.phase, reason=self.walls.reason, coverage=self.walls.coverage,
+-                    reachable=len(self.walls.reachable), unreachable=len(self.walls.unreachable),
+-                    pending_corner_faces=len(self.walls.corner_queue))
++        best, best_score = None, -math.inf
++        for group, length in self.clusters():
++            # Aim near the middle first. If that view is blocked consider every
++            # alternative in the same component before giving up on the face.
++            center = np.mean(self.xyz[group], axis=0)
++            order = sorted(group, key=lambda j: np.linalg.norm(self.xyz[j]-center))
++            for i in order:
++                face, normal = self.xyz[i], self.normals[i]
++                if objects.chair(face, .05):
++                    continue
++                tangent = np.array([-normal[1], normal[0]])
++                chair = objects.chair(face, 1.5)
++                candidate = None
++                for stand in ((1.3, 1.15) if self.fallback else ((1.5,) if chair else (1.75, 1.6, 1.9))):
++                    for angle in (0., -.12, .12, -.25, .25):
++                        point = face + stand * (math.cos(angle)*normal + math.sin(angle)*tangent)
++                        r, c = grid.index(*point)
++                        u, v = cost.index(*point)
++                        if (not grid.inside(r, c) or not cost.inside(u, v) or cost.cells[u, v] != 0 or
++                                clearance[r, c] < .4 or not np.isfinite(distances[r, c]) or
++                                not grid.line_clear(point, face + normal * grid.resolution)):
++                            continue
++                        yaw = math.atan2(face[1]-point[1], face[0]-point[0])
++                        goal = dict(x=float(point[0]), y=float(point[1]), yaw=yaw, distance=float(distances[r,c]),
++                                    r32_kind='wall_surface', face_inspection=True, stationary=False,
++                                    surface_map=face.tolist(), wall_normal=normal.tolist(), gain_m=min(length,2.4),
++                                    cluster_m=length, features=np.zeros(5), scan_angle=0.)
++                        if not veto(goal):
++                            candidate = goal
++                            break
++                    if candidate:
++                        break
++                if candidate:
++                    score = nbv_score(candidate, pose)
++                    if score > best_score:
++                        best, best_score = candidate, score
++                    break
++        return best
+--- a/osp_mission/wall_lap.py
++++ b/osp_mission/wall_lap.py
+@@ -315,10 +315,14 @@
+                               lap_pose_odom=odom_point(point,transform).tolist(),
+                               lap_normal_odom=math.atan2(normal[1],normal[0])+transform[2],
+                               lap_tangent_odom=yaw+transform[2],
+-                              lap_advance_m=advance,lap_wall_distance_m=stand)
++                              lap_advance_m=advance,lap_wall_distance_m=stand,
++                              surface_map=world[i].tolist(),wall_normal=normal.tolist(),
++                              lap_surface_odom=odom_point(world[i],transform).tolist())
+                     near_visit=any(math.dist(goal['lap_pose_odom'],p)<self.revisit_radius_m for p in self.visited)
+                     if near_visit and not entering:
+                         self.revisit_rejected+=1
++                        continue
++                    if not self.accept_stop(goal, entering, metric, displacement, reference):
+                         continue
+                     if veto(goal):
+                         continue
+@@ -351,6 +355,9 @@
+         return self._wait(elapsed,'waiting_for_safe_wall_entry' if self.entry is None
+                           else 'waiting_for_safe_wall_continuation')
+ 
++    def accept_stop(self, goal, entering, metric, displacement, reference):
++        return True
++
+     def report(self):
+         return dict(phase=self.phase,reason=self.reason,path_m=round(self.path,2),
+                     confirmed_stops=len(self.normals),turn_rad=round(self.turn,2),
+@@ -361,3 +368,36 @@
+                     resumed_stops=self.resumed_stops,extended=self.extended,
+                     progress=round(self.progress(),2),
+                     waiting_since_s=None if self.missing_since is None else round(self.missing_since,1))
++
++
++class ContinuousWallLap(WallLap):
++    """Run the measured contour in one direction and keep an odom dispatch trail."""
++    def __init__(self):
++        super().__init__(budget_fraction=1., maximum_seconds=180., waypoint_spacing=2.65,
++                         entry_wait_s=math.inf, continuation_wait_s=math.inf)
++        self.sent = []
++        self.look_toward_wall = 0.
++
++    def expire(self, elapsed, duration):
++        self.clock = elapsed
++        budget = min(180., duration)
++        if self.phase == 'perimeter' and elapsed >= budget:
++            self.finish('perimeter_time_budget')
++        return budget
++
++    def accept_stop(self, goal, entering, metric, displacement, reference):
++        point = goal['lap_surface_odom']
++        if any(math.dist(point, previous) < 1. for previous in self.sent):
++            return False
++        if self.sent and displacement @ reference < 0.:
++            return False
++        if entering:
++            return True
++        advance = math.dist(point, self.sent[-1]) if metric else goal['lap_advance_m']
++        return 2.5 <= advance <= 2.8
++
++    def dispatched(self, goal):
++        super().dispatched(goal)
++        self.pending = None
++        if goal.get('wall_lap'):
++            self.sent.append(tuple(goal['lap_surface_odom']))

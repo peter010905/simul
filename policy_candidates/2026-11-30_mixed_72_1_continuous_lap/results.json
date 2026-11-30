@@ -1,0 +1,37 @@
+{
+  "candidate": "1.5.2.72.1",
+  "parent": "1.5.2.72",
+  "patch_sha256": "6c15c7bad75631079ecf1f2180a625f66bef47ab25f8c6ceca60a61bd3ea96f7",
+  "slam_sha256": "f014705463cdb13688294b5db57a2b3001ca1b9ee199f9a7f0de82283931a101",
+  "tests": {
+    "new_tests_passed": 8,
+    "baseline_and_71_regressions": {
+      "passed": 380,
+      "failed": 32,
+      "same_failed_node_ids_as_parent": true
+    }
+  },
+  "episodes": {
+    "3701": {
+      "status": "running",
+      "first_120s": {
+        "path_m": 19.62671695530778,
+        "stationary_rotation_s": 17.75,
+        "low_translation_s": 41.0,
+        "lap_goals": 8,
+        "repeated_segments": [],
+        "path_pass": false,
+        "rotation_pass": true
+      }
+    },
+    "3801": {
+      "status": "running",
+      "first_120s": null
+    },
+    "3802": {
+      "status": "running",
+      "first_120s": null
+    }
+  },
+  "promoted": false
+}

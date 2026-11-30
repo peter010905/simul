@@ -1,4 +1,10 @@
 {
+  "mixed_72_1_continuous_lap": {
+    "version": "1.5.2.72.1",
+    "scope": "gazebo_candidate",
+    "results": "policy_candidates/2026-11-30_mixed_72_1_continuous_lap/results.json",
+    "physical_deployment": false
+  },
   "mixed_72_wall_recovery": {
     "version": "1.5.2.72",
     "parent": "1.5.2.71.2",

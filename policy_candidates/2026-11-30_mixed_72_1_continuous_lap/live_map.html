@@ -1,0 +1,43 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gazebo 실시간 맵 · Mixed .72.1</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f2;color:#192f33;font:16px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}main{max-width:1380px;margin:auto;padding:30px clamp(16px,4vw,60px)}header,.head,.legend,.meta,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #c5cfca;padding-bottom:18px}h1{font-size:clamp(21px,3vw,32px);margin:0;letter-spacing:-.045em}small,.caption{color:#4e6565}.head{margin:19px 0 10px;justify-content:space-between}h2{font-size:19px;margin:0}button{font:inherit;color:#254347;border:1px solid #bbc9c4;border-radius:6px;background:#fff;padding:8px 14px;cursor:pointer}button[aria-pressed=true]{background:#153f42;border-color:#153f42;color:white}button:focus-visible{outline:3px solid #ee971b;outline-offset:2px}.grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(225px,1fr);gap:24px}section{min-width:0}canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid #becbc4;border-radius:8px}img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#182629;border-radius:8px}.legend{font-size:13px;margin-top:10px;gap:15px}.key{display:inline-block;width:12px;height:10px;vertical-align:middle;border-radius:2px;margin-right:4px}.meta{gap:14px;color:#385553;font-size:14px;margin-top:9px}.caption{font-size:13px;margin:8px 0}.head span{font-variant-numeric:tabular-nums;font-size:14px;color:#445d60}.marklabel{cursor:pointer}#details{margin-top:10px;line-height:1.65;font-variant-numeric:tabular-nums}#mode{color:#4f6365}@media(max-width:750px){main{padding:15px}.grid{grid-template-columns:1fr;gap:10px}#rgb{max-width:450px}header{gap:14px}}
+</style><main><header><h1>Gazebo 실시간 맵</h1><nav aria-label="시드 선택"></nav><small>Mixed v1.5.2.72.1</small></header>
+<div class="grid"><section><div class="head"><h2 id="seed">월드 평면도</h2><span id="status"></span></div><canvas id="map" width="1000" height="730" role="img" aria-label="실제 벽과 가구, 로봇 위치와 카메라 방향"></canvas><div class="legend"><span><i class="key" style="background:#cf3822"></i>로봇 · 정면</span><span><i class="key" style="background:#f3ce64"></i>카메라 시야</span><span><i class="key" style="background:#48575d"></i>벽</span><span><i class="key" style="background:#86a5a8"></i>책상</span><span><i class="key" style="background:#b09c84"></i>의자</span><label class="marklabel"><input id="markers" type="checkbox" checked> 마커 위치</label></div></section>
+<section><div class="head"><h2>온보드 RGB</h2><span id="frame"></span></div><img id="rgb" alt="선택한 시드의 카메라 프레임"><div id="details"></div><div class="caption" id="mode"></div></section></div></main>
+<script>
+const worlds=__WORLD_JSON__, colors={wall:'#48575d',table:'#86a5a8',chair:'#b09c84',object:'#a0aaa3'};
+const halfFov=Math.atan(125/173.2539094374952), cameraX=-.060, cameraZ=.244;
+const el=id=>document.getElementById(id), map=el('map'), ctx=map.getContext('2d');
+let active=Number(sessionStorage.getItem('wallMapSeed'))||3701, rows={};
+if(!worlds[active])active=3701;
+for(const id of [3701,3801,3802]){let b=document.createElement('button');b.textContent='Seed '+id;b.dataset.seed=id;b.onclick=()=>{active=id;sessionStorage.setItem('wallMapSeed',id);render()};document.querySelector('nav').append(b)}
+function ray(s,x,y,dx,dy){
+ const [,cx,cy,w,h,yaw,round,zMin,zMax]=s;if(cameraZ<zMin||cameraZ>zMax)return Infinity;
+ const a=Math.cos(yaw),b=Math.sin(yaw),px=(x-cx)*a+(y-cy)*b,py=-(x-cx)*b+(y-cy)*a;
+ const u=a*dx+b*dy,v=-b*dx+a*dy;
+ if(round){const d=px*u+py*v,k=d*d-px*px-py*py+w*w/4;if(k<0)return Infinity;const t=-d-Math.sqrt(k);return t>=0?t:Infinity}
+ let t0=0,t1=Infinity;for(const [p,d,r] of [[px,u,w/2],[py,v,h/2]]){if(Math.abs(d)<1e-8){if(Math.abs(p)>r)return Infinity;continue}let a=(-r-p)/d,b=(r-p)/d;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b));if(t1<t0)return Infinity}return t0
+}
+function draw(w,p,known){
+ const [l,r,b,t]=w.bounds,W=map.width,H=map.height,k=Math.min((W-80)/(r-l),(H-84)/(t-b)),X=x=>(W-(r-l)*k)/2+(x-l)*k,Y=y=>(H-(t-b)*k)/2+(t-y)*k;
+ ctx.clearRect(0,0,W,H);ctx.fillStyle='#fcfcf9';ctx.fillRect(0,0,W,H);
+ ctx.lineWidth=1;ctx.strokeStyle='#e9ede6';ctx.beginPath();for(let x=Math.ceil(l);x<r;x++){ctx.moveTo(X(x),Y(b));ctx.lineTo(X(x),Y(t))}for(let y=Math.ceil(b);y<t;y++){ctx.moveTo(X(l),Y(y));ctx.lineTo(X(r),Y(y))}ctx.stroke();
+ for(const s of w.shapes){const [type,x,y,a,b,rot,circle]=s;ctx.save();ctx.translate(X(x),Y(y));ctx.rotate(-rot);ctx.fillStyle=colors[type];if(circle){ctx.beginPath();ctx.arc(0,0,a*k/2,0,2*Math.PI);ctx.fill()}else ctx.fillRect(-a*k/2,-b*k/2,a*k,b*k);ctx.restore()}
+ if(p){const cx=p.x+cameraX*Math.cos(p.yaw),cy=p.y+cameraX*Math.sin(p.yaw);ctx.beginPath();ctx.moveTo(X(cx),Y(cy));for(let i=0;i<=100;i++){let ang=p.yaw-halfFov+2*halfFov*i/100,dx=Math.cos(ang),dy=Math.sin(ang),d=30;for(const s of w.shapes)d=Math.min(d,ray(s,cx,cy,dx,dy));ctx.lineTo(X(cx+d*dx),Y(cy+d*dy))}ctx.closePath();ctx.fillStyle='rgba(249,188,49,.42)';ctx.fill();ctx.strokeStyle='#c28918';ctx.lineWidth=1.5;ctx.stroke()}
+ if(el('markers').checked){for(const m of w.markers){let x=X(m.x),y=Y(m.y);ctx.fillStyle=known.includes(String(m.id))?'#007759':'#713b84';ctx.beginPath();ctx.arc(x,y,5,0,2*Math.PI);ctx.fill();ctx.font='bold 16px sans-serif';ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeText(m.id,x+7,y-5);ctx.fillText(m.id,x+7,y-5)}}
+ if(p){ctx.save();ctx.translate(X(p.x),Y(p.y));ctx.rotate(-p.yaw);ctx.beginPath();ctx.moveTo(19,0);ctx.lineTo(-9,-8);ctx.lineTo(-6,0);ctx.lineTo(-9,8);ctx.closePath();ctx.fillStyle='#cf3822';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore()}
+ ctx.fillStyle='#344b4d';ctx.font='bold 16px sans-serif';ctx.fillText('↑ N',12,25);ctx.fillRect(X(l),H-20,2*k,3);ctx.font='15px sans-serif';ctx.fillText('2 m',X(l)+2*k+8,H-14)
+}
+function render(){
+ const w=worlds[active],r=rows[active]||{},p=r.pose,known=String(r.ids||'').trim().split(/\s+/).filter(Boolean);
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',Number(b.dataset.seed)===active);
+ el('seed').textContent='Seed '+active+' · 월드 평면도';el('status').textContent=r.status||'연결 중';draw(w,p,known);
+ if(r.image){let key=active+'-'+r.frame;if(el('rgb').dataset.key!==key){el('rgb').src='data:image/jpeg;base64,'+r.image;el('rgb').dataset.key=key}}else{el('rgb').removeAttribute('src');delete el('rgb').dataset.key}
+ el('frame').textContent=r.frame?'프레임 '+r.frame:'프레임 대기';
+ let heading=p?((90-p.yaw*180/Math.PI)%360+360)%360:null;
+ el('details').textContent=p?'촬영 '+p.t.toFixed(1)+'초 · 방향 '+['북','북동','동','남동','남','남서','서','북서'][Math.round(heading/45)%8]+' '+Math.round(heading)%360+'° · 수평 시야 '+Math.round(2*halfFov*180/Math.PI)+'°':'촬영 시점의 자세를 기다리는 중';
+ el('mode').textContent='등록 '+(known.join(', ')||'없음')+(r.reason?' · '+r.reason:'')
+}
+async function refresh(){try{const res=await fetch('/state',{cache:'no-store'});if(!res.ok)throw Error();for(const r of await res.json())rows[r.id]=r;render()}catch{el('status').textContent='연결 재시도 중'}setTimeout(refresh,2000)}
+el('markers').onchange=render;render();refresh()
+</script></html>

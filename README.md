@@ -1,3 +1,5 @@
+**Mixed v1.5.2.72.1 단방향 벽 순회 후보**는 Gazebo 월드 맵에 온보드 RGB 촬영 시점의 위치와 시야를 표시합니다. 저장된 3701 지도에서 북쪽 3.65m 벽 전체의 원시 셀 법선 오차는 최대 3.67°였습니다. [설치·대시보드와 검증 결과](policy_candidates/2026-11-30_mixed_72_1_continuous_lap/README.md)
+
 **Mixed v1.5.2.72 벽 마커 재관찰 후보**는 .71.2 SLAM을 유지하고 촬영 시점의 벽 커버리지와 정지 관찰을 사용합니다. 3801 기록의 154번에서 300.336초에 Strong 후보가 생성됐습니다. 실물 배포 전 후보입니다. [설계·설치·검증 결과](policy_candidates/2026-11-30_mixed_72_wall_recovery/README.md)
 
 **수동 Gazebo 마커 대시보드:** 별도 시뮬에서 방향키와 화면 버튼으로 조작하고, 전방 카메라와 같은 프레임의 CNN·YOLO 후보 점수를 확인한다. [실행 방법](experiments/2026-11-26_yolo_cnn_v100/README.md#gazebo-수동-주행-대시보드)
