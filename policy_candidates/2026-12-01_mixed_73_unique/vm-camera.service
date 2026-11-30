@@ -1,0 +1,11 @@
+[Unit]
+Description=Replay stored onboard camera frames separately from Gazebo dispatch
+
+[Service]
+WorkingDirectory=%h/mixed73-suite/ops
+ExecStart=/usr/bin/python3 -u worker.py %h/mixed73-suite vm --camera-audit
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

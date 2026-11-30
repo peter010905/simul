@@ -172,7 +172,7 @@ class Worker:
             cmd=['nice','-n','12','python3',str(self.ops/'camera_replay.py'),str(self.suite/'runs'/seed),
                  str(self.suite/'fixtures'/('seed-'+seed)),str(workspace),*map(str,ids),
                  '--end',str(latest),'--through-registration',str(receipt)]
-            replay=json.loads(call(cmd,capture_output=True,timeout=300).stdout)
+            replay=json.loads(call(cmd,capture_output=True,timeout=1800).stdout)
             save(dest,dict(replay,source_settings_sha256=score['source_settings_sha256'],
                            metrics_sha256=score['metrics_sha256'],world_sha256=score['world_sha256']))
             break
@@ -241,15 +241,17 @@ if __name__=='__main__':
     a=argparse.ArgumentParser(description=__doc__)
     a.add_argument('suite',type=Path)
     a.add_argument('host',choices=('vm','v100'))
+    a.add_argument('--camera-audit',action='store_true',help='Replay delayed registrations on a separate worker')
     opt=a.parse_args()
     worker=Worker(opt.suite,opt.host)
-    with (worker.ops/'service.lock').open('a') as lock:
+    task=worker.audit_next_delayed_registration if opt.camera_audit else worker.tick
+    role='camera-audit' if opt.camera_audit else 'service'
+    with (worker.ops/(role+'.lock')).open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         while True:
             try:
-                worker.tick()
-                worker.audit_next_delayed_registration()
+                task()
             except Exception as exc:
                 print(repr(exc),flush=True)
-                save(worker.ops/'last-error.json',dict(time=time.time(),error=repr(exc)))
+                save(worker.ops/('last-camera-error.json' if opt.camera_audit else 'last-error.json'),dict(time=time.time(),error=repr(exc)))
             time.sleep(12)
