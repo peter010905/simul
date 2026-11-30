@@ -1,7 +1,7 @@
 {
-  "frozen_fixtures": 112,
-  "reachable_markers": 336,
-  "all_three_have_static_views": 112,
+  "frozen_fixtures": 120,
+  "reachable_markers": 360,
+  "all_three_have_static_views": 120,
   "minimum_number_of_sampled_views": 1,
   "max_camera_distance_m": 1.5,
   "clearance_m": 0.24,

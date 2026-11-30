@@ -1,0 +1,64 @@
+--- a/src/osp_mission/osp_mission/center_wall.py
++++ b/src/osp_mission/osp_mission/center_wall.py
+@@ -473,6 +473,7 @@
+                 goal['recovery_view_odom'] = odom_point((goal['x'], goal['y']), transform).tolist()
+         robot = odom_point(pose[:2], transform)
+         mode = None if probe_only else self.region_transit.mode(elapsed, robot, self.survey.trail)
++        reserved_wall = None
+         if not probe_only:
+             # Preserve the complete existing wall candidate set for measured
+             # marker bearings, including surfaces normally omitted from coverage.
+@@ -524,7 +525,11 @@
+                 chosen = max(options, key=lambda g: nbv_score(g, pose))
+                 self.phase = 'wall' if chosen is wall else 'interior'
+                 self.reason = 'wall_box_gain_per_second'
+-                return chosen
++                if chosen is not wall or self.walls.consecutive_wall_arrivals < 2:
++                    return chosen
++                # Ask the existing interior selector for one safe task after two reached wall clusters.
++                # Keep this exact wall reservation when no interior task survives route and visibility checks.
++                reserved_wall = chosen
+         # Region resume/escape and object service share this single arbitration.
+         crowded = self.cluster.crowded_centers(elapsed)
+         ranked = [(walk,g) for walk,g in ordered
+@@ -566,6 +571,9 @@
+             self.reason=('interior_first_exploration' if combined.get('r32_kind')=='interior_frontier'
+                          else 'regional_camera_gain_per_route')
+             return combined
++        if reserved_wall is not None:
++            self.phase,self.reason = 'wall','retained_wall_without_interior_alternative'
++            return reserved_wall
+         self.reason='interior_tasks_temporarily_unavailable'
+         return None
+ 
+--- a/src/osp_mission/osp_mission/phased_hybrid.py
++++ b/src/osp_mission/osp_mission/phased_hybrid.py
+@@ -204,6 +204,7 @@
+                    cluster_exit=bool(goal.get('cluster_exit')),
+                    crowded_centers=[list(c) for c in self.schedule.cluster.crowded_centers(elapsed)],
+                    weak_wall_candidates_deferred=self.schedule.weak.deferred_known_wall,
++                   consecutive_wall_arrivals=self.schedule.walls.consecutive_wall_arrivals,
+                    wall_box_options=getattr(self.schedule,'wall_box_options',None),
+                    weak_wall=bool(goal.get('weak_wall')),local_batch=goal.get('local_batch'), completed_box=goal.get('completed_box'),
+                    batch_box=goal.get('batch_box'), marker_id=goal.get('approach_id',goal.get('focus_id')),
+--- a/src/osp_mission/osp_mission/wall_coverage_map.py
++++ b/src/osp_mission/osp_mission/wall_coverage_map.py
+@@ -106,6 +106,7 @@
+         self.xyz = self.normals = np.empty((0, 2))
+         self.attempts = []
+         self.recovery_attempts = []
++        self.consecutive_wall_arrivals = 0
+         self.early = False
+         self.last_camera = -math.inf
+         self.fallback = False
+@@ -166,6 +167,10 @@
+                     self.early_seen.add(key)
+ 
+     def arrived(self, goal):
++        if goal and goal.get('r32_kind') in ('interior_surface', 'interior_frontier'):
++            self.consecutive_wall_arrivals = 0
++        if goal and goal.get('cluster_m') and 'wall_normal' in goal:
++            self.consecutive_wall_arrivals += 1
+         if not goal or 'wall_normal' not in goal:
+             return
+         record = (np.asarray(goal['surface_map']), np.asarray(goal['wall_normal']))

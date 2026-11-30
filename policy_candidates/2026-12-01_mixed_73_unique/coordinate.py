@@ -40,6 +40,19 @@ def effective(jobs):
     return [j for j in jobs if j['seed'] not in replaced]
 
 
+def wall_revision_supported(jobs, scores):
+    # Require reproduction on the immediate parent, on fresh scored fixtures.
+    cases=[]
+    for j in jobs:
+        r=scores.get(str(j['seed']),{})
+        if (j['version']=='73.5' and not r.get('infra_error') and r.get('all_gates') is False
+                and r.get('source_settings_sha256')==j['source_settings_sha256']
+                and r.get('world_sha256')==j['world_sha256']
+                and r.get('bottlenecks',{}).get('repeated_wall_runs')):
+            cases.append(r)
+    return len(cases)>=2 or any(not (r['strict_pass'] and r['raw_strict_pass']) for r in cases)
+
+
 def next_plan(plan, scores, fixtures):
     plan=with_challengers(plan,fixtures)
     jobs=effective(plan)
@@ -49,7 +62,7 @@ def next_plan(plan, scores, fixtures):
         r=scores.get(str(j['seed']),{})
         # Only a proven pre-observer launch failure earns a replacement.
         # Unexplained observer/scoring failures stay visible and block promotion.
-        if not r.get('infra_error','').startswith('Launcher exited'):
+        if not r.get('infra_error','').startswith(('Launcher exited','Nav2 bringup failed before mission start: follow_path discovery timeout')):
             continue
         for seed in range(730057,730089):
             if seed not in used and fixtures[str(seed)]['profile']==j['profile']:
@@ -59,6 +72,9 @@ def next_plan(plan, scores, fixtures):
                 break
     if additions:
         return plan+additions
+    if (not any(j['phase']!='development' or j['version']=='73.6' for j in jobs)
+            and wall_revision_supported(jobs,scores)):
+        return plan+[job(fixtures,730113+i,('v100','vm')[(i+1)%2],'73.6','development') for i in range(8)]
     if not any(j['phase']!='development' for j in jobs):
         finalist=select(jobs,scores)
         if finalist:

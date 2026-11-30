@@ -9,7 +9,7 @@ REL=Path('policy_candidates/2026-12-01_mixed_73_unique/results')
 BRANCH='results/mixed73-unique'
 POLICY_COMMITS={'73.0': '3c27515fc06274671ea0374d77e29d943b78e4d3', '73.1': '3c27515fc06274671ea0374d77e29d943b78e4d3', '73.2': '3c27515fc06274671ea0374d77e29d943b78e4d3', '73.3': '25d52064e82c23af63d6f64dc1fa1ce814f59747', '73.4': '9db29b81a4b5c57b7256a405783a5a59b3d1da27', '73.5': '9db29b81a4b5c57b7256a405783a5a59b3d1da27'}
 FIELDS=('seed','host','phase','version','profile','world_sha256','source_settings_sha256','actual_start',
-        'strict_pass','raw_strict_pass','all_gates','elapsed_sim_s','reason','saved_ids','unexpected_ids',
+        'strict_pass','raw_strict_pass','evaluator_sha256','all_gates','elapsed_sim_s','reason','saved_ids','unexpected_ids',
         'saved_errors_m','bumper_events','freeze_pct','max_no_navigate_s','raw_registered_pose_witness',
         'onboard_proof_s','metrics_sha256','infra_error','detail','bottlenecks','diagnostics_error')
 
@@ -26,7 +26,13 @@ def publish(worktree,scores,plan,versions):
     lookup={j['seed']:j for j in plan}
     for s,r in scores.items():
         compact={k:r[k] for k in FIELDS if k in r}
-        record=dict(assignment=lookup[int(s)],policy_git_commit=POLICY_COMMITS[r['version']],receipt=compact)
+        commit=POLICY_COMMITS.get(r['version'])
+        if r['version']=='73.6':
+            commit=git('log','-1','--format=%H','codex/mixed72-wall-recovery','--',
+                       str(REL.parent/'wall_fairness.patch')).stdout.strip()
+        if not commit:
+            raise ValueError(f"Missing policy commit for {r['version']}")
+        record=dict(assignment=lookup[int(s)],policy_git_commit=commit,receipt=compact)
         p=dst/(s+'.json')
         if p.exists():
             if json.loads(p.read_text())!=record:
@@ -36,7 +42,7 @@ def publish(worktree,scores,plan,versions):
     index=dst/'summary.json'
     if not index.exists() or json.loads(index.read_text())!=versions:
         save(index,versions)
-    git('add','--',str(REL))
+    git('add','--force','--',str(REL))
     if git('diff','--cached','--quiet','--',str(REL),check=False).returncode==1:
         git('commit','-m',f'Record {len(scores)} terminal Mixed 73 seed receipts','--',str(REL))
     last=worktree.parent/'last-pushed'

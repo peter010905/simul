@@ -19,6 +19,21 @@ def call(argv, **kw):
     return subprocess.run(argv, check=True, text=True, **kw)
 
 
+def startup_failure(root, observer_log):
+    """Recognize the observed pre-mission Nav2 discovery failure from three independent logs."""
+    if not (root/'failure.json').is_file() or not observer_log.exists():
+        return None
+    events=(root/'events.jsonl').read_text()
+    if any(json.loads(line).get('event')=='start_ack' for line in events.splitlines() if line.strip()):
+        return None
+    launch=(root/'launch.log').read_text(errors='replace')
+    if ('Start was not acknowledged' in observer_log.read_text(errors='replace')
+            and 'Exception when loading BT: Action server follow_path not available' in launch
+            and 'Failed to bring up all requested nodes. Aborting bringup.' in launch):
+        return 'Nav2 bringup failed before mission start: follow_path discovery timeout'
+    return None
+
+
 class Worker:
     def __init__(self, suite, host):
         self.suite=suite.resolve()
@@ -37,7 +52,7 @@ class Worker:
         seed=j['seed']
         trial=self.suite/'runs'/str(seed)
         base=self.home if self.vm else self.suite.parent
-        stages = ('mixed722-escape-backup0','mixed73-r1-q','mixed73-r2-q','mixed73-r3','mixed73-r4','mixed73-r5') if self.vm else ('stage-mixed73-r0','stage-mixed73-r1-q','stage-mixed73-r2-q','stage-mixed73-r3','stage-mixed73-r4','stage-mixed73-r5')
+        stages = ('mixed722-escape-backup0','mixed73-r1-q','mixed73-r2-q','mixed73-r3','mixed73-r4','mixed73-r5','mixed73-r6') if self.vm else ('stage-mixed73-r0','stage-mixed73-r1-q','stage-mixed73-r2-q','stage-mixed73-r3','stage-mixed73-r4','stage-mixed73-r5','stage-mixed73-r6')
         ws=base/stages[int(j['version'].split('.')[1])]
         if source_hash(ws)!=j['source_settings_sha256']:
             raise ValueError(f'Frozen policy mismatch for {seed}')
@@ -100,12 +115,20 @@ class Worker:
     def score(self,j):
         seed=j['seed']
         root=self.suite/'runs'/str(seed)
-        evaluation=(self.home if self.vm else self.suite.parent)/'mixed722-handoff-eval/evaluate.py'
-        scorer=evaluation.parents[1]/'mixed722-rotation/score_episode.py'
+        evaluation=self.ops/'evaluate.py'
+        scorer=self.ops/'score_episode.py'
+        expected={evaluation:'4183d0860e5d15b8467a8ca36165163759efe8f1fb6db1c40c6a1070c65ab442',
+                  scorer:'a90c580f090d944b471662d36bc41a491779d9cc6cbad98e126a73abfe8bbc4d'}
+        for path,digest in expected.items():
+            if hashlib.sha256(path.read_bytes()).hexdigest()!=digest:
+                raise ValueError(f'Unrecognized evaluation source: {path.name}')
         cmd=['python3',self.at(evaluation),self.at(root),'--scorer',self.at(scorer)]
         if not self.vm:
             cmd=self.docker(1)+['--rm','osp-twin:jazzy',*cmd]
         score=json.loads(call(cmd,capture_output=True,timeout=360).stdout)
+        if 'raw_registered_pose_witness' not in score or not isinstance(score.get('raw_strict_pass'),bool):
+            raise ValueError('Missing independent post-registration pose verification')
+        score['evaluator_sha256']=expected[evaluation]
         if any(score[k]!=j[k] for k in ('seed','world_sha256','source_settings_sha256')):
             raise ValueError(f'Observer provenance mismatch for {seed}')
         with (root/'headings.csv').open() as stream:
@@ -158,7 +181,8 @@ class Worker:
                          infra_error='Score unavailable',detail=str(detail)[-1200:]))
             elif root.exists() and time.time()-root.stat().st_mtime>60:
                 save(self.scores/f'{seed}.json',dict(seed=seed,host=self.host,
-                     infra_error='Observer stopped without terminal metrics',version=j['version']))
+                     infra_error=startup_failure(root,self.ops/f'{seed}.log') or 'Observer stopped without terminal metrics',
+                     version=j['version']))
             elif not root.exists():
                 admitted=self.ops/f'admitted-{seed}.json'
                 if not admitted.exists():

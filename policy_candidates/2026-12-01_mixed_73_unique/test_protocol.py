@@ -56,5 +56,20 @@ def test_infrastructure_replacement_spends_a_new_seed_in_same_case():
     assert len(out)==49 and out[-1]['replaces']==730001
     for k in ('phase','profile','version','host'):
         assert out[0][k]==out[-1][k]
+    pre='Nav2 bringup failed before mission start: follow_path discovery timeout'
+    assert next_plan(js,{'730001':dict(infra_error=pre)},F)==out
     assert len(effective(out))==48 and next_plan(out,scores,F)==out
     assert next_plan(js,{'730001':dict(infra_error='Score unavailable')},F)==js
+
+
+def test_wall_revision_needs_matching_scored_parent_failure_and_new_seeds():
+    js=initial(F)
+    parent=next(j for j in js if j['version']=='73.5')
+    r=dict(row(parent),strict_pass=False,all_gates=False,bottlenecks={'repeated_wall_runs':[{'duration':60}]})
+    scores={str(parent['seed']):r}
+    new=next_plan(js,scores,F)
+    assert len(new)==56 and {j['version'] for j in new[-8:]}=={'73.6'}
+    assert len({j['seed'] for j in new})==len(new)
+    assert next_plan(new,scores,F)==new
+    r['source_settings_sha256']='other'
+    assert next_plan(js,scores,F)==js

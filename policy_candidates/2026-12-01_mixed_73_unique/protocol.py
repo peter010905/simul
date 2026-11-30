@@ -11,8 +11,9 @@ HASHES={
     '73.3':'f0667008dd7c1313d3732012a973873b86110b214160c7bcaadf9de0e1c2acae',
     '73.4':'7dfec92c57b9d18839f68c3f95e72782195baf8cdb50ac9169328a866108761c',
     '73.5':'481bb7b410694db6b74cf8f4081bc7fea313f1f89db27f0ec1b1f1dba3967866',
+    '73.6':'379d27ab983c2e0e23f0031adb9f9cae7c994877e80076499f76c36122ba2057',
 }
-VERSIONS=tuple(HASHES)
+VERSIONS=tuple(v for v in HASHES if v!='73.6')
 
 
 def save(path, value):
@@ -75,12 +76,12 @@ def select(jobs, scores):
         if r['world_sha256']!=j['world_sha256'] or r['source_settings_sha256']!=j['source_settings_sha256']:
             raise ValueError('Unmatched scoring receipt')
         groups.setdefault(j['version'],[]).append((j['profile'],r))
-    if set(groups)!=set(VERSIONS) or any(len(g)!=8 or len({p for p,r in g})!=8 for g in groups.values()):
+    if not set(VERSIONS)<=set(groups) or any(len(g)!=8 or len({p for p,r in g})!=8 for g in groups.values()):
         return None
     def rank(version):
         rows=[r for _,r in groups[version]]
         return (sum(all_gates(r) for r in rows),sum(r['strict_pass'] and r['raw_strict_pass'] for r in rows),
                 -sum(r['bumper_events'] for r in rows),-sum(len(r['unexpected_ids']) for r in rows),
                 -max(r['elapsed_sim_s'] for r in rows),-median(r['elapsed_sim_s'] for r in rows),
-                -VERSIONS.index(version))
+                -tuple(HASHES).index(version))
     return max(groups,key=rank)

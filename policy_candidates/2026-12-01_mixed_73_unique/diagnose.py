@@ -1,6 +1,5 @@
 """Evaluator-only attribution of costly selected goals and stops. Never imported by the policy."""
 from collections import Counter
-import csv
 import json
 import math
 from pathlib import Path
@@ -36,6 +35,26 @@ def surface_distance(point,box):
     p=np.array([[c,s],[-s,c]])@(point-np.array([box['x'],box['y']]))
     half=.5*np.array([box['sx'],box['sy']])
     return float(np.linalg.norm(np.maximum(abs(p)-half,0.)))
+
+
+def wall_runs(choices, end, registration):
+    result=[]
+    start=None
+    count=0
+    for r in [*choices,dict(elapsed=end)]:
+        t=r['elapsed']
+        if (r.get('reason')=='wall_box_gain_per_second' and r.get('kind')=='wall_surface'
+                and r.get('available',{}).get('interior',0)>=3):
+            if start is None:
+                start=t
+            count+=1
+            continue
+        if start is not None:
+            if count>=3 and t-start>=45 and not any(start<=v<t for v in registration.values()):
+                result.append(dict(start=round(start,3),end=round(t,3),duration=round(t-start,3),selections=count))
+            start=None
+            count=0
+    return result
 
 
 def diagnose(root, fixture):
@@ -103,6 +122,7 @@ def diagnose(root, fixture):
         biggest.append(dict(start=round(a,3),end=round(b,3),duration=round(b-a,3),
                             world=xy,last_selected_reason=latest.get('reason')))
     return dict(weak_returns_near_registered=revisits,interior_to_wall=switches,
+                repeated_wall_runs=wall_runs(choices,h[-1,0],registration),
                 nav_cancel_reasons=dict(Counter(re.findall(r'\[mission\]: Cancel nav: ([a-z_]+)',log))),
                 stationary_over_2s=len(stops),longest_stationary_spells=biggest)
 

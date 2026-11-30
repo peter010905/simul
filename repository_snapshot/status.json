@@ -11,6 +11,7 @@
     "fixtures": "policy_candidates/2026-12-01_mixed_73_unique/fixtures.json",
     "service": "mixed73-unique.service",
     "physical_deployment": false,
+    "conditional_wall_fairness_seeds": 8,
     "drive_clock_challenger": "1.5.2.73.3",
     "wall_and_box_challengers": [
       "1.5.2.73.4",
