@@ -1,0 +1,34 @@
+--- a/src/osp_mission/launch/robot.launch.py
++++ b/src/osp_mission/launch/robot.launch.py
+@@ -70,6 +70,9 @@
+                 velocity['max_velocity'][2] = 0.80
+                 velocity['min_velocity'][2] = -0.80
+                 nav_config['behavior_server']['ros__parameters']['max_rotational_vel'] = 0.80
++        if recovery_grid and flow_enabled:
++            nav_config['bt_navigator']['ros__parameters']['default_nav_to_pose_bt_xml'] = str(
++                pkg/'config/navigate_planner_fallback.xml')
+         if sim:
+             layer = nav_config['local_costmap']['local_costmap']['ros__parameters'].get('voxel_layer', {})
+             if layer.get('plugin') == 'nav2_costmap_2d::VoxelLayer' and layer.get('z_voxels') == 16:
+--- /dev/null
++++ b/src/osp_mission/config/navigate_planner_fallback.xml
+@@ -0,0 +1,19 @@
++<root BTCPP_format="4" main_tree_to_execute="MainTree">
++  <BehaviorTree ID="MainTree">
++    <PipelineSequence name="NavigateWithReplanning">
++      <ControllerSelector selected_controller="{selected_controller}" default_controller="FollowPath" topic_name="controller_selector"/>
++      <PlannerSelector selected_planner="{selected_planner}" default_planner="GridBased" topic_name="planner_selector"/>
++      <RateController hz="1.0">
++        <Fallback name="ComputeOnObservedCostmap">
++          <ComputePathToPose goal="{goal}" path="{path}" planner_id="{selected_planner}" error_code_id="{compute_path_error_code}"/>
++          <Sequence>
++            <ScriptCondition code="selected_planner == 'GridBased'"/>
++            <WouldAPlannerRecoveryHelp error_code="{compute_path_error_code}"/>
++            <ComputePathToPose goal="{goal}" path="{path}" planner_id="RecoveryGrid" error_code_id="{compute_path_error_code}"/>
++          </Sequence>
++        </Fallback>
++      </RateController>
++      <FollowPath path="{path}" controller_id="{selected_controller}" error_code_id="{follow_path_error_code}"/>
++    </PipelineSequence>
++  </BehaviorTree>
++</root>

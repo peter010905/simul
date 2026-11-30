@@ -71,6 +71,10 @@
     "stage-mixed73-r8": {
       "passed": 371,
       "failed": 33
+    },
+    "stage-mixed73-r9": {
+      "passed": 371,
+      "failed": 33
     }
   },
   "new_failures": [],
@@ -99,6 +103,9 @@
     },
     "73.8": {
       "passed": 31
+    },
+    "73.9": {
+      "passed": 31
     }
   },
   "v100_focused": {
@@ -126,6 +133,14 @@
     },
     "73.8": {
       "passed": 24
+    },
+    "73.9": {
+      "passed": 24
     }
+  },
+  "installed_navigator_73_9": {
+    "vm": 4,
+    "v100": 4,
+    "source": "planner-tree-73.9.json"
   }
 }

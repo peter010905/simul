@@ -1,0 +1,38 @@
+[
+  {
+    "NavFn_error": 0,
+    "Smac_error": 0,
+    "status": 4,
+    "calls": [
+      "GridBased",
+      "FollowPath"
+    ]
+  },
+  {
+    "NavFn_error": 208,
+    "Smac_error": 0,
+    "status": 4,
+    "calls": [
+      "GridBased",
+      "RecoveryGrid",
+      "FollowPath"
+    ]
+  },
+  {
+    "NavFn_error": 208,
+    "Smac_error": 208,
+    "status": 6,
+    "calls": [
+      "GridBased",
+      "RecoveryGrid"
+    ]
+  },
+  {
+    "NavFn_error": 202,
+    "Smac_error": 0,
+    "status": 6,
+    "calls": [
+      "GridBased"
+    ]
+  }
+]

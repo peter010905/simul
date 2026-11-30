@@ -53,10 +53,15 @@ class Worker:
         seed=j['seed']
         trial=self.suite/'runs'/str(seed)
         base=self.home if self.vm else self.suite.parent
-        stages = ('mixed722-escape-backup0','mixed73-r1-q','mixed73-r2-q','mixed73-r3','mixed73-r4','mixed73-r5','mixed73-r6','mixed73-r7','mixed73-r8') if self.vm else ('stage-mixed73-r0','stage-mixed73-r1-q','stage-mixed73-r2-q','stage-mixed73-r3','stage-mixed73-r4','stage-mixed73-r5','stage-mixed73-r6','stage-mixed73-r7','stage-mixed73-r8')
+        stages = ('mixed722-escape-backup0','mixed73-r1-q','mixed73-r2-q','mixed73-r3','mixed73-r4','mixed73-r5','mixed73-r6','mixed73-r7','mixed73-r8','mixed73-r9') if self.vm else ('stage-mixed73-r0','stage-mixed73-r1-q','stage-mixed73-r2-q','stage-mixed73-r3','stage-mixed73-r4','stage-mixed73-r5','stage-mixed73-r6','stage-mixed73-r7','stage-mixed73-r8','stage-mixed73-r9')
         ws=base/stages[int(j['version'].split('.')[1])]
         if source_hash(ws)!=j['source_settings_sha256']:
             raise ValueError(f'Frozen policy mismatch for {seed}')
+        manifest=ws/'mixed_73_manifest.json'
+        if manifest.is_file():
+            for path,expected in json.loads(manifest.read_text()).get('assets',{}).items():
+                if hashlib.sha256((ws/path).read_bytes()).hexdigest()!=expected:
+                    raise ValueError(f'Frozen navigation asset mismatch for {seed}: {path}')
         script=base/('classroom-twin/code-v100/twin/trial.sh' if self.vm else 'code/twin/trial.sh')
         return ['bash',self.at(self.ops/'with_costmap_capture.sh'),self.at(script),
                 self.at(self.suite/'fixtures'/f'seed-{seed}'),self.at(ws),self.at(trial),str(domain)]

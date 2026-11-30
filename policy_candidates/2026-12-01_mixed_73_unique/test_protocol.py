@@ -43,9 +43,10 @@ def test_finalist_locked_before_holdout_and_no_partial_ranking():
         if j['version']!='73.2':
             scores[str(j['seed'])]['freeze_pct']=16.
     out=next_plan(jobs,scores,F)
-    assert len(out)==88 and {j['version'] for j in out[56:]}=={'73.2'}
-    assert len({j['seed'] for j in out})==88
-    assert Counter(j['phase'] for j in out)==dict(development=56,confirmation=16,blind=16)
+    n=len(jobs)
+    assert len(out)==n+32 and {j['version'] for j in out[n:]}=={'73.2'}
+    assert len({j['seed'] for j in out})==n+32
+    assert Counter(j['phase'] for j in out)==dict(development=n,confirmation=16,blind=16)
     assert next_plan(out,scores,F)==out
 
 
@@ -53,12 +54,12 @@ def test_infrastructure_replacement_spends_a_new_seed_in_same_case():
     js=initial(F)
     scores={'730001':dict(infra_error='Launcher exited 125')}
     out=next_plan(js,scores,F)
-    assert len(out)==57 and out[-1]['replaces']==730001
+    assert len(out)==len(js)+1 and out[-1]['replaces']==730001
     for k in ('phase','profile','version','host'):
         assert out[0][k]==out[-1][k]
     pre='Nav2 bringup failed before mission start: follow_path discovery timeout'
     assert next_plan(js,{'730001':dict(infra_error=pre)},F)==out
-    assert len(effective(out))==56 and next_plan(out,scores,F)==out
+    assert len(effective(out))==len(js) and next_plan(out,scores,F)==out
     assert next_plan(js,{'730001':dict(infra_error='Score unavailable')},F)==js
 
 
@@ -68,7 +69,7 @@ def test_wall_revision_needs_matching_scored_parent_failure_and_new_seeds():
     r=dict(row(parent),strict_pass=False,all_gates=False,bottlenecks={'repeated_wall_runs':[{'duration':60}]})
     scores={str(parent['seed']):r}
     new=next_plan(js,scores,F)
-    assert len(new)==64 and {j['version'] for j in new[-8:]}=={'73.6'}
+    assert len(new)==len(js)+8 and {j['version'] for j in new[-8:]}=={'73.6'}
     assert len({j['seed'] for j in new})==len(new)
     assert next_plan(new,scores,F)==new
     r['source_settings_sha256']='other'

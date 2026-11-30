@@ -2,7 +2,7 @@
   "mixed_73_unique": {
     "scope": "native_gazebo_candidate_campaign",
     "production": false,
-    "development_seeds": 64,
+    "development_seeds": 72,
     "confirmation_seeds": 16,
     "blind_seeds": 16,
     "conditional_reserve_seeds": 32,
@@ -21,7 +21,9 @@
     "wall_and_box_challengers": [
       "1.5.2.73.4",
       "1.5.2.73.5"
-    ]
+    ],
+    "normal_planner_challenger": "1.5.2.73.9",
+    "costmap_replay_seed": 730097
   },
   "mixed_72_2_escape": {
     "scope": "gazebo_candidate",

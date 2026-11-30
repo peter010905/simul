@@ -1,0 +1,111 @@
+{
+  "seed": 730097,
+  "raw_grid_sha256": "a87094dc340656cb7b1e8bd816452e775ea4a2bdd6782c6d1036d5d1a0ae2efe",
+  "raw_grid_stamp_s": 219.5,
+  "start_map": [
+    -50.27,
+    16.21
+  ],
+  "raw_start_cost": 219,
+  "logged_failures_near_start": 79,
+  "different_goals_near_start": 41,
+  "note": "Both installed planners use the same recorded raw grid and the coordinates rounded in the Nav2 log.",
+  "goals": [
+    {
+      "goal_map": [
+        -48.69,
+        20.62
+      ],
+      "NavFn": 0,
+      "Smac2D": 89
+    },
+    {
+      "goal_map": [
+        -48.25,
+        20.24
+      ],
+      "NavFn": 0,
+      "Smac2D": 81
+    },
+    {
+      "goal_map": [
+        -54.49,
+        16.32
+      ],
+      "NavFn": 0,
+      "Smac2D": 87
+    },
+    {
+      "goal_map": [
+        -49.12,
+        21.21
+      ],
+      "NavFn": 0,
+      "Smac2D": 103
+    },
+    {
+      "goal_map": [
+        -48.15,
+        19.73
+      ],
+      "NavFn": 0,
+      "Smac2D": 71
+    },
+    {
+      "goal_map": [
+        -47.69,
+        19.47
+      ],
+      "NavFn": 0,
+      "Smac2D": 66
+    },
+    {
+      "goal_map": [
+        -49.5,
+        21.63
+      ],
+      "NavFn": 0,
+      "Smac2D": 109
+    },
+    {
+      "goal_map": [
+        -47.39,
+        19.08
+      ],
+      "NavFn": 0,
+      "Smac2D": 68
+    },
+    {
+      "goal_map": [
+        -49.81,
+        22.05
+      ],
+      "NavFn": 0,
+      "Smac2D": 117
+    },
+    {
+      "goal_map": [
+        -46.96,
+        18.71
+      ],
+      "NavFn": 0,
+      "Smac2D": 72
+    },
+    {
+      "goal_map": [
+        -44.98,
+        15.91
+      ],
+      "NavFn": 0,
+      "Smac2D": 107
+    },
+    {
+      "goal_map": [
+        -44.77,
+        15.48
+      ],
+      "NavFn": 0,
+      "Smac2D": 112
+    }
+  ]
+}
