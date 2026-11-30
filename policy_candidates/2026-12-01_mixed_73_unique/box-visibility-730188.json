@@ -1,0 +1,130 @@
+{
+  "seed": 730188,
+  "original_version": "73.15",
+  "missing_box_fit_in_saved_slam": {
+    "seed": "730188",
+    "id": 772,
+    "box": {
+      "name": "movable_1",
+      "object_id": "movable_1",
+      "shape": "box",
+      "sx": 0.7278746547061835,
+      "sy": 0.5044708308222408,
+      "height": 0.7874324803374431,
+      "placement": "between",
+      "x": 4.811837505982316,
+      "y": 0.7189227396921135,
+      "yaw": 1.7922679550276266
+    },
+    "geo_at_closest_box": {
+      "t": 9.368,
+      "distance_to_print_m": 1.153,
+      "bearing_deg": 94.4,
+      "incidence_deg": 52.1
+    },
+    "snapshots": 53,
+    "robot_within_3m_of_box_at": [
+      0.916,
+      4.416,
+      15.916,
+      56.416,
+      63.416
+    ],
+    "nearest_fit": {
+      "elapsed": 56.416,
+      "center_error_m": 0.02,
+      "distance_to_box_m": 2.135
+    },
+    "matching_fits": [
+      {
+        "elapsed": 0.916,
+        "center_error_m": 0.294,
+        "distance_to_box_m": 1.613
+      },
+      {
+        "elapsed": 4.416,
+        "center_error_m": 0.272,
+        "distance_to_box_m": 1.667
+      },
+      {
+        "elapsed": 15.916,
+        "center_error_m": 0.072,
+        "distance_to_box_m": 2.371
+      },
+      {
+        "elapsed": 56.416,
+        "center_error_m": 0.02,
+        "distance_to_box_m": 2.135
+      }
+    ]
+  },
+  "offline_first_look_selector": {
+    "seed": 730188,
+    "version": "73.15",
+    "strict": false,
+    "world_sha256": "13a15312df1ce046acd3bd5fdafdf8856b276a406a22cdfa1e6ab29496653174",
+    "proposals": [
+      {
+        "elapsed": 221.916,
+        "original_reason": "regional_camera_gain_per_route",
+        "match": null,
+        "id": null,
+        "local_used": true,
+        "first": {
+          "route_m": 1.5,
+          "world": [
+            -1.083,
+            3.969
+          ]
+        },
+        "second_if_arrived": {
+          "route_m": 1.65,
+          "world": [
+            -0.53,
+            4.98
+          ]
+        }
+      },
+      {
+        "elapsed": 356.916,
+        "original_reason": "wall_box_gain_per_second",
+        "match": "movable_3",
+        "id": 160,
+        "local_used": true,
+        "first": {
+          "route_m": 3.2,
+          "world": [
+            -3.436,
+            3.891
+          ],
+          "distance_m": 1.514,
+          "incidence_deg": 22.7,
+          "bearing_deg": 10.0
+        },
+        "second_if_arrived": {
+          "route_m": 3.2,
+          "world": [
+            -4.629,
+            1.953
+          ],
+          "distance_m": 1.211,
+          "incidence_deg": 90.0,
+          "bearing_deg": 2.0
+        }
+      }
+    ]
+  },
+  "onboard_jpegs": 6000,
+  "missing_jpegs": 0,
+  "camera_for_target": {
+    "body_front_2_2m_frames": 0,
+    "closest_facing_pose": null,
+    "strict_image_frames": 0,
+    "supported_cue_frames": 0,
+    "first_strict": null,
+    "last_strict": null,
+    "first_cue": null,
+    "analyzed_through_s": 600.0
+  },
+  "limitations": "Offline proposals follow the saved original route. A second hypothetical face assumes arrival at the first view with the original map held fixed. No change in actual path or registration is inferred."
+}
