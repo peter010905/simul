@@ -57,6 +57,43 @@ def wall_runs(choices, end, registration):
     return result
 
 
+def missed_strong_arrivals(root, choices, goals, registration):
+    requests=[]
+    for r in choices:
+        ident=r.get('bearing_advance_id')
+        t=round(r['elapsed'],3)
+        if r.get('bearing_tier')=='strong' and r.get('bearing_pixels',0)>=10 and ident not in registration and t in goals:
+            requests.append((t,ident,goals[t]))
+    if not requests:
+        return []
+    from evaluate import clocks
+    align=clocks(root)
+    log=next((root/'ros_logs').glob('bt_navigator_*.log'))
+    active=None
+    evidence=[]
+    for line in log.read_text(errors='replace').splitlines():
+        m=re.search(r'\[([0-9.]+)\] \[bt_navigator\]: (.*)',line)
+        if not m:
+            continue
+        msg=m[2]
+        if 'Begin navigating' in msg:
+            active=None
+            xy=re.search(r' to \(([-+\d.]+), ([-+\d.]+)\)',msg)
+            if xy is not None:
+                t=align(float(m[1]))
+                matches=[(dt,ident,goal) for dt,ident,goal in requests if -.15<=t-dt<=2 and
+                         math.dist(goal[:2],(float(xy[1]),float(xy[2])))<.15]
+                if matches:
+                    dt,ident,goal=max(matches,key=lambda x:x[0])
+                    active=dict(id=ident,decision_s=dt,nav_begin_s=round(t,3),goal_map=goal[:2])
+        elif 'Goal succeeded' in msg and active:
+            evidence.append(dict(active,arrival_s=round(align(float(m[1])),3)))
+            active=None
+        elif re.search(r'Goal (canceled|failed|aborted)|Navigation failed',msg,re.I):
+            active=None
+    return evidence
+
+
 def diagnose(root, fixture):
     h=np.atleast_2d(np.genfromtxt(root/'headings.csv',delimiter=',',skip_header=1))
     h=h[np.isfinite(h).all(axis=1)]
@@ -122,6 +159,7 @@ def diagnose(root, fixture):
         biggest.append(dict(start=round(a,3),end=round(b,3),duration=round(b-a,3),
                             world=xy,last_selected_reason=latest.get('reason')))
     return dict(weak_returns_near_registered=revisits,interior_to_wall=switches,
+                missed_strong_arrivals=missed_strong_arrivals(root,choices,goals,registration),
                 repeated_wall_runs=wall_runs(choices,h[-1,0],registration),
                 nav_cancel_reasons=dict(Counter(re.findall(r'\[mission\]: Cancel nav: ([a-z0-9_]+)',log))),
                 stationary_over_2s=len(stops),longest_stationary_spells=biggest)

@@ -53,6 +53,19 @@ def wall_revision_supported(jobs, scores):
     return len(cases)>=2 or any(not (r['strict_pass'] and r['raw_strict_pass']) for r in cases)
 
 
+def lateral_revision_supported(jobs, scores):
+    for j in jobs:
+        if j['version'] not in ('73.6','73.7') or j['phase']!='development':
+            continue
+        r=scores.get(str(j['seed']),{})
+        if (not r.get('infra_error') and r.get('strict_pass') is False
+                and r.get('world_sha256')==j['world_sha256']
+                and r.get('source_settings_sha256')==j['source_settings_sha256']
+                and r.get('bottlenecks',{}).get('missed_strong_arrivals')):
+            return True
+    return False
+
+
 def next_plan(plan, scores, fixtures):
     plan=with_challengers(plan,fixtures)
     jobs=effective(plan)
@@ -75,6 +88,9 @@ def next_plan(plan, scores, fixtures):
     if (not any(j['phase']!='development' or j['version']=='73.6' for j in jobs)
             and wall_revision_supported(jobs,scores)):
         return plan+[job(fixtures,730113+i,('v100','vm')[(i+1)%2],'73.6','development') for i in range(8)]
+    if (not any(j['phase']!='development' or j['version']=='73.8' for j in jobs)
+            and any(j['version']=='73.6' for j in jobs) and lateral_revision_supported(jobs,scores)):
+        return plan+[job(fixtures,730129+i,('v100','vm')[i%2],'73.8','development') for i in range(8)]
     if not any(j['phase']!='development' for j in jobs):
         finalist=select(jobs,scores)
         if finalist:

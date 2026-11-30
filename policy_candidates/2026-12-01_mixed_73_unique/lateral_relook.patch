@@ -1,0 +1,93 @@
+--- a/src/osp_mission/osp_mission/bearing_advance.py
++++ b/src/osp_mission/osp_mission/bearing_advance.py
+@@ -37,8 +37,13 @@
+         self.archive_cooldown = {}
+         self.failed_directions = set()
+         self.deferred_soft = {}
+-
+-    def missed(self, goal):
++        self.missed_strong = None
++        self.side_attempts = set()
++
++    def missed(self, goal, now=None):
++        if (now is not None and goal.get('bearing_tier')=='strong' and goal['bearing_pixels']>=10.
++                and 'bearing_view_odom' in goal and goal['bearing_advance_id'] not in self.side_attempts):
++            self.missed_strong = (now,goal)
+         if goal.get('bearing_tier') in ('soft', 'archive'):
+             self.failed_directions.add((goal['bearing_advance_id'], goal['bearing_yaw']))
+ 
+@@ -187,6 +192,8 @@
+                                 scan_angle=sweep, distance=walk, features=np.array([0., 0., walk, 0., 0.]),
+                                 bearing_advance_id=ident, bearing_stamp=stamp, bearing_origin=origin,
+                                 bearing_pixels=pixels, bearing_progress_m=progress,
++                                bearing_view_odom=(origin[0]+forward*math.cos(angle)-lateral*math.sin(angle),
++                                                   origin[1]+forward*math.sin(angle)+lateral*math.cos(angle)),
+                                 archive_surface=None if surface is None else surface.tolist(),
+                                 bearing_tier=tier, bearing_yaw=angle, archive_key=key, dispatch_clock=now,
+                                 bearing_attempt_limit=limit, bearing_attempt_number=len(self.attempts)+1)
+@@ -197,10 +204,53 @@
+                     rank = (archived, tier == "strong", pixels >= 10., rank)
+                     if best is None or rank > best[0]:
+                         best = rank, goal
+-        return best[1] if best else None
++        if best:
++            return best[1]
++        if self.missed_strong is not None and len(self.attempts)<limit and len(self.side_attempts)<2:
++            return self.side_view(grid,cost,safe,nav,distances,pose,transform,known,now,remaining,veto)
++        return None
++
++    def side_view(self, grid, cost, safe, nav, distances, pose, transform, known, now, remaining, veto):
++        # A close strong print can disappear behind a leg as the robot drives along its ray.
++        # Shift the optical center once. In-place yaw alone leaves the occluder on the same ray.
++        miss,original=self.missed_strong
++        ident=original['bearing_advance_id']
++        if (ident in known or ident in self.side_attempts or not 0<=now-miss<=8.
++                or sum(row[0]==ident for row in self.attempts)>=MAX_LOOKS_PER_ID):
++            return None
++        center=np.asarray(in_map(('odom',*original['bearing_view_odom']),transform))
++        if np.linalg.norm(np.asarray(pose[:2])-center)>.45:
++            return None
++        yaw=original['bearing_yaw']-transform[2]
++        axis=np.array([math.cos(yaw),math.sin(yaw)])
++        tangent=np.array([-axis[1],axis[0]])
++        # Aim back toward the measured bearing. The aim point is never a marker range or registration.
++        aim=center+axis
++        options=[]
++        for shift in (-.55,.55,-.75,.75):
++            xy=center+shift*tangent
++            cell=grid.index(*xy)
++            nc=cost.index(*xy)
++            if (not grid.inside(*cell) or not safe[cell] or not cost.inside(*nc) or not nav[nc]
++                    or not grid.line_clear(xy,aim)):
++                continue
++            walk=float(distances[cell])
++            if not .3<=walk<=min(2.,.25*(remaining-8.)):
++                continue
++            look=aim-xy
++            goal=dict(original,x=float(xy[0]),y=float(xy[1]),yaw=math.atan2(look[1],look[0]),
++                      bearing_tier='strong_side',bearing_side_m=shift,bearing_progress_m=0.,
++                      bearing_attempt_number=len(self.attempts)+1,distance=walk,
++                      features=np.array([0.,0.,walk,0.,0.]),dispatch_clock=now,archive_key=None)
++            if not veto(goal):
++                options.append((walk,abs(shift),goal))
++        return min(options,key=lambda row:row[:2])[2] if options else None
+ 
+     def dispatched(self, goal):
+         if 'bearing_advance_id' in goal:
++            if goal.get('bearing_tier')=='strong_side':
++                self.side_attempts.add(goal['bearing_advance_id'])
++                self.missed_strong=None
+             if goal.get('archive_key') is not None:
+                 self.archive_cooldown[goal['archive_key']] = goal['dispatch_clock'] + 40.
+                 return
+--- a/src/osp_mission/osp_mission/mission.py
++++ b/src/osp_mission/osp_mission/mission.py
+@@ -1157,7 +1157,7 @@
+             else:
+                 turn = dwell.tick(self.clock_seconds())
+                 if dwell.phase == 'idle' and len(dwell.confirmation_frames) >= 2:
+-                    self.hybrid.schedule.bearing_advance.missed(dwell.goal)
++                    self.hybrid.schedule.bearing_advance.missed(dwell.goal,self.clock_seconds())
+                     completed_peek = dwell.stage == 2
+                     if completed_peek:
+                         self.scan_after = False

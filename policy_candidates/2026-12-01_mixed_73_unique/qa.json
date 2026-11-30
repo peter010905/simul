@@ -67,6 +67,10 @@
     "stage-mixed73-r7": {
       "passed": 371,
       "failed": 33
+    },
+    "stage-mixed73-r8": {
+      "passed": 371,
+      "failed": 33
     }
   },
   "new_failures": [],
@@ -92,6 +96,9 @@
     },
     "73.7": {
       "passed": 29
+    },
+    "73.8": {
+      "passed": 31
     }
   },
   "v100_focused": {
@@ -116,6 +123,9 @@
     },
     "73.7": {
       "passed": 22
+    },
+    "73.8": {
+      "passed": 24
     }
   }
 }

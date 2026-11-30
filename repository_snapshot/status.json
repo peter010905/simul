@@ -13,6 +13,8 @@
     "physical_deployment": false,
     "wall_fairness_seeds": 8,
     "wall_fairness_admitted_on": 730105,
+    "conditional_lateral_relook_seeds": 8,
+    "first_all_gates_seed": 730121,
     "camera_replay_730002": "policy_candidates/2026-12-01_mixed_73_unique/camera-730002-through367.json",
     "close_retry_challenger": "1.5.2.73.7",
     "drive_clock_challenger": "1.5.2.73.3",

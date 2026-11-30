@@ -1,0 +1,18 @@
+{
+  "seed": 730105,
+  "elapsed": 25.64,
+  "recorded_next": "interior_first_exploration",
+  "strong_goal_map": [
+    -48.660474017288934,
+    15.210868834433345,
+    -1.3734448832320976
+  ],
+  "validation": "SLAM occupancy as costmap proxy; history at arrival reconstructed; no fixture truth",
+  "side": {
+    "x": -49.19979814694776,
+    "y": 15.103028752980528,
+    "yaw": -0.8706016723042388,
+    "bearing_side_m": -0.55,
+    "distance": 0.800000011920929
+  }
+}

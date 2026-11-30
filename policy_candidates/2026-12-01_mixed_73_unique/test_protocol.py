@@ -73,3 +73,17 @@ def test_wall_revision_needs_matching_scored_parent_failure_and_new_seeds():
     assert next_plan(new,scores,F)==new
     r['source_settings_sha256']='other'
     assert next_plan(js,scores,F)==js
+
+
+def test_occlusion_candidate_requires_parent_arrival_on_a_missing_id():
+    js=initial(F)
+    later=next(j for j in js if j['version']=='73.5')
+    wall=dict(row(later),strict_pass=False,all_gates=False,bottlenecks={'repeated_wall_runs':[{}]})
+    js=next_plan(js,{str(later['seed']):wall},F)
+    parent=next(j for j in js if j['version']=='73.6')
+    r=dict(row(parent),strict_pass=False,bottlenecks={'missed_strong_arrivals':[{'id':100}]})
+    out=next_plan(js,{str(parent['seed']):r},F)
+    assert [j['seed'] for j in out[-8:]]==list(range(730129,730137))
+    assert all(j['version']=='73.8' for j in out[-8:])
+    assert next_plan(js,{str(parent['seed']):dict(r,strict_pass=True)},F)==js
+    assert next_plan(js,{str(parent['seed']):dict(r,source_settings_sha256='different')},F)==js

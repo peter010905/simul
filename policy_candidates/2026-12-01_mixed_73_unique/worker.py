@@ -53,7 +53,7 @@ class Worker:
         seed=j['seed']
         trial=self.suite/'runs'/str(seed)
         base=self.home if self.vm else self.suite.parent
-        stages = ('mixed722-escape-backup0','mixed73-r1-q','mixed73-r2-q','mixed73-r3','mixed73-r4','mixed73-r5','mixed73-r6','mixed73-r7') if self.vm else ('stage-mixed73-r0','stage-mixed73-r1-q','stage-mixed73-r2-q','stage-mixed73-r3','stage-mixed73-r4','stage-mixed73-r5','stage-mixed73-r6','stage-mixed73-r7')
+        stages = ('mixed722-escape-backup0','mixed73-r1-q','mixed73-r2-q','mixed73-r3','mixed73-r4','mixed73-r5','mixed73-r6','mixed73-r7','mixed73-r8') if self.vm else ('stage-mixed73-r0','stage-mixed73-r1-q','stage-mixed73-r2-q','stage-mixed73-r3','stage-mixed73-r4','stage-mixed73-r5','stage-mixed73-r6','stage-mixed73-r7','stage-mixed73-r8')
         ws=base/stages[int(j['version'].split('.')[1])]
         if source_hash(ws)!=j['source_settings_sha256']:
             raise ValueError(f'Frozen policy mismatch for {seed}')
@@ -205,7 +205,7 @@ class Worker:
             elif (root/'metrics.json').is_file():
                 try:
                     self.score(j)
-                    scored_parent |= j['version']=='73.5'
+                    scored_parent |= j['version'] in ('73.5','73.6','73.7')
                 except (ValueError, KeyError, subprocess.SubprocessError) as exc:
                     detail=getattr(exc,'stderr',None) or str(exc)
                     save(self.scores/f'{seed}.json',dict(seed=seed,host=self.host,version=j['version'],
