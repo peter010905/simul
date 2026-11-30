@@ -1,0 +1,75 @@
+--- a/osp_mission/marker_pair.py
++++ b/osp_mission/marker_pair.py
+@@ -42,7 +42,7 @@
+     return area > 0
+ 
+ 
+-def decode(image, dictionary, small=None, native=None, tiny=None, cue_rows=None, ranged_tiny=None):
++def decode(image, dictionary, small=None, native=None, tiny=None, cue_rows=None, ranged_tiny=None, archive_tiny=None):
+     results = []
+     for scale in ((1,) if image.shape[1] >= 1000 else (1, 2)):
+         frame = image if scale == 1 else cv2.resize(
+@@ -63,6 +63,13 @@
+             # the recognised/ranged detections and exclude image-edge fragments.
+             size = normalized_edge(edge, image.shape[1])
+             if size < 5.:
++                # A high-resolution image may still resolve the printed cells
++                # below the distance-equivalent relook threshold. Archive only.
++                if (archive_tiny is not None and scale == 1 and image.shape[1] > 250
++                        and edge >= 7. and (quad >= 4).all()
++                        and (quad <= (image.shape[1]-5,image.shape[0]-5)).all()
++                        and printed_pattern_matches(image,quad,int(ident),dictionary)):
++                    archive_tiny.append((int(ident),quad[0].mean(axis=0),size,True))
+                 continue
+             verified = printed_pattern_matches(image, quad, int(ident), dictionary)
+             pts = quad.reshape(4, 2)
+--- a/osp_mission/detector.py
++++ b/osp_mission/detector.py
+@@ -213,20 +213,20 @@
+                 self.get_logger().debug(f'White patch projection unavailable: {exc}')
+             small=[]
+             native = []
+-            raw_cues, ranged_tiny = [], []
++            raw_cues, ranged_tiny, archive_tiny = [], [], []
+             fps = self.rate.observe(Time.from_msg(msg.header.stamp).nanoseconds/1e9)
+-            corners,ids=decode(image,self.dictionary,small,native,cue_rows=raw_cues,ranged_tiny=ranged_tiny)
+-            if raw_cues:
++            corners,ids=decode(image,self.dictionary,small,native,cue_rows=raw_cues,ranged_tiny=ranged_tiny,archive_tiny=archive_tiny)
++            if raw_cues or archive_tiny:
+                 try:
+                     stamp = Time.from_msg(msg.header.stamp)
+                     optical = self.tf.lookup_transform(self.p('odom_frame'), msg.header.frame_id, stamp).transform
+-                    for ident, uv, pixels, verified in raw_cues:
++                    for ident, uv, pixels, verified in raw_cues+archive_tiny:
+                         norm = cv2.undistortPoints(np.float64([[uv]]), np.asarray(k).reshape(3,3),
+                                                    np.asarray(self.info.d))[0,0]
+                         origin, direction = sight_in_odom(optical, np.r_[norm, 1.])
+                         cue = dict(source='native_without_range', id=ident, stamp=stamp.nanoseconds/1e9,
+                                    origin_odom=origin[:2].tolist(), yaw_odom=math.atan2(direction[1], direction[0]),
+-                                   pixels=pixels, verified=bool(verified), fps=fps)
++                                   pixels=pixels, verified=bool(verified), fps=fps, archive_only=pixels<5.)
+                         self.bearing_pub.publish(String(data=json.dumps(cue, allow_nan=False)))
+                 except Exception as exc:
+                     self.get_logger().debug(f'Tiny print ray unavailable: {exc}')
+--- a/osp_mission/bearing_advance.py
++++ b/osp_mission/bearing_advance.py
+@@ -43,8 +43,9 @@
+         stamp, angle, pixels = (float(cue[k]) for k in ('stamp', 'yaw_odom', 'pixels'))
+         origin = tuple(map(float, cue['origin_odom']))
+         fps = float(cue.get('fps', 10.))
++        archive_only = cue.get('archive_only') is True and cue.get('verified') is True
+         if (len(origin) != 2 or not all(map(math.isfinite, (*origin, stamp, now, angle, pixels, fps)))
+-                or not -.1 <= now - stamp <= .65 or pixels < 5.):
++                or not -.1 <= now - stamp <= .65 or pixels <= 0. or (pixels < 5. and not archive_only)):
+             return
+         row = (stamp, origin, angle, pixels)
+         key = next((key for key, (_, p, a, _) in self.archive.items()
+@@ -53,6 +54,8 @@
+         if key is None:
+             key = (ident, len(self.archive))
+         self.archive[key] = row
++        if archive_only:
++            return
+         window = self.windows.setdefault(ident, deque(maxlen=32))
+         if window and stamp <= window[-1][0][0]:
+             return

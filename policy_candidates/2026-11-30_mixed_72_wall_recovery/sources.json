@@ -42,5 +42,27 @@
     "osp_mission/relook_timing.py": "1f91fd64e0249599e9ebcacb8cc8d3ed7b6e463dd75d2bd1b3ec6c20e80ff637",
     "osp_mission/wall_coverage_map.py": "51a49a1e9c498d729ba7fceb382bee89e90f38c440799d83dd4f041bdacedfdc",
     "config/slam.yaml": "f014705463cdb13688294b5db57a2b3001ca1b9ee199f9a7f0de82283931a101"
+  },
+  "hardware": {
+    "config/gazebo72.yaml": "21f2a69634aacd20026f009b6b2af177cb085680444a1d1150b2d87b692aea69",
+    "config/oakd72.yaml": "0d9eaa63aae6180f88bb2e2d1e3c6fa0e669c0e98546d1e98fd309fa2965c51a",
+    "config/physical72.yaml": "21f2a69634aacd20026f009b6b2af177cb085680444a1d1150b2d87b692aea69",
+    "launch/hardware72.launch.py": "b27ad1896cdebd8de31697a3e99242e708a51954f3336716fad270e52daae132",
+    "launch/robot.launch.py": "5e0dd600c21560dfc899408562fd9092227783f3ec92e86cf0e008a238334de2",
+    "osp_mission/bearing_advance.py": "f8948cafd3925c15e123e6d9a15048ed55340f1bc0053dd18523db58dd09160b",
+    "osp_mission/box_orbit.py": "ec1f013c983f245ff92c6eb163d9da16ed1f855477495c2e63243e687b5a5f64",
+    "osp_mission/center_wall.py": "26664ea6ba17ae0b0248cc09962fb402193888c7ee71616bc7c327d6b64ed386",
+    "osp_mission/detector.py": "e6271b60c09fe5e2ce2887744c352bb22d133cf1c1e0a9b651e697210ac0f565",
+    "osp_mission/dwell_peek.py": "6b8b2d457ded99c0ca0c2db644edf69c61cf44c15d1808f207d74364e6efe2bd",
+    "osp_mission/graph_landmarks.py": "f79e3e0d6e1dcf2407b60d1634cd4f1794b3e41b0b613d027318459cf8978db8",
+    "osp_mission/live_mask.py": "46350af5e255b785589111a423e02d618c9ae76708a5f46a53750f7dac4479fc",
+    "osp_mission/live_obstacles.py": "5e79bdc9da7579b52fbe7d7463da32cf6853c3516eec3b213553463a021a7a5c",
+    "osp_mission/marker_pair.py": "f189b0ca7f32ab0a0f12300f5e3afe10c4a1d4ef2c762a99398a8fc10796b5dd",
+    "osp_mission/mission.py": "117165813df1544e860b409c431553298cd97c4b7c18ec616f38c5c5ad26ec8e",
+    "osp_mission/phased_hybrid.py": "84cb06c4da911ebe9add35a23c65f623332613ab0c74ba31d037d6412f1b072c",
+    "osp_mission/provisional_marker_cues.py": "0a0214dd5c2b4c723358c20170b685347859420053d2827314c18a036cc0c62c",
+    "osp_mission/relook_timing.py": "1f91fd64e0249599e9ebcacb8cc8d3ed7b6e463dd75d2bd1b3ec6c20e80ff637",
+    "osp_mission/wall_coverage_map.py": "51a49a1e9c498d729ba7fceb382bee89e90f38c440799d83dd4f041bdacedfdc",
+    "config/slam.yaml": "f014705463cdb13688294b5db57a2b3001ca1b9ee199f9a7f0de82283931a101"
   }
 }

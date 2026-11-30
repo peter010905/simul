@@ -13,7 +13,7 @@ ROS Jazzy에서 아래 명령으로 새 디렉터리에 설치한다. 설치기�
     source install/local_setup.bash
 
 - **Gazebo**는 부모의 robot.launch.py와 격리 조건을 계승한다. config/gazebo72.yaml의 wall_front_snap과 peek_enabled는 개별 설정할 수 있다. 비교 평가는 기존 trial runner를 사용한다.
-- **TurtleBot4**는 hardware72.launch.py에서 config/physical72.yaml을 읽는다. 동일 워크스페이스의 frozen-config/policy.json을 policy_file에, nav2_override.yaml을 nav2_params에 전달한다. RGB 기본 토픽은 oakd/rgb/image_raw/compressed, 보정값은 oakd/rgb/camera_info다. 640×480 원본 영상은 rgb_compressed:=false와 실제 RGB·CameraInfo 토픽을 지정한다. 두 토픽의 영상 치수가 일치해야 한다.
+- **TurtleBot4**는 설치기에 --hardware 옵션을 주고 별도 경로에 설치한다. 이 프로파일은 고해상도에서 실제 도안을 식별했지만 환산 크기가 5px 미만인 경우에도 방위만 보관한다. 즉시 이동·등록으로 승격하지 않는다. 설치된 hardware72.launch.py에서 config/physical72.yaml을 읽는다. 동일 워크스페이스의 frozen-config/policy.json을 policy_file에, nav2_override.yaml을 nav2_params에 전달한다. RGB 기본 토픽은 oakd/rgb/image_raw/compressed, 보정값은 oakd/rgb/camera_info다. 640×480 원본 영상은 rgb_compressed:=false와 실제 RGB·CameraInfo 토픽을 지정한다. 두 토픽의 영상 치수가 일치해야 한다.
 - **OAK-D 드라이버**에는 config/oakd72.yaml을 별도로 적용한다. 1920×1080 센서 출력에서 ISP 2/3 스케일로 1280×720, 5fps, MJPEG 품질 85, 자동노출 상한 9ms를 요청한다. AF 렌즈에서만 rgb.r_set_man_focus와 보정된 rgb.r_focus 값을 설정한다. 설치된 드라이버에서 실제 적용된 해상도·노출과 프레임 주기는 실기 검증 항목이다. [Luxonis 파라미터 문서](https://docs.luxonis.com/software-v3/depthai/ros/parameters)
 - **SLAM** 파일의 SHA-256은 f014705463cdb13688294b5db57a2b3001ca1b9ee199f9a7f0de82283931a101이다. scan_buffer_size=30, max_laser_range=12.0, minimum_travel_distance=0.12, minimum_travel_heading=0.10을 그대로 유지한다. 부모 주행의 SLAM 위치 오차와 이 후보의 마커 좌표 오차는 별도 측정값이다.
 
@@ -37,6 +37,7 @@ ROS Jazzy에서 아래 명령으로 새 디렉터리에 설치한다. 설치기�
 - 지정 회귀 및 관련 검출·좌표 테스트와 신규 정책 테스트는 **49/49** 통과했다. 별도로 동결 워크스페이스 전체 404개를 실행한 결과 부모·후보 모두 **372 통과, 32 실패**였고 실패한 테스트 이름 집합이 같았다.
 - 3801 부모 주행의 299~303초 구간에서 ID 154는 300.136초에 첫 도안 일치, 300.336초에 Strong이 된다. 301.436초와 301.536초 프레임은 도안 검사에서 탈락한다. 재생은 기록된 로봇 자세로 카메라 방위를 근사한다. 이동과 근접 등록은 폐루프 평가 대상이다. [프레임별 기록](encounter_3801.json)
 - 부모 주행 12회의 JPEG 50,016장을 비교했다. 엄격 인식 경로에 들어간 ID와 모서리 좌표는 프레임별로 모두 같았다. 장면에 없는 ID도 Strong 3건, Soft 10건에서 재관찰 문턱을 넘었다(주행·ID·단계별 집계). 원래 로그의 오등록은 0건이다. JPEG에는 동기화된 거리·TF 전체가 없어 새 주행의 오등록률은 따로 측정한다. [주행별 재생 결과](archive_replay.json)
+- 실제 04:06 주행은 .67에서 ID 2만 저장했다. 고해상도 프로파일을 저장된 RGB·보정값·노출 시점 TF로 재생했다. 총 3,024프레임에서 ID 7은 5px 미만의 도안 일치 6프레임이 보관됐다. 원래 주행에서 관측했던 ID 7의 원거리 방향을 회수한 결과이며, 실제 근접 등록 여부는 새 실물 주행이 필요하다. 고해상도 프로파일은 관련 테스트 50/50 통과다. [실물 로그 재생](physical_0406_replay.json)
 - 독립 평가 기준은 3개 ID, 등록 후 1.5m 접근, 온보드 근접 RGB, 최대 최종 좌표 오차 0.25m, 오등록·범퍼 0회, 600초 제한이다. score_episode.py는 종료 시 독립 judge 결과와 저장 CSV를 함께 검토한다. [측정 결과](results.json)
 
 빌드된 후보 환경에서 다음 명령을 실행한다.

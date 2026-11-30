@@ -19,7 +19,7 @@ def verify(root, files):
             raise ValueError(f'Unexpected source at {name}: {actual}')
 
 
-def install(parent, output):
+def install(parent, output, hardware=False):
     parent, output = parent.resolve(), output.resolve()
     if output.exists() or output.is_relative_to(parent):
         raise ValueError('Select a new workspace outside the frozen parent')
@@ -36,8 +36,14 @@ def install(parent, output):
         subprocess.run(['patch','-p1','--batch','--fuzz=0','-i',str(HERE/'candidate.patch')],
                        cwd=stage/PKG,check=True)
         verify(stage,sources['candidate'])
+        target = 'candidate'
+        if hardware:
+            subprocess.run(['patch','-p1','--batch','--fuzz=0','-i',str(HERE/'hardware_archive.patch')],
+                           cwd=stage/PKG,check=True)
+            target = 'hardware'
+            verify(stage,sources[target])
         (stage/'mixed_72_manifest.json').write_text(json.dumps(dict(version='1.5.2.72',
-            parent='1.5.2.71.2',sources=sources['candidate']),indent=2)+'\n')
+            parent='1.5.2.71.2',profile='physical' if hardware else 'gazebo',sources=sources[target]),indent=2)+'\n')
         stage.rename(output)
 
 
@@ -45,5 +51,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('parent',type=Path)
     parser.add_argument('destination',type=Path)
+    parser.add_argument('--hardware',action='store_true',
+                        help='Include archive-only rays for resolved high-resolution distant prints')
     args = parser.parse_args()
-    install(args.parent,args.destination)
+    install(args.parent,args.destination,args.hardware)

@@ -1,0 +1,471 @@
+{
+  "run": "20261127T190611-32ea519487",
+  "start_epoch": 1795806393.329501,
+  "stop_epoch": 1795806998.120537,
+  "strict_ids_original": [
+    2
+  ],
+  "rgb_frames": 3024,
+  "tf_missing_cue_frames": 0,
+  "rate_at_end": 5.000703816170056,
+  "archived_ids": [
+    0,
+    2,
+    7,
+    42,
+    682
+  ],
+  "raw_id_counts": {
+    "0": 6,
+    "2": 22,
+    "7": 6,
+    "682": 1,
+    "42": 1
+  },
+  "tier_counts": {
+    "2_strong": 20
+  },
+  "recorded_events": [
+    {
+      "topic": "/mission/marker_observations",
+      "id": 2,
+      "stamp": 1795806446.2382805,
+      "pixels": 33.13608169555664
+    },
+    {
+      "topic": "/mission/marker_observations",
+      "id": 2,
+      "stamp": 1795806446.4382524,
+      "pixels": 34.058773040771484
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 2,
+      "stamp": 1795806446.6382244,
+      "pixels": null
+    },
+    {
+      "topic": "/mission/marker_observations",
+      "id": 2,
+      "stamp": 1795806446.6382244,
+      "pixels": 37.05401611328125
+    },
+    {
+      "topic": "/mission/marker_observations",
+      "id": 2,
+      "stamp": 1795806446.838196,
+      "pixels": 38.20994567871094
+    },
+    {
+      "topic": "/mission/marker_observations",
+      "id": 2,
+      "stamp": 1795806447.038168,
+      "pixels": 40.112342834472656
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 7,
+      "stamp": 1795806694.2046776,
+      "pixels": null
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 7,
+      "stamp": 1795806696.004424,
+      "pixels": 11.045360565185547
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 7,
+      "stamp": 1795806696.4043682,
+      "pixels": 11.045360565185547
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 7,
+      "stamp": 1795806696.8043118,
+      "pixels": 11.045360565185547
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 7,
+      "stamp": 1795806697.0042834,
+      "pixels": 11.045360565185547
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 7,
+      "stamp": 1795806697.2042556,
+      "pixels": 11.045360565185547
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 7,
+      "stamp": 1795806697.4042273,
+      "pixels": 10.049875259399414
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 7,
+      "stamp": 1795806697.604199,
+      "pixels": 11.045360565185547
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 0,
+      "stamp": 1795806834.5856097,
+      "pixels": 14.764822959899902
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 2,
+      "stamp": 1795806883.5789936,
+      "pixels": 15.033296585083008
+    },
+    {
+      "topic": "/mission/marker_candidates",
+      "id": 2,
+      "stamp": 1795806884.378881,
+      "pixels": 14.0
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 2,
+      "stamp": 1795806886.3785992,
+      "pixels": 14.0
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 2,
+      "stamp": 1795806886.5785713,
+      "pixels": 13.03840446472168
+    },
+    {
+      "topic": "/mission/marker_candidates",
+      "id": 2,
+      "stamp": 1795806887.1784868,
+      "pixels": 14.0
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 2,
+      "stamp": 1795806887.5784302,
+      "pixels": 14.0
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 2,
+      "stamp": 1795806887.778402,
+      "pixels": null
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 2,
+      "stamp": 1795806887.9783742,
+      "pixels": 14.0
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 2,
+      "stamp": 1795806888.1783457,
+      "pixels": 14.0
+    },
+    {
+      "topic": "/mission/marker_bearing",
+      "id": 2,
+      "stamp": 1795806888.9782333,
+      "pixels": 14.0
+    }
+  ],
+  "cues": [
+    {
+      "id": 0,
+      "seconds": 49.109,
+      "size": 6.31,
+      "pattern": false,
+      "tier": null,
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 53.309,
+      "size": 14.47,
+      "pattern": true,
+      "tier": null,
+      "archive_only": false
+    },
+    {
+      "id": 0,
+      "seconds": 266.68,
+      "size": 7.3,
+      "pattern": false,
+      "tier": null,
+      "archive_only": false
+    },
+    {
+      "id": 0,
+      "seconds": 267.08,
+      "size": 8.05,
+      "pattern": false,
+      "tier": null,
+      "archive_only": false
+    },
+    {
+      "id": 7,
+      "seconds": 302.675,
+      "size": 4.31,
+      "pattern": true,
+      "tier": null,
+      "archive_only": true
+    },
+    {
+      "id": 7,
+      "seconds": 303.075,
+      "size": 4.31,
+      "pattern": true,
+      "tier": null,
+      "archive_only": true
+    },
+    {
+      "id": 7,
+      "seconds": 303.475,
+      "size": 4.31,
+      "pattern": true,
+      "tier": null,
+      "archive_only": true
+    },
+    {
+      "id": 7,
+      "seconds": 303.675,
+      "size": 4.31,
+      "pattern": true,
+      "tier": null,
+      "archive_only": true
+    },
+    {
+      "id": 7,
+      "seconds": 304.075,
+      "size": 3.93,
+      "pattern": true,
+      "tier": null,
+      "archive_only": true
+    },
+    {
+      "id": 7,
+      "seconds": 304.275,
+      "size": 4.31,
+      "pattern": true,
+      "tier": null,
+      "archive_only": true
+    },
+    {
+      "id": 0,
+      "seconds": 357.667,
+      "size": 9.12,
+      "pattern": false,
+      "tier": null,
+      "archive_only": false
+    },
+    {
+      "id": 0,
+      "seconds": 441.256,
+      "size": 5.43,
+      "pattern": true,
+      "tier": null,
+      "archive_only": false
+    },
+    {
+      "id": 0,
+      "seconds": 472.852,
+      "size": 14.0,
+      "pattern": false,
+      "tier": null,
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 490.249,
+      "size": 5.87,
+      "pattern": true,
+      "tier": null,
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 490.449,
+      "size": 5.86,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 490.849,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 491.049,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 491.449,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 491.649,
+      "size": 5.86,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 492.049,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 492.249,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 492.449,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 492.649,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 492.849,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 493.049,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 493.249,
+      "size": 5.09,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 493.849,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 494.249,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 682,
+      "seconds": 494.249,
+      "size": 7.03,
+      "pattern": false,
+      "tier": null,
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 494.649,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 494.849,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 495.049,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 495.249,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 495.449,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 2,
+      "seconds": 495.649,
+      "size": 5.47,
+      "pattern": true,
+      "tier": "strong",
+      "archive_only": false
+    },
+    {
+      "id": 42,
+      "seconds": 537.643,
+      "size": 5.86,
+      "pattern": true,
+      "tier": null,
+      "archive_only": false
+    }
+  ],
+  "provenance": "Physical .67 bag, 2026-11-28 04:06 KST, replay of compressed RGB, calibration and exposure-time TF; no counterfactual navigation or registration."
+}

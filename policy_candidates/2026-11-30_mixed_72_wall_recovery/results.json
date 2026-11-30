@@ -43,5 +43,26 @@
     },
     "off_scene_registrations_in_original_logs": 0,
     "range_tf_registration_replayed": false
+  },
+  "hardware_profile_tests": {
+    "passed": 50,
+    "failed": 0
+  },
+  "offline_physical": {
+    "run": "20261127T190611-32ea519487",
+    "frames": 3024,
+    "recorded_registered_ids": [
+      2
+    ],
+    "tf_missing_cue_frames": 0,
+    "archive_only_id_7_frames": 6,
+    "raw_id7_normalized_range": [
+      3.93,
+      4.31
+    ],
+    "strong_ids": [
+      2
+    ],
+    "closed_loop": false
   }
 }
