@@ -1,0 +1,58 @@
+{
+  "adopted": false,
+  "rule": "Two attempts per mission. Replace a logged general wall or box bid only after two registrations and 30 s without another. Require a stable measured compact face with little directional camera coverage, a path no longer than 2.5 m and no more than 55 percent of the actual selected path.",
+  "method": "Offline ranking. Generation used maps, directional coverage, recorded registrations and action history. The evaluator used world geometry only to identify the missing print and grade the predicted camera pose. 730138 and 730139 use native global costmaps. 730003 and 730123 use SLAM cost proxies. No closed loop rerun or local costmap veto is represented.",
+  "seeds": {
+    "730003": [],
+    "730123": [
+      {
+        "decision_s": 482.8,
+        "nearest_object": "movable_2",
+        "center_error_m": 4.8,
+        "proposed_walk_m": 1.25,
+        "face_to_print_m": 5.17,
+        "native_walk_m": 2.6,
+        "goal_to_print_m": 5.544,
+        "face_incidence_deg": 132.4,
+        "body_bearing_deg": 62.7
+      }
+    ],
+    "730139": [
+      {
+        "decision_s": 304.044,
+        "nearest_object": "movable_3",
+        "center_error_m": 0.0,
+        "proposed_walk_m": 0.8,
+        "face_to_print_m": 2.67,
+        "native_walk_m": 2.8,
+        "goal_to_print_m": 2.345,
+        "face_incidence_deg": 34.9,
+        "body_bearing_deg": 102.7
+      },
+      {
+        "decision_s": 362.544,
+        "nearest_object": "movable_1",
+        "center_error_m": 0.0,
+        "proposed_walk_m": 2.2,
+        "face_to_print_m": 0.52,
+        "native_walk_m": 4.8,
+        "goal_to_print_m": 1.275,
+        "face_incidence_deg": 107.3,
+        "body_bearing_deg": 16.9
+      }
+    ],
+    "730138": [
+      {
+        "decision_s": 267.152,
+        "nearest_object": "movable_1",
+        "center_error_m": 0.0,
+        "proposed_walk_m": 2.05,
+        "face_to_print_m": 0.1,
+        "native_walk_m": 4.75,
+        "goal_to_print_m": 0.923,
+        "face_incidence_deg": 1.9,
+        "body_bearing_deg": 4.8
+      }
+    ]
+  }
+}
