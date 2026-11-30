@@ -1,0 +1,152 @@
+{
+  "source": "Native OpenCV 4.6, original JPEG, fixed onboard calibration and independently observed Gazebo poses. Geometric alignment does not guarantee which object supplied the decoded pixels.",
+  "cases": {
+    "730145": {
+      "decoded_id": 3,
+      "qualified_frames": 15,
+      "strict_native_frames": 15,
+      "nearest_truth_ids": [
+        131
+      ],
+      "ray_center_delta_deg": [
+        0.06,
+        0.11
+      ],
+      "ray_center_range_m": [
+        8.46,
+        8.61
+      ],
+      "minimum_edge_px": [
+        5.0,
+        5.0
+      ],
+      "maximum_edge_px": [
+        5.0,
+        5.0
+      ],
+      "representative": {
+        "id": 3,
+        "frame": 685,
+        "t": 68.46,
+        "verified": true,
+        "edge": [
+          5.0,
+          5.0
+        ],
+        "uv": [
+          234.5,
+          121.5
+        ],
+        "nearest": [
+          0.1,
+          131,
+          0.02,
+          8.61
+        ],
+        "payload_contrast": 122.5,
+        "contrast": 122.0
+      },
+      "expected_id": false,
+      "next_goal_delay_s": 8.5,
+      "path_to_next_goal_m": 2.023,
+      "aligned_with_already_registered": false
+    },
+    "730162": {
+      "decoded_id": 773,
+      "qualified_frames": 13,
+      "strict_native_frames": 13,
+      "nearest_truth_ids": [
+        790
+      ],
+      "ray_center_delta_deg": [
+        0.2,
+        0.22
+      ],
+      "ray_center_range_m": [
+        8.0,
+        8.0
+      ],
+      "minimum_edge_px": [
+        5.0,
+        5.0
+      ],
+      "maximum_edge_px": [
+        6.0,
+        6.0
+      ],
+      "representative": {
+        "id": 773,
+        "frame": 2877,
+        "t": 287.616,
+        "verified": true,
+        "edge": [
+          5.0,
+          6.0
+        ],
+        "uv": [
+          221.0,
+          121.5
+        ],
+        "nearest": [
+          0.2,
+          790,
+          0.02,
+          8.0
+        ],
+        "payload_contrast": 99.5,
+        "contrast": 97.5
+      },
+      "expected_id": false,
+      "next_goal_delay_s": 4.484,
+      "path_to_next_goal_m": 0.423,
+      "aligned_with_already_registered": true
+    },
+    "730139": {
+      "decoded_id": 105,
+      "qualified_frames": 6,
+      "strict_native_frames": 6,
+      "nearest_truth_ids": [
+        105
+      ],
+      "ray_center_delta_deg": [
+        0.05,
+        0.22
+      ],
+      "ray_center_range_m": [
+        1.11,
+        2.06
+      ],
+      "minimum_edge_px": [
+        5.0,
+        12.0
+      ],
+      "maximum_edge_px": [
+        23.0,
+        53.0
+      ],
+      "representative": {
+        "id": 105,
+        "frame": 5141,
+        "t": 514.036,
+        "verified": true,
+        "edge": [
+          5.0,
+          23.0
+        ],
+        "uv": [
+          122.5,
+          116.25
+        ],
+        "nearest": [
+          0.06,
+          105,
+          0.0,
+          2.06
+        ],
+        "payload_contrast": 109.0,
+        "contrast": 126.0
+      },
+      "expected_id": true
+    }
+  }
+}
