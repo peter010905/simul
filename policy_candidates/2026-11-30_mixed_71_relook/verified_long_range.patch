@@ -1,0 +1,23 @@
+--- a/config/slam.yaml
++++ b/config/slam.yaml
+@@ -30,7 +30,7 @@
+     map_frame: map
+     map_name: /map
+     map_update_interval: 0.5
+-    max_laser_range: 5.0
++    max_laser_range: 12.0
+     minimum_angle_penalty: 0.5
+     minimum_distance_penalty: 0.5
+     minimum_time_interval: 0.5
+--- a/osp_mission/marker_pair.py
++++ b/osp_mission/marker_pair.py
+@@ -62,7 +62,8 @@
+             # the recognised/ranged detections and exclude image-edge fragments.
+             if scale == 1 and tiny is not None and 5. <= edge < 10.:
+                 pts = quad.reshape(4, 2)
+-                if (pts >= 4).all() and (pts <= (image.shape[1]-5, image.shape[0]-5)).all():
++                if ((pts >= 4).all() and (pts <= (image.shape[1]-5, image.shape[0]-5)).all()
++                        and printed_pattern_matches(image, quad, int(ident), dictionary)):
+                     tiny.append((int(ident), pts.mean(axis=0), float(edge)))
+             if edge < MIN_CANDIDATE_EDGE_PX or not printed_pattern_matches(image, quad, int(ident), dictionary):
+                 continue

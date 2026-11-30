@@ -1,0 +1,357 @@
+{
+  "versions": [
+    "1.5.2.71.1",
+    "1.5.2.71.2"
+  ],
+  "parent": "1.5.2.71-far-marker",
+  "time_limit_sim_s": 600,
+  "strict_limits": {
+    "required_ids": 3,
+    "post_registration_distance_m": 1.5,
+    "onboard_near_rgb_proof": true,
+    "maximum_landmark_error_m": 0.25,
+    "unexpected_ids": 0,
+    "bumps": 0
+  },
+  "comparisons": [
+    {
+      "seed": 3701,
+      "world_sha256": "01d4596b362d5e7b8dee4d12a33187ca99fa8c2fa991d26c352366c29d482dde",
+      "baseline_host": "osp-jazzy",
+      "baseline": {
+        "elapsed_sim_s": 320.86,
+        "path_m": 51.022,
+        "map_accuracy_pass": false,
+        "strict_success": false,
+        "bumper_events": 0,
+        "unexpected_ids": [],
+        "registered_s": {
+          "737": 122.432,
+          "926": 151.412,
+          "911": 319.916
+        },
+        "approached_ids": [
+          737,
+          911,
+          926
+        ],
+        "onboard_proof": true,
+        "max_judge_map_error_m": 0.8755825605299479,
+        "saved_csv_errors_m": {
+          "737": 0.6024929842203118,
+          "911": 0.1328909522083717,
+          "926": 0.8755825605299479
+        }
+      },
+      "candidate_host": "osp-jazzy",
+      "candidate": {
+        "start_position_gap_m": 0.0,
+        "elapsed_sim_s": 340.796,
+        "path_m": 63.108,
+        "map_accuracy_pass": false,
+        "strict_success": false,
+        "bumper_events": 0,
+        "unexpected_ids": [],
+        "registered_s": {
+          "911": 99.78,
+          "737": 307.292,
+          "926": 335.796
+        },
+        "approached_ids": [
+          737,
+          911,
+          926
+        ],
+        "onboard_proof": true,
+        "max_judge_map_error_m": 0.28792060473409986,
+        "saved_csv_errors_m": {
+          "737": 0.2639787309754261,
+          "911": 0.28792060473409964,
+          "926": 0.24350275176388037
+        }
+      },
+      "verified_long_range": {
+        "start_position_gap_m": 4.134091966659542e-08,
+        "elapsed_sim_s": 222.152,
+        "path_m": 43.629,
+        "map_accuracy_pass": true,
+        "strict_success": true,
+        "bumper_events": 0,
+        "unexpected_ids": [],
+        "registered_s": {
+          "911": 113.144,
+          "737": 141.648,
+          "926": 221.1
+        },
+        "approached_ids": [
+          737,
+          911,
+          926
+        ],
+        "onboard_proof": true,
+        "max_judge_map_error_m": 0.034647021639273495,
+        "saved_csv_errors_m": {
+          "737": 0.029611619557362523,
+          "911": 0.0346470216392735,
+          "926": 0.008369405161144717
+        },
+        "host": "osp-jazzy"
+      }
+    },
+    {
+      "seed": 3801,
+      "world_sha256": "f69afde962de9d312cf9a30b7d22707e29090fbc9451e6f6b6f5031ca1e7a696",
+      "baseline_host": "V100 host",
+      "baseline": {
+        "elapsed_sim_s": 196.192,
+        "path_m": 34.335,
+        "map_accuracy_pass": false,
+        "strict_success": false,
+        "bumper_events": 0,
+        "unexpected_ids": [],
+        "registered_s": {
+          "835": 113.7,
+          "154": 129.16,
+          "155": 195.172
+        },
+        "approached_ids": [
+          154,
+          155,
+          835
+        ],
+        "onboard_proof": true,
+        "max_judge_map_error_m": 1.2677561348545043,
+        "saved_csv_errors_m": {
+          "154": 1.2677561348545028,
+          "155": 1.1240807328315863,
+          "835": 1.1168861393162248
+        }
+      },
+      "candidate_host": "osp-jazzy",
+      "candidate": {
+        "start_position_gap_m": 1.04546577000877e-08,
+        "elapsed_sim_s": 271.876,
+        "path_m": 48.485,
+        "map_accuracy_pass": false,
+        "strict_success": false,
+        "bumper_events": 0,
+        "unexpected_ids": [],
+        "registered_s": {
+          "154": 155.9,
+          "155": 258.408,
+          "835": 267.892
+        },
+        "approached_ids": [
+          154,
+          155,
+          835
+        ],
+        "onboard_proof": true,
+        "max_judge_map_error_m": 0.9105391681120548,
+        "saved_csv_errors_m": {
+          "154": 0.8390524891578496,
+          "155": 0.8721561218910739,
+          "835": 0.9109763125730631
+        }
+      },
+      "verified_long_range": {
+        "start_position_gap_m": 0.0,
+        "elapsed_sim_s": 600.0,
+        "path_m": 96.289,
+        "map_accuracy_pass": false,
+        "strict_success": false,
+        "bumper_events": 0,
+        "unexpected_ids": [],
+        "registered_s": {
+          "835": 327.012,
+          "155": 347.512
+        },
+        "approached_ids": [
+          155,
+          835
+        ],
+        "onboard_proof": false,
+        "max_judge_map_error_m": 0.028799812250381432,
+        "saved_csv_errors_m": {
+          "155": 0.028799812250382133,
+          "835": 0.019389333916055764
+        },
+        "host": "osp-jazzy"
+      }
+    },
+    {
+      "seed": 3802,
+      "world_sha256": "774eea6bd4308b0199d677bc915624d127ca467d592d914e506809636e6d4170",
+      "baseline_host": "V100 host",
+      "baseline": {
+        "elapsed_sim_s": 559.416,
+        "path_m": 93.031,
+        "map_accuracy_pass": false,
+        "strict_success": false,
+        "bumper_events": 0,
+        "unexpected_ids": [],
+        "registered_s": {
+          "936": 46.896,
+          "131": 332.92,
+          "625": 558.416
+        },
+        "approached_ids": [
+          131,
+          625,
+          936
+        ],
+        "onboard_proof": true,
+        "max_judge_map_error_m": 0.25563963639946813,
+        "saved_csv_errors_m": {
+          "131": 0.2556396363994688,
+          "625": 0.08010666531153975,
+          "936": 0.013494180999286138
+        }
+      },
+      "candidate_host": "osp-jazzy",
+      "candidate": {
+        "start_position_gap_m": 8.90646083999579e-09,
+        "elapsed_sim_s": 264.716,
+        "path_m": 45.588,
+        "map_accuracy_pass": false,
+        "strict_success": false,
+        "bumper_events": 0,
+        "unexpected_ids": [],
+        "registered_s": {
+          "936": 46.236,
+          "625": 125.24,
+          "131": 255.76
+        },
+        "approached_ids": [
+          131,
+          625,
+          936
+        ],
+        "onboard_proof": true,
+        "max_judge_map_error_m": 0.31176774730144613,
+        "saved_csv_errors_m": {
+          "131": 0.3117677473014447,
+          "625": 0.03420701206514707,
+          "936": 0.029459694132982116
+        }
+      },
+      "verified_long_range": {
+        "start_position_gap_m": 8.909727181004625e-09,
+        "elapsed_sim_s": 393.728,
+        "path_m": 66.682,
+        "map_accuracy_pass": true,
+        "strict_success": true,
+        "bumper_events": 0,
+        "unexpected_ids": [],
+        "registered_s": {
+          "936": 75.76,
+          "625": 338.252,
+          "131": 392.736
+        },
+        "approached_ids": [
+          131,
+          625,
+          936
+        ],
+        "onboard_proof": true,
+        "max_judge_map_error_m": 0.028357296409967394,
+        "saved_csv_errors_m": {
+          "131": 0.02835729640997087,
+          "625": 0.02322683072201225,
+          "936": 0.015154782384199001
+        },
+        "host": "osp-jazzy"
+      }
+    }
+  ],
+  "additional_finished_runs": [
+    {
+      "seed": 3801,
+      "host": "V100 host",
+      "start_position_gap_m": 0.0,
+      "elapsed_sim_s": 413.812,
+      "path_m": 74.74,
+      "map_accuracy_pass": false,
+      "strict_success": false,
+      "bumper_events": 0,
+      "unexpected_ids": [],
+      "registered_s": {
+        "835": 330.292,
+        "154": 355.312,
+        "155": 409.26
+      },
+      "approached_ids": [
+        154,
+        155,
+        835
+      ],
+      "onboard_proof": true,
+      "max_judge_map_error_m": 0.489633339876852,
+      "saved_csv_errors_m": {
+        "154": 0.4896333398768536,
+        "155": 0.4560031897076839,
+        "835": 0.39238213051453424
+      }
+    },
+    {
+      "seed": 3802,
+      "host": "V100 host",
+      "start_position_gap_m": 2.6899203505562993e-08,
+      "elapsed_sim_s": 447.648,
+      "path_m": 83.377,
+      "map_accuracy_pass": true,
+      "strict_success": true,
+      "bumper_events": 0,
+      "unexpected_ids": [],
+      "registered_s": {
+        "936": 49.16,
+        "131": 89.16,
+        "625": 446.652
+      },
+      "approached_ids": [
+        131,
+        625,
+        936
+      ],
+      "onboard_proof": true,
+      "max_judge_map_error_m": 0.07963531746976184,
+      "saved_csv_errors_m": {
+        "131": 0.017990851707321343,
+        "625": 0.0796821602678335,
+        "936": 0.024454680244108434
+      }
+    }
+  ],
+  "comparison_column_versions": {
+    "candidate": "1.5.2.71.1",
+    "verified_long_range": "1.5.2.71.2",
+    "additional_finished_runs": "1.5.2.71.1"
+  },
+  "archive_cue_replay": {
+    "runs": 12,
+    "jpeg_frames": 50016,
+    "supported_correct_run_id_pairs_before_registration": 19,
+    "supported_off_scene_run_id_pairs": 10,
+    "runs_with_off_scene_support": 7,
+    "pattern_checked_71_2": {
+      "before_registration": 14,
+      "off_scene": 3
+    },
+    "calculation": "Archived images with recorded base headings as a camera pose proxy; this counts hints, not navigation dispatches or registrations."
+  },
+  "local_slam_replay": {
+    "method": "Same archived scans processed by Karto with loop closures disabled for both settings. Position error sampled at 1 s intervals on the baseline path. This is not a closed-loop episode.",
+    "pose_rmse_m": {
+      "3701": {
+        "baseline": 0.12,
+        "candidate": 0.045,
+        "verified_long_range": 0.029
+      },
+      "3802": {
+        "baseline": 0.134,
+        "candidate": 0.074,
+        "verified_long_range": 0.035
+      }
+    }
+  }
+}

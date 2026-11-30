@@ -1,4 +1,11 @@
 {
+  "mixed_71_relook": {
+    "versions": ["1.5.2.71.1", "1.5.2.71.2"],
+    "scope": "gazebo_classroom_candidate",
+    "parent": "1.5.2.71-far-marker",
+    "results": "policy_candidates/2026-11-30_mixed_71_relook/results.json",
+    "physical_deployment": false
+  },
   "marker_yolo_cnn_v100_20261126": {
     "scope": "offline_public_synthetic_marker_localization",
     "models": [

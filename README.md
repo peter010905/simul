@@ -16,6 +16,8 @@
 
 # OSP Final Project — ROS 2 Jazzy
 
+Claude의 Gazebo 교실 3701에서 Mixed 1.5.2.71.2가 222.2초에 세 마커를 찾고 접근했습니다. 저장 좌표 최대 오차는 3.5cm였습니다. [Mixed .71·.71.1·.71.2 비교와 실행 방법](policy_candidates/2026-11-30_mixed_71_relook/README.md)
+
 [Gazebo 9회 비교 · 10cm 간격의 7번과 103번](experiments/2026-11-19_pair_7_103/README.md)에서 두 ID의 개별 등록과 실제 1.5m 접근은 기존 Flow v3 3/3, Mixed 3/3, 원본 R32 0/3이었습니다. 범퍼 접촉은 총 0회였습니다.
 
 
