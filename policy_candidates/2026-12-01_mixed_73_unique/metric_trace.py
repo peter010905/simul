@@ -1,4 +1,4 @@
-"""Passive trace of the detector's map-frame measurements as consumed by marker focus."""
+"""Passive trace of the detector's image bearings and map-frame range observations."""
 import fcntl
 import json
 from pathlib import Path
@@ -20,7 +20,8 @@ def subscribe(node, output):
         record['received_unix']=time.time()
         stream.write(json.dumps(record,separators=(',',':'))+'\n')
 
-    append(dict(event='subscriber_started'))
+    topics=('marker_candidates','marker_observations','marker_bearing')
+    append(dict(event='subscriber_started',topics=topics))
     def callback(source):
         def receive(message):
             try:
@@ -30,7 +31,7 @@ def subscribe(node, output):
             append(dict(source=source, evidence=evidence))
         return receive
 
-    for topic in ('marker_candidates','marker_observations'):
+    for topic in topics:
         node.create_subscription(String,'/mission/'+topic,callback(topic),10)
     return stream
 

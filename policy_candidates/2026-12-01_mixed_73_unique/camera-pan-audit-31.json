@@ -1,0 +1,837 @@
+{
+  "scored_seeds_examined": 31,
+  "matching_arrivals": 13,
+  "scope": "Completed Strong Relook arrival followed by -18 and +36 degree spins before the next navigate action, with a gap of at least 3 s. Original detector replay on saved JPEGs. Native printed-pattern verification, normalized edge of at least 10 px, motion at the nearest sampled independent world pose at or below 0.04 m/s and 0.12 rad/s. Range support is the matching pre-pan mission receipt from within one second before arrival until the first pan. No policy registration is inferred.",
+  "cases": [
+    {
+      "seed": 730005,
+      "version": "73.2",
+      "id": 871,
+      "expected": true,
+      "arrived": 151.221,
+      "first_spin": 151.929,
+      "next_nav": 154.99,
+      "gap": 3.769,
+      "metric": [],
+      "frames": 4,
+      "verified": [],
+      "consecutive": []
+    },
+    {
+      "seed": 730098,
+      "version": "73.4",
+      "id": 501,
+      "expected": true,
+      "arrived": 183.934,
+      "first_spin": 184.936,
+      "next_nav": 188.434,
+      "gap": 4.5,
+      "metric": [],
+      "frames": 7,
+      "verified": [],
+      "consecutive": []
+    },
+    {
+      "seed": 730105,
+      "version": "73.5",
+      "id": 203,
+      "expected": true,
+      "arrived": 20.778,
+      "first_spin": 21.563,
+      "next_nav": 26.804,
+      "gap": 6.026,
+      "metric": [],
+      "frames": 4,
+      "verified": [],
+      "consecutive": []
+    },
+    {
+      "seed": 730107,
+      "version": "73.5",
+      "id": 321,
+      "expected": true,
+      "arrived": 151.74,
+      "first_spin": 152.418,
+      "next_nav": 155.592,
+      "gap": 3.852,
+      "metric": [],
+      "frames": 4,
+      "verified": [],
+      "consecutive": []
+    },
+    {
+      "seed": 730114,
+      "version": "73.6",
+      "id": 311,
+      "expected": true,
+      "arrived": 40.778,
+      "first_spin": 41.486,
+      "next_nav": 44.281,
+      "gap": 3.502,
+      "metric": [],
+      "frames": 6,
+      "verified": [],
+      "consecutive": []
+    },
+    {
+      "seed": 730123,
+      "version": "73.7",
+      "id": 143,
+      "expected": true,
+      "arrived": 168.622,
+      "first_spin": 169.235,
+      "next_nav": 172.767,
+      "gap": 4.145,
+      "metric": [],
+      "frames": 3,
+      "verified": [],
+      "consecutive": []
+    },
+    {
+      "seed": 730139,
+      "version": "73.9",
+      "id": 105,
+      "expected": true,
+      "arrived": 547.164,
+      "first_spin": 547.984,
+      "next_nav": 551.058,
+      "gap": 3.894,
+      "metric": [],
+      "frames": 6,
+      "verified": [],
+      "consecutive": []
+    },
+    {
+      "seed": 730145,
+      "version": "73.10",
+      "id": 294,
+      "expected": true,
+      "arrived": 14.867,
+      "first_spin": 15.613,
+      "next_nav": 18.235,
+      "gap": 3.368,
+      "metric": [],
+      "frames": 4,
+      "verified": [],
+      "consecutive": []
+    },
+    {
+      "seed": 730147,
+      "version": "73.10",
+      "id": 10,
+      "expected": true,
+      "arrived": 206.401,
+      "first_spin": 206.941,
+      "next_nav": 209.92,
+      "gap": 3.519,
+      "metric": [],
+      "frames": 2,
+      "verified": [],
+      "consecutive": []
+    },
+    {
+      "seed": 730157,
+      "version": "73.11",
+      "id": 966,
+      "expected": true,
+      "arrived": 90.844,
+      "first_spin": 91.691,
+      "next_nav": 95.363,
+      "gap": 4.519,
+      "metric": [],
+      "frames": 5,
+      "verified": [],
+      "consecutive": []
+    },
+    {
+      "seed": 730158,
+      "version": "73.11",
+      "id": 353,
+      "expected": true,
+      "arrived": 28.893,
+      "first_spin": 29.927,
+      "next_nav": 32.773,
+      "gap": 3.88,
+      "metric": [],
+      "frames": 7,
+      "verified": [],
+      "consecutive": []
+    },
+    {
+      "seed": 730187,
+      "version": "73.15",
+      "id": 889,
+      "expected": true,
+      "arrived": 16.826,
+      "first_spin": 17.446,
+      "next_nav": 21.996,
+      "gap": 5.169,
+      "metric": [],
+      "frames": 2,
+      "verified": [
+        17.268,
+        17.368
+      ],
+      "consecutive": [
+        17.268,
+        17.368
+      ]
+    },
+    {
+      "seed": 730196,
+      "version": "73.16",
+      "id": 448,
+      "expected": true,
+      "arrived": 42.515,
+      "first_spin": 43.145,
+      "next_nav": 48.435,
+      "gap": 5.92,
+      "metric": [
+        42.718
+      ],
+      "frames": 3,
+      "verified": [
+        42.904,
+        43.004,
+        43.104
+      ],
+      "consecutive": [
+        42.904,
+        43.004,
+        43.104
+      ]
+    }
+  ],
+  "extra_chairs_730196": {
+    "nav_arrival_s": 42.515,
+    "first_pan_start_s": 43.145,
+    "first_pan_success_s": 43.723,
+    "second_pan_start_s": 44.167,
+    "second_pan_success_s": 45.091,
+    "directed_turn_s": 46.188,
+    "directed_turn_success_s": 46.78,
+    "next_nav_s": 48.435,
+    "ranges": [
+      {
+        "t": 42.704,
+        "dist_m": 1.129,
+        "v": 0.168,
+        "omega": 0.0
+      },
+      {
+        "t": 44.704,
+        "dist_m": 1.079,
+        "v": 0.0,
+        "omega": 0.826
+      },
+      {
+        "t": 47.004,
+        "dist_m": 1.115,
+        "v": 0.0,
+        "omega": 0.0
+      }
+    ],
+    "replayed_exposures": [
+      {
+        "t": 42.504,
+        "frame": 426,
+        "stopped": false,
+        "v": 0.298,
+        "w": 0.026,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 42.604,
+        "frame": 427,
+        "stopped": false,
+        "v": 0.28,
+        "w": 0.029,
+        "native_pattern": false,
+        "edge": 13.93,
+        "decode_id": false
+      },
+      {
+        "t": 42.704,
+        "frame": 428,
+        "stopped": false,
+        "v": 0.168,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 13.6,
+        "decode_id": true
+      },
+      {
+        "t": 42.804,
+        "frame": 429,
+        "stopped": false,
+        "v": 0.076,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 13.6,
+        "decode_id": true
+      },
+      {
+        "t": 42.904,
+        "frame": 430,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 43.004,
+        "frame": 431,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 43.104,
+        "frame": 432,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 43.204,
+        "frame": 433,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 43.304,
+        "frame": 434,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.498,
+        "native_pattern": false,
+        "edge": 13.93,
+        "decode_id": false
+      },
+      {
+        "t": 43.404,
+        "frame": 435,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.8,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 43.504,
+        "frame": 436,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.826,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 43.604,
+        "frame": 437,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.811,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 43.704,
+        "frame": 438,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.516,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 43.804,
+        "frame": 439,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.157,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 43.904,
+        "frame": 440,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 16.76,
+        "decode_id": true
+      },
+      {
+        "t": 44.004,
+        "frame": 441,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 16.76,
+        "decode_id": true
+      },
+      {
+        "t": 44.104,
+        "frame": 442,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 16.76,
+        "decode_id": true
+      },
+      {
+        "t": 44.204,
+        "frame": 443,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 16.76,
+        "decode_id": true
+      },
+      {
+        "t": 44.304,
+        "frame": 444,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.191,
+        "native_pattern": true,
+        "edge": 17.26,
+        "decode_id": true
+      },
+      {
+        "t": 44.404,
+        "frame": 445,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.826,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 44.504,
+        "frame": 446,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.826,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 44.604,
+        "frame": 447,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.826,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 44.704,
+        "frame": 448,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.826,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 44.804,
+        "frame": 449,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.826,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 44.904,
+        "frame": 450,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.826,
+        "native_pattern": true,
+        "edge": 15.52,
+        "decode_id": true
+      },
+      {
+        "t": 45.004,
+        "frame": 451,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.791,
+        "native_pattern": true,
+        "edge": 15.23,
+        "decode_id": true
+      },
+      {
+        "t": 45.104,
+        "frame": 452,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.571,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 45.204,
+        "frame": 453,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.386,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 45.304,
+        "frame": 454,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 45.404,
+        "frame": 455,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 45.504,
+        "frame": 456,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 45.604,
+        "frame": 457,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 45.704,
+        "frame": 458,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 45.804,
+        "frame": 459,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 45.904,
+        "frame": 460,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 46.004,
+        "frame": 461,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 46.104,
+        "frame": 462,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 46.204,
+        "frame": 463,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 46.304,
+        "frame": 464,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.314,
+        "native_pattern": true,
+        "edge": 16.16,
+        "decode_id": true
+      },
+      {
+        "t": 46.404,
+        "frame": 465,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.826,
+        "native_pattern": false,
+        "edge": 13.93,
+        "decode_id": false
+      },
+      {
+        "t": 46.504,
+        "frame": 466,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.826,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 46.604,
+        "frame": 467,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.826,
+        "native_pattern": false,
+        "edge": 13.93,
+        "decode_id": false
+      },
+      {
+        "t": 46.704,
+        "frame": 468,
+        "stopped": false,
+        "v": 0.001,
+        "w": 0.607,
+        "native_pattern": false,
+        "edge": null,
+        "decode_id": false
+      },
+      {
+        "t": 46.804,
+        "frame": 469,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.476,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 46.904,
+        "frame": 470,
+        "stopped": false,
+        "v": 0.0,
+        "w": 0.139,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 47.004,
+        "frame": 471,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 47.104,
+        "frame": 472,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 47.204,
+        "frame": 473,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 47.304,
+        "frame": 474,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 47.404,
+        "frame": 475,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 47.504,
+        "frame": 476,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 47.604,
+        "frame": 477,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 47.704,
+        "frame": 478,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 47.804,
+        "frame": 479,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 47.904,
+        "frame": 480,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 48.004,
+        "frame": 481,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 48.104,
+        "frame": 482,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 48.204,
+        "frame": 483,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 48.304,
+        "frame": 484,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      },
+      {
+        "t": 48.404,
+        "frame": 485,
+        "stopped": true,
+        "v": 0.0,
+        "w": 0.0,
+        "native_pattern": true,
+        "edge": 12.37,
+        "decode_id": true
+      }
+    ]
+  }
+}
