@@ -1,0 +1,103 @@
+{
+  "assignment": {
+    "seed": 730137,
+    "host": "v100",
+    "version": "73.9",
+    "phase": "development",
+    "profile": "standard",
+    "start": {
+      "x": -0.375,
+      "y": -4.675,
+      "yaw": -2.7627482617273014
+    },
+    "world_sha256": "75c6f5042d892a43964a02a0da6dc673fce938c6ec4838ec836a40d079bdfb77",
+    "source_settings_sha256": "9ffbcf59b253254b63151c27e2dead352bf5d2ff6a13b5e7620b0ca0b638d690"
+  },
+  "policy_git_commit": "64b0ccd9e9c814bb7593821ede3ddd5e1b6d842a",
+  "receipt": {
+    "seed": 730137,
+    "host": "v100",
+    "phase": "development",
+    "version": "73.9",
+    "profile": "standard",
+    "world_sha256": "75c6f5042d892a43964a02a0da6dc673fce938c6ec4838ec836a40d079bdfb77",
+    "source_settings_sha256": "9ffbcf59b253254b63151c27e2dead352bf5d2ff6a13b5e7620b0ca0b638d690",
+    "actual_start": [
+      -0.3758897563925606,
+      -4.67508788537126,
+      -2.760644129807722
+    ],
+    "strict_pass": true,
+    "raw_strict_pass": true,
+    "evaluator_sha256": "4183d0860e5d15b8467a8ca36165163759efe8f1fb6db1c40c6a1070c65ab442",
+    "all_gates": true,
+    "elapsed_sim_s": 323.036,
+    "reason": "all_targets_found",
+    "saved_ids": [
+      147,
+      149,
+      662
+    ],
+    "unexpected_ids": [],
+    "saved_errors_m": {
+      "147": 0.0025366916717776927,
+      "149": 0.009815671200742138,
+      "662": 0.017066686236717008
+    },
+    "bumper_events": 0,
+    "freeze_pct": 11.057591104397028,
+    "max_no_navigate_s": 4.359105789754466,
+    "raw_registered_pose_witness": {
+      "147": {
+        "sim_s": 322.04400000000004,
+        "distance_m": 0.9977012338032214
+      },
+      "149": {
+        "sim_s": 266.86400000000003,
+        "distance_m": 1.4975058525449392
+      },
+      "662": {
+        "sim_s": 285.564,
+        "distance_m": 1.4969939891876392
+      }
+    },
+    "onboard_proof_s": {
+      "149": 267.05600000000004,
+      "662": 286.048,
+      "147": 322.548
+    },
+    "metrics_sha256": "26674c7f99911a39e0c083e26838a6d4b6d4f85a3deb5f046f309c53f8ea75d2",
+    "bottlenecks": {
+      "initial_rejected_decisions": [],
+      "planner_failures": {},
+      "planner_bt": {
+        "captured": true,
+        "transitions": 4852,
+        "confirmed_retries": 0,
+        "secondary_paths": 0,
+        "retries": []
+      },
+      "weak_returns_near_registered": [],
+      "interior_to_wall": [],
+      "missed_strong_arrivals": [],
+      "repeated_wall_runs": [],
+      "nav_cancel_reasons": {
+        "marker_hint": 3,
+        "registered_marker": 2
+      },
+      "stationary_over_2s": 1,
+      "longest_stationary_spells": [
+        {
+          "start": 150.484,
+          "end": 154.384,
+          "duration": 3.9,
+          "world": [
+            7.221,
+            3.866
+          ],
+          "last_selected_reason": "quick_perimeter_pass"
+        }
+      ]
+    }
+  }
+}
