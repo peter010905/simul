@@ -32,7 +32,8 @@
     ],
     "low_depth_challenger": "1.5.2.73.11",
     "bumper_evidence_seed": 730005,
-    "first_normal_fallback_policy_all_gates": 730137
+    "first_normal_fallback_policy_all_gates": 730137,
+    "first_normal_planner_retry_arrival": 730139
   },
   "mixed_72_2_escape": {
     "scope": "gazebo_candidate",

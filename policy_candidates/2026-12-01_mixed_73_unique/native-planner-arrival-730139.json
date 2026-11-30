@@ -1,0 +1,18 @@
+{
+  "seed": 730139,
+  "version": "73.9",
+  "primary_failure_s": 295.88,
+  "secondary_path_s": 295.888,
+  "arrived_s": 304.536,
+  "travel_after_fallback_m": 2.413,
+  "active_goal": [
+    -53.65,
+    16.03
+  ],
+  "goal_begin_log": "[INFO] [1796072087.138883030] [bt_navigator]: Begin navigating from current location (-56.17, 17.34) to (-53.65, 16.03)",
+  "failed_navfn_log": "[planner_server-56] [WARN] [1796072092.274446324] [planner_server]: GridBased plugin failed to plan from (-55.71, 17.26) to (-53.65, 16.03): \"Failed to create plan with tolerance of: 0.500000\"",
+  "navigator_result": "[INFO] [1796072110.939675045] [bt_navigator]: Goal succeeded",
+  "primary_uid": 6,
+  "secondary_uid": 10,
+  "note": "The next NavFn replan succeeded as well; arrival uses the normal replanning loop."
+}
