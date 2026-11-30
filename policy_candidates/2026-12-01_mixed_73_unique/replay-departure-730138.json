@@ -1,0 +1,22 @@
+{
+  "seed": 730138,
+  "decision": "0001.npz",
+  "elapsed_s": 1.112,
+  "candidates": 21,
+  "slam_connected_cells": 0,
+  "capture_sha256": "3f00d07aab370e9441b352be9c03af3753f7b3f2b7713f363f0232353a8e7d0b",
+  "age_s": {
+    "global": 0.472,
+    "local": 0.192,
+    "laser": 0.044
+  },
+  "checked_goal": {
+    "goal": [
+      -48.89099220308348,
+      19.603394677729337
+    ],
+    "distance_m": 0.6,
+    "heading": 1.5719551054680787,
+    "mean_route_cost": 0.0
+  }
+}
