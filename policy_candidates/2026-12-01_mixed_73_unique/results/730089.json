@@ -1,0 +1,23 @@
+{
+  "assignment": {
+    "seed": 730089,
+    "host": "v100",
+    "version": "73.3",
+    "phase": "development",
+    "profile": "standard",
+    "start": {
+      "x": 0.27500000000000036,
+      "y": -3.525,
+      "yaw": 2.4030546092844873
+    },
+    "world_sha256": "6a8f99dd67382e56bf3fe1818eb5dc227888368eb6b85602027ca5f29c06abfe",
+    "source_settings_sha256": "f0667008dd7c1313d3732012a973873b86110b214160c7bcaadf9de0e1c2acae"
+  },
+  "policy_git_commit": "25d52064e82c23af63d6f64dc1fa1ce814f59747",
+  "receipt": {
+    "seed": 730089,
+    "host": "v100",
+    "version": "73.3",
+    "infra_error": "Nav2 bringup failed before mission start: follow_path discovery timeout"
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "73.0": {
+    "phases": {
+      "development": {
+        "planned": 8,
+        "scored": 1,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      },
+      "confirmation": {
+        "planned": 0,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      },
+      "blind": {
+        "planned": 0,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      }
+    },
+    "qualified": false
+  },
+  "73.1": {
+    "phases": {
+      "development": {
+        "planned": 8,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      },
+      "confirmation": {
+        "planned": 0,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      },
+      "blind": {
+        "planned": 0,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      }
+    },
+    "qualified": false
+  },
+  "73.2": {
+    "phases": {
+      "development": {
+        "planned": 8,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      },
+      "confirmation": {
+        "planned": 0,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      },
+      "blind": {
+        "planned": 0,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      }
+    },
+    "qualified": false
+  },
+  "73.3": {
+    "phases": {
+      "development": {
+        "planned": 8,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      },
+      "confirmation": {
+        "planned": 0,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      },
+      "blind": {
+        "planned": 0,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      }
+    },
+    "qualified": false
+  },
+  "73.4": {
+    "phases": {
+      "development": {
+        "planned": 8,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      },
+      "confirmation": {
+        "planned": 0,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      },
+      "blind": {
+        "planned": 0,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      }
+    },
+    "qualified": false
+  },
+  "73.5": {
+    "phases": {
+      "development": {
+        "planned": 8,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      },
+      "confirmation": {
+        "planned": 0,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      },
+      "blind": {
+        "planned": 0,
+        "scored": 0,
+        "strict": 0,
+        "pass_all": 0,
+        "unadjudicated": 0
+      }
+    },
+    "qualified": false
+  }
+}
