@@ -17,3 +17,39 @@ def summary(jobs, scores):
             qualified &= n==len(panel)==required
         versions[v]=dict(phases=counts,qualified=qualified)
     return versions
+
+
+def incident_groups(scores, camera_replays):
+    groups={}
+    for seed,r in scores.items():
+        if r.get('infra_error'):
+            continue
+        def flag(name):
+            groups.setdefault(name,set()).add(int(seed))
+        if r.get('bumper_events',0)>0:
+            flag('contact')
+        if r.get('unexpected_ids'):
+            flag('unexpected_ids')
+        if r.get('raw_strict_pass') and not r.get('strict_pass'):
+            flag('strict_disagreement')
+        if r.get('freeze_pct',0)>15:
+            flag('freeze')
+        if r.get('max_no_navigate_s',0)>5:
+            flag('goal_gap')
+        info=r.get('bottlenecks',{})
+        if info.get('repeated_wall_runs'):
+            flag('repeated_walls')
+        if info.get('weak_returns_near_registered'):
+            flag('known_wall_revisit')
+        if sum(info.get('planner_failures',{}).values())>=10:
+            flag('repeated_plan_failures')
+        cam=camera_replays.get(seed,{})
+        for ident in set(r.get('expected_ids',()))-set(r.get('saved_ids',())):
+            data=cam.get('targets',{}).get(str(ident))
+            if data is None or cam.get('missing_jpegs') or data.get('analyzed_through_s',0)<r['elapsed_sim_s']-.2:
+                continue
+            if data.get('body_front_2_2m_frames')==0:
+                flag('missing_front_view')
+            if data.get('supported_cue_frames',0)>0:
+                flag('unregistered_cue')
+    return {key:sorted(seeds) for key,seeds in groups.items()}

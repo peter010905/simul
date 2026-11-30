@@ -121,3 +121,15 @@ def test_combined_version_requires_three_distinct_parent_runtime_witnesses():
     assert next_plan(jobs,scores,F)==jobs
     scores[str(parents['73.11']['seed'])]['strict_pass']=False
     assert set(integration_witnesses(jobs,scores))=={'73.10'}
+
+
+def test_incident_counts_use_complete_camera_replay_and_keep_duplicate_ids_per_run_once():
+    from report import incident_groups
+    record=dict(expected_ids=[11,12,13],saved_ids=[13],elapsed_sim_s=600,bumper_events=0,strict_pass=False,
+                raw_strict_pass=False,max_no_navigate_s=4.5,freeze_pct=15.01)
+    cam=dict(missing_jpegs=0,targets={str(i):dict(body_front_2_2m_frames=0,supported_cue_frames=1,
+                                                  analyzed_through_s=600) for i in (11,12)})
+    result=incident_groups({'3':record,'7':{'infra_error':'prestart'}},{'3':cam})
+    assert result==dict(freeze=[3],missing_front_view=[3],unregistered_cue=[3])
+    cam['missing_jpegs']=1
+    assert incident_groups({'3':record},{'3':cam})==dict(freeze=[3])

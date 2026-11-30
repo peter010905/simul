@@ -9,7 +9,7 @@ import time
 import traceback
 
 from ledger import publish
-from report import summary
+from report import incident_groups, summary
 from protocol import initial, job, locked_panel, save, select, with_challengers
 
 HERE=Path(__file__).resolve().parent
@@ -187,6 +187,7 @@ def run(store,public,once=False):
                        'freeze_pct','max_no_navigate_s','unexpected_ids','bumper_events','saved_ids','infra_error',
                        'saved_errors_m','version','profile','world_sha256','source_settings_sha256')} for s,r in scores.items()}
             save(public/'status.json',dict(updated=time.time(),jobs=plan,scores=small,tracks=tracks,
+                incidents=incident_groups(scores,replays),
                 hosts={h:v['live'] for h,v in snapshots.items()},camera_replays=sorted(replays),planned=8*len(by_version)+32,versions=by_version))
             try:
                 publish(store/'results-worktree',scores,plan,by_version)
