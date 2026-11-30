@@ -37,7 +37,9 @@
     "start_departure_admitted_on": 730139,
     "grazing_face_challenger": "1.5.2.73.12",
     "grazing_replay_seed": 730139,
-    "depth_debris_all_gates_seed": 730157
+    "depth_debris_all_gates_seed": 730157,
+    "conditional_combined_version": "1.5.2.73.13",
+    "conditional_combined_fresh_seeds": 8
   },
   "mixed_72_2_escape": {
     "scope": "gazebo_candidate",

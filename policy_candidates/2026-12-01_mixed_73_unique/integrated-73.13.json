@@ -1,0 +1,21 @@
+{
+  "version": "1.5.2.73.13",
+  "parent": "533135b6f2c5e620700714d527b2854aa16fe4a8c26ff5ede815ab0bf8c04149",
+  "patches": {
+    "roster.patch": "bdd321370b9df411742c3b25bb8065277dafe8ea4d4a6aec22279317a4d00576",
+    "fresh_focus.patch": "b3e34ee4769fda6f48d105a7bd1389d6cd283aa87361c5ba9cbb10b409ec7033",
+    "drive_clock.patch": "e09489dd1ee753597fef1a62042523d19d0ad6b029cf36bd314a2b42ac64b993",
+    "weak_wall_cost.patch": "2b63959d1451402e09c545d4a0fc7d62cbcd4e976d3fb1294ff8dffa3dd1492e",
+    "adjacent_face.patch": "24b03075dc36d2a8b6f2c4372b1ca5f2da440a6a037f59511afeb6d65c1cc409",
+    "wall_fairness.patch": "37775a621f6c7810713e3d577dd60986db92feb1b6b54901c0786eafc2f557d3",
+    "close_retry.patch": "52aa0db3f91b6a8f1ce728ed88ffd58b9e218875d05f16f6bfe7cde177e71a42",
+    "lateral_relook.patch": "d3eee4a0d0939b34fd0f27c62eaec8692b8d221a389bae89cc5a269ef57405ac",
+    "planner_fallback.patch": "0ce586613fde8f8ee20455e1f7285c59473acf51963c888057562c5159d8030d",
+    "start_departure.patch": "876fa7ae8dbf838331ee6159ce860d5fe742e01c830535e09db170b8ccde5aaa",
+    "low_obstacle_depth.patch": "6984f77e30129c33d20e0bd64c78bde845242410208f2aed767b187e7778ab1f",
+    "grazing_relook.patch": "2f62a29732c5c323bc1fdc087720caa241b5010a6e9e79e5f73f50ae60f29b03"
+  },
+  "assets": {
+    "src/osp_mission/config/navigate_planner_fallback.xml": "a32d5e032a1086cc0fe7d0cbd78f5b41a3d0583a6f956e30e262a9980b75803f"
+  }
+}

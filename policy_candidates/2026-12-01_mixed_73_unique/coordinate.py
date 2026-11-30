@@ -81,6 +81,33 @@ def start_revision_supported(jobs, scores):
     return False
 
 
+def integration_witnesses(jobs, scores):
+    """Require actual use of each feature on a fresh successful parent mission."""
+    witnesses={}
+    for j in jobs:
+        version=j['version']
+        if version not in ('73.10','73.11','73.12') or j['phase']!='development':
+            continue
+        r=scores.get(str(j['seed']),{})
+        if (not r.get('strict_pass') or not r.get('raw_strict_pass') or r.get('bumper_events')!=0
+                or r.get('unexpected_ids')!=[] or r.get('elapsed_sim_s',float('inf'))>600.
+                or r.get('source_settings_sha256')!=j['source_settings_sha256']
+                or r.get('world_sha256')!=j['world_sha256']):
+            continue
+        info=r.get('bottlenecks',{})
+        if version=='73.10':
+            used=info.get('checked_start_dispatches',0)>0 and r.get('max_no_navigate_s',float('inf'))<=5.
+        elif version=='73.11':
+            used=(info.get('floor_depth') or {}).get('peak_cells',0)>0
+        else:
+            used=any(view.get('used_measured_normal') and view.get('expected_id')
+                     and view.get('goal_face_incidence_deg',180)<=45.
+                     and 'registered_before_next_choice_s' in view for view in info.get('named_views',[]))
+        if used:
+            witnesses.setdefault(version,j['seed'])
+    return witnesses
+
+
 def next_plan(plan, scores, fixtures):
     plan=with_challengers(plan,fixtures)
     jobs=effective(plan)
@@ -109,6 +136,9 @@ def next_plan(plan, scores, fixtures):
     if (not any(j['phase']!='development' or j['version']=='73.10' for j in jobs)
             and start_revision_supported(jobs,scores)):
         return plan+[job(fixtures,730145+i,('v100','vm')[i%2],'73.10','development') for i in range(8)]
+    if (not any(j['phase']!='development' or j['version']=='73.13' for j in jobs)
+            and len(integration_witnesses(jobs,scores))==3):
+        return plan+[job(fixtures,730169+i,('v100','vm')[i%2],'73.13','development') for i in range(8)]
     if not any(j['phase']!='development' for j in jobs):
         finalist=select(jobs,scores)
         if finalist:

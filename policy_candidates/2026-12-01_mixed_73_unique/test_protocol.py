@@ -101,3 +101,23 @@ def test_unknown_at_departure_needs_same_scored_parent_and_initial_goal_gap():
     assert plan(dict(r,no_navigate_over_5_s=[[20.,27.]]))==jobs
     assert plan(dict(r,bottlenecks={'initial_rejected_decisions':samples[:1]}))==jobs
     assert plan(dict(r,world_sha256='stale'))==jobs
+
+
+def test_combined_version_requires_three_distinct_parent_runtime_witnesses():
+    from coordinate import integration_witnesses
+    from protocol import job
+    jobs=initial(F)+[job(F,730145+i,('v100','vm')[i%2],'73.10','development') for i in range(8)]
+    parents={v:next(j for j in jobs if j['version']==v) for v in ('73.10','73.11','73.12')}
+    info={'73.10':{'checked_start_dispatches':1},'73.11':{'floor_depth':{'peak_cells':2}},
+          '73.12':{'named_views':[{'used_measured_normal':True,'expected_id':True,'goal_face_incidence_deg':13.,
+                                  'registered_before_next_choice_s':220.}]}}
+    scores={str(j['seed']):dict(row(j),bottlenecks=info[v]) for v,j in parents.items()}
+    assert len(integration_witnesses(jobs,scores))==3
+    proposal=next_plan(jobs,scores,F)
+    assert [j['seed'] for j in proposal[-8:]]==list(range(730169,730177))
+    assert next_plan(proposal,scores,F)==proposal
+    r=scores[str(parents['73.12']['seed'])]
+    r['bottlenecks']['named_views'][0].pop('registered_before_next_choice_s')
+    assert next_plan(jobs,scores,F)==jobs
+    scores[str(parents['73.11']['seed'])]['strict_pass']=False
+    assert set(integration_witnesses(jobs,scores))=={'73.10'}
