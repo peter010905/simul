@@ -1,0 +1,232 @@
+--- /dev/null
++++ b/src/osp_mission/osp_mission/unserved_boxes.py
+@@ -0,0 +1,124 @@
++"""A bounded first look at fitted objects that have never had an interior surface goal."""
++import math
++from collections import deque
++
++import cv2
++import numpy as np
++
++from osp_mission.adaptive_faces import inspection_pose
++from osp_mission.box_orbit import to_grid, to_odom
++
++
++def unsurveyed_faces(objects, component, center, viewed):
++    grid = objects.grid
++    row, col = grid.index(*center)
++    span = math.ceil(.90 / grid.resolution)
++    top, left = max(0, row - span), max(0, col - span)
++    rr, cc = np.where(objects.component_labels[top:row+span+1, left:col+span+1] == component)
++    if len(rr) < 12:
++        return
++    rr, cc = rr + top, cc + left
++    pixel_xy = np.column_stack((cc, rr)).astype(np.float32)
++    rectangle = cv2.minAreaRect(pixel_xy)
++    short, long = sorted(np.asarray(rectangle[1]) * grid.resolution)
++    if short < .32 or long > min(1.50, 2.6 * short):
++        return
++    corners = np.array([grid.world(r, c) for c, r in cv2.boxPoints(rectangle)])
++    middle = corners.mean(axis=0)
++    angle = grid.origin[2]
++    cosine, sine = math.cos(angle), math.sin(angle)
++    orientation = np.array([[cosine, -sine], [sine, cosine]])
++    points = ((pixel_xy.astype(float) + .5) * grid.resolution) @ orientation.T + grid.origin[:2]
++    for start, end in zip(corners, np.roll(corners, -1, axis=0)):
++        anchor = (start + end) / 2
++        normal = anchor - middle
++        normal /= np.linalg.norm(normal)
++        width = math.dist(start, end)
++        tangent = (end - start) / width
++        on_plane = abs((points-anchor) @ normal) <= 1.5 * grid.resolution
++        support = (points[on_plane]-anchor) @ tangent
++        if len(support) < 5 or np.ptp(support) < max(.22, width * .50):
++            continue
++        outside = grid.index(*(anchor + .12 * normal))
++        if not grid.inside(*outside) or not 0 <= grid.cells[outside] <= 25 or objects.chair(anchor, .20):
++            continue
++        dx, dy = normal @ orientation
++        if abs(dx) > abs(dy):
++            side = 1 if dx > 0 else 3
++        else:
++            side = 2 if dy > 0 else 0
++        seen = float(np.mean(viewed[side, rr[on_plane], cc[on_plane]]))
++        if seen < .30:
++            yield anchor, normal, width, seen
++
++
++class UnservedBoxes:
++    def __init__(self):
++        self.tracks = []
++        self.surfaces = deque(maxlen=256)
++        self.attempts = []
++        self.last = -math.inf
++        self.ids = set()
++        self.last_registration = -math.inf
++
++    def observe(self, fits, pose, transform, elapsed, ids):
++        current = set(ids)
++        if current - self.ids:
++            self.last_registration = elapsed
++        self.ids = current
++        observer = to_odom(pose[:2], transform)
++        for center, _ in fits:
++            center = to_odom(center, transform)
++            prior = next((t for t in self.tracks if math.dist(t['center'], center) < .30), None)
++            if prior is None:
++                self.tracks.append(dict(center=center, observer=observer, stamp=elapsed, stable=False))
++            elif elapsed-prior['stamp'] >= 1. and math.dist(observer, prior['observer']) >= .25:
++                prior['stable'] = True
++
++    def dispatched(self, goal, elapsed):
++        surface = goal.get('surface_odom')
++        if goal.get('r32_kind') == 'interior_surface' and surface is not None:
++            self.surfaces.append(tuple(surface))
++        center = goal.get('unserved_box_odom')
++        if center is not None:
++            self.attempts.append(tuple(center))
++            self.last = elapsed
++
++    def choose(self, objects, grid, cost, nav, routes, clearance, viewed, pose, transform,
++               targets, elapsed, remaining, veto):
++        if (not self.ids or elapsed < 180. or elapsed - self.last_registration < 35.
++                or elapsed - self.last < 30. or len(self.attempts) >= 2 or remaining < 30.):
++            return None
++        served = set()
++        for point in [*targets, *(to_grid(s, transform) for s in self.surfaces)]:
++            match = objects.compact_surface(point)
++            if match is not None:
++                served.add(match[0])
++        best = None
++        for component, center in objects.compact_centers.items():
++            odom = to_odom(center, transform)
++            if component in served or math.dist(center, pose[:2]) > 6.5:
++                continue
++            if not any(t['stable'] and math.dist(t['center'], odom) < .30 for t in self.tracks):
++                continue
++            if any(math.dist(odom, prior) < .55 for prior in self.attempts):
++                continue
++            for anchor, normal, width, seen in unsurveyed_faces(objects, component, center, viewed):
++                yaw = math.atan2(normal[1], normal[0]) + transform[2]
++                fields = dict(r32_kind='interior_surface', box_view_scope='unserved_fitted_box',
++                              unserved_box_odom=odom.tolist(), face_inspection=True, stationary=False,
++                              scan_angle=0., surface_odom=to_odom(anchor, transform).tolist(),
++                              surface_map=anchor.tolist(), normal_odom=yaw, features=np.zeros(5),
++                              previous_attempts=0)
++                view = inspection_pose(grid, cost, nav, routes, clearance, anchor, normal, width/2,
++                                       pose, fields, veto)
++                if view is None:
++                    continue
++                walk, goal = view
++                if not .40 <= walk <= min(4.5, .24 * (remaining-8.)):
++                    continue
++                turn = abs(math.remainder(goal['yaw'] - pose[2], math.tau)) / .65
++                value = (1.-seen) / (walk/.26 + turn + 1.)
++                if best is None or value > best[0]:
++                    best = value, dict(goal, route_m=walk)
++        return best[1] if best is not None else None
+--- a/src/osp_mission/osp_mission/center_wall.py
++++ b/src/osp_mission/osp_mission/center_wall.py
+@@ -192,6 +192,7 @@
+ 
+     def decide(self, grid, costmap, pose, transform, viewed, elapsed, duration, veto, choices=(), fitted=(), probe_only=False, pending_approach=None):
+         self.wall_box_options = None
++        self.box_view_context = None
+         self.wall_lap.expire(elapsed,duration)
+         self.walls.early = self.wall_lap.phase == 'perimeter'
+         self.exploration_routes = None
+@@ -269,6 +270,7 @@
+         box_safe, box_distances = box_routes(grid, costmap, nav, reachable, pose, transform, self.local_box_cost,
+                                                departure=np.isfinite(distances))
+         self.exploration_routes = box_distances
++        self.box_view_context = (nav, clearance)
+         choices = tuple(goal for goal in choices if route_connected(grid, box_distances, goal))
+         candidates = {'interior': [], 'wall': []}
+         self.tracked_faces.update(fitted, transform, elapsed)
+--- a/src/osp_mission/osp_mission/phased_hybrid.py
++++ b/src/osp_mission/osp_mission/phased_hybrid.py
+@@ -6,6 +6,7 @@
+ import numpy as np
+ from rclpy.time import Time
+ 
++from osp_mission.unserved_boxes import UnservedBoxes
+ from osp_mission.center_wall import CenterWall
+ from osp_mission.marker_approach import search_open
+ from osp_mission.box_views import local_boxes, odom_point
+@@ -19,6 +20,7 @@
+     def __init__(self):
+         super().__init__()
+         self.schedule = CenterWall()
++        self.unserved = UnservedBoxes()
+         self.local_cost = None
+         # Base interrupt logic can still request verified print follow-ups.
+         self.next_box_probe = float('inf')
+@@ -86,11 +88,21 @@
+             # Check coverage only for a wall transit, with the same map geometry.
+             viewed = owner.coverage.grid(data, mapped.resolution, mapped.origin[:2])
+         fitted = []
+-        if any(t.confirmed for t in self.box_views.tracks):
+-            for center, faces in local_boxes(grid, pose):
+-                track = self.box_views.nearest(odom_point(center, transform))
+-                if track is not None and track.confirmed:
+-                    fitted.append((center, faces, track.seen))
++        confirmed = any(t.confirmed for t in self.box_views.tracks)
++        remember = not print_only and owner.p('use_sim_time')
++        nearby = local_boxes(grid, pose) if confirmed else ()
++        for center, faces in nearby:
++            track = self.box_views.nearest(odom_point(center, transform))
++            if track is not None and track.confirmed:
++                fitted.append((center, faces, track.seen))
++        if remember:
++            # When no box is confirmed yet, reuse the most recent camera-side fit.
++            # Fitting the same SLAM neighbourhood again can stall the next goal.
++            sample = getattr(self.box_views, 'last_fitted_sample', None)
++            if not confirmed and sample is not None and 0 <= clock-sample[0] <= .75:
++                self.unserved.observe(sample[1], sample[2], sample[3], now-owner.started, owner.targets)
++            else:
++                self.unserved.observe(nearby, pose, transform, now-owner.started, owner.targets)
+         centers = [track.center for track in self.box_views.tracks if track.confirmed]
+         # An identified print completes object service; 1.5m mission proof is separate.
+         identified = [odom_point(point, transform) for point in owner.targets.values()]
+@@ -163,6 +175,19 @@
+         if goal is None and selected is not None and selected['features'][1] >= .15 and not selected.get('stationary'):
+             self.schedule.reason = 'safe_frontier_fallback'
+             goal = dict(selected, r32_kind='interior_frontier')
++        # Named evidence, active box follow-ups and the early perimeter have priority.
++        if (remember and goal is not None and self.schedule.wall_lap.phase != 'perimeter'
++                and self.schedule.reason in ('wall_box_gain_per_second', 'interior_first_exploration',
++                                             'region_escape', 'regional_camera_gain_per_route')
++                and self.schedule.box_view_context is not None
++                and search_open(owner.approach, owner.targets)):
++            nav, clearance = self.schedule.box_view_context
++            elapsed = now - owner.started
++            unserved = self.unserved.choose(objects, grid, cost, nav, routes, clearance, viewed,
++                pose, transform, owner.targets.values(), elapsed, owner.p('duration')-elapsed, veto)
++            if unserved is not None:
++                self.schedule.phase, self.schedule.reason = 'interior', 'unserved_fitted_box'
++                goal = unserved
+         if goal is not None:
+             if goal.get('region_action') == 'resume':
+                 goal['region_destination_odom'] = list(self.schedule.region_transit.anchor)
+@@ -177,6 +202,8 @@
+         self.active_print_priority = any(k in goal for k in (
+             'approach_id', 'focus_id', 'print_point', 'routed_approach_m'))
+         elapsed = owner.now()-owner.started
++        if owner.p('use_sim_time'):
++            self.unserved.dispatched(goal, elapsed)
+         self.schedule.dispatched(goal,elapsed)
+         events = self.schedule.continuity.events
+         if events:
+--- a/src/osp_mission/osp_mission/two_views.py
++++ b/src/osp_mission/osp_mission/two_views.py
+@@ -42,7 +42,9 @@
+         self.last_frame = stamp
+         self.corner_half_fov = max(0.,min(math.radians(25), fov/2-math.radians(4)))
+         self.tracks = [t for t in self.tracks if stamp-t.last < 600.]
+-        for center, faces in local_boxes(grid, pose):
++        nearby = local_boxes(grid, pose)
++        self.last_fitted_sample = (stamp, nearby, pose, transform)
++        for center, faces in nearby:
+             mapped = odom_point(center, transform)
+             observer = np.asarray(pose[:2])
+             bearing = math.atan2(*(observer-center)[::-1]) + transform[2]

@@ -237,6 +237,7 @@ def diagnose(root, fixture):
     goals={round(r['elapsed_seconds'],3):r['selected'] for r in rows(root/'native/exploration_memory.jsonl')}
     choices=rows(root/'native/center_wall.jsonl')
     revisits=[]
+    first_box_goals=[]
     switches=[]
     last=None
     for index,r in enumerate(choices):
@@ -253,6 +254,20 @@ def diagnose(root, fixture):
         end=choices[index+1]['elapsed'] if index+1<len(choices) else h[-1,0]
         points=h[(h[:,0]>=t)&(h[:,0]<=end)]
         distance=float(np.linalg.norm(np.diff(points[:,1:3],axis=0),axis=1).sum())
+        if r.get('reason')=='unserved_fitted_box':
+            names=[name for name,box in boxes.items() if surface_distance(surface,box)<=.15]
+            matched=names[0] if len(names)==1 else None
+            view=dict(elapsed=t,surface_world=surface.round(3).tolist(),goal_world=goal.round(3).tolist(),
+                      matched_box=matched,travel_to_next_choice_m=round(distance,3))
+            for ident,target in targets.items():
+                if matched is not None and target['attached_to']==matched:
+                    delta=goal-np.array([target['x'],target['y']])
+                    incidence=math.remainder(math.atan2(delta[1],delta[0])-target['yaw'],math.tau)
+                    view.update(id=ident,goal_marker_distance_m=round(float(np.linalg.norm(delta)),3),
+                                goal_incidence_deg=round(abs(math.degrees(incidence)),1))
+                    if t<=registration.get(ident,math.inf)<=end:
+                        view['registered_before_next_choice_s']=round(registration[ident],3)
+            first_box_goals.append(view)
         if r.get('weak_wall') and distance>=3.:
             for ident,when in registration.items():
                 if ident not in targets or when>=t:
@@ -289,7 +304,7 @@ def diagnose(root, fixture):
     if 'Continuing active bearing goal for ranged marker' in log:
         from evaluate import clocks
         maintained = continued_actions(log,clocks(root),registration)
-    return dict(box_surface_choices=box_surface_choices(choices,decisions,h,boxes,targets,registration),
+    return dict(unserved_fitted_goals=first_box_goals,box_surface_choices=box_surface_choices(choices,decisions,h,boxes,targets,registration),
                 readable_frame_wakeups=log.count('Replanning after settled readable-marker frames'),
                 continued_metric_actions=maintained,contacts=contacts(fixture,h,events,zero),floor_depth=last_status.get('floor_depth'),
                 initial_rejected_decisions=rejected_start(root/'native/policy_decisions'),

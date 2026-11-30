@@ -103,6 +103,10 @@
     "stage-mixed73-r16": {
       "passed": 371,
       "failed": 33
+    },
+    "stage-mixed73-r17": {
+      "passed": 371,
+      "failed": 33
     }
   },
   "new_failures": [],
@@ -155,6 +159,9 @@
     },
     "73.16": {
       "passed": 39
+    },
+    "73.17": {
+      "passed": 41
     }
   },
   "v100_focused": {
@@ -206,6 +213,9 @@
     },
     "73.16": {
       "passed": 32
+    },
+    "73.17": {
+      "passed": 34
     }
   },
   "installed_navigator_73_9": {

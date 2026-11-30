@@ -1,0 +1,371 @@
+{
+  "source": "1.5.2.73.17",
+  "scope": "Policy outputs replayed along unchanged logged trajectories. Local rectangle fits at decision frames approximate the latest camera-side fit when the live tracker has no confirmed box. Only registered IDs use their saved final estimated map position, after the recorded registration time. SLAM and fresh recorded global costmaps are required. Rolling local cost is applied where its map frame or odom transform is available. Temporary veto history and range camera occlusion are unmeasured. The second goal assumes arrival at the first on the frozen map. The fixture is used to score endpoints after selection.",
+  "runs": [
+    {
+      "seed": 730003,
+      "version": "73.1",
+      "strict": false,
+      "world_sha256": "8b7e29d9124331c557f668a05d5f30fd96d0636de80e3c2c34cf6d11f1435e9e",
+      "proposals": []
+    },
+    {
+      "seed": 730105,
+      "version": "73.5",
+      "strict": false,
+      "world_sha256": "0f696ce6d31cbfb4d4de5931de89a399248a8d0d9007e1eed62f78a20524491a",
+      "proposals": []
+    },
+    {
+      "seed": 730107,
+      "version": "73.5",
+      "strict": false,
+      "world_sha256": "a271656ae995336dfe020c78f8b363298e3492623e9bcff9ad81bf1d741886d7",
+      "proposals": [
+        {
+          "elapsed": 211.468,
+          "original_reason": "wall_box_gain_per_second",
+          "match": "movable_2",
+          "id": 321,
+          "local_used": true,
+          "first": {
+            "route_m": 1.6,
+            "world": [
+              -4.049,
+              -2.985
+            ],
+            "distance_m": 1.79,
+            "incidence_deg": 98.0,
+            "bearing_deg": 7.7
+          },
+          "second_if_arrived": {
+            "route_m": 2.65,
+            "world": [
+              -5.183,
+              -1.305
+            ],
+            "distance_m": 1.556,
+            "incidence_deg": 172.2,
+            "bearing_deg": 20.1
+          }
+        },
+        {
+          "elapsed": 323.436,
+          "original_reason": "regional_camera_gain_per_route",
+          "match": "movable_1",
+          "id": 549,
+          "local_used": true,
+          "first": {
+            "route_m": 2.5,
+            "world": [
+              1.586,
+              3.927
+            ],
+            "distance_m": 2.015,
+            "incidence_deg": 100.1,
+            "bearing_deg": 10.2
+          },
+          "second_if_arrived": {
+            "route_m": 2.75,
+            "world": [
+              0.966,
+              1.812
+            ],
+            "distance_m": 0.86,
+            "incidence_deg": 9.2,
+            "bearing_deg": 21.1
+          }
+        }
+      ]
+    },
+    {
+      "seed": 730123,
+      "version": "73.7",
+      "strict": false,
+      "world_sha256": "10516305e900b7ef7097c0bbca423baf791509cf1e221a5cf3e42299dc4f3f32",
+      "proposals": [
+        {
+          "elapsed": 247.3,
+          "original_reason": "wall_box_gain_per_second",
+          "match": "movable_2",
+          "id": 697,
+          "local_used": false,
+          "first": {
+            "route_m": 1.8,
+            "world": [
+              4.059,
+              1.918
+            ],
+            "distance_m": 1.506,
+            "incidence_deg": 111.2,
+            "bearing_deg": 7.5
+          },
+          "second_if_arrived": {
+            "route_m": 2.55,
+            "world": [
+              3.062,
+              0.338
+            ],
+            "distance_m": 1.526,
+            "incidence_deg": 172.8,
+            "bearing_deg": 8.5
+          }
+        },
+        {
+          "elapsed": 351.8,
+          "original_reason": "regional_camera_gain_per_route",
+          "match": null,
+          "id": null,
+          "local_used": false,
+          "first": {
+            "route_m": 1.9,
+            "world": [
+              1.528,
+              3.816
+            ]
+          },
+          "second_if_arrived": {
+            "route_m": 1.8,
+            "world": [
+              0.881,
+              4.962
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 730138,
+      "version": "73.9",
+      "strict": false,
+      "world_sha256": "d311c6a1397a12f12cacc7ce7d0123c9de413584a728ca9d11a70ad31eb31b99",
+      "proposals": [
+        {
+          "elapsed": 267.152,
+          "original_reason": "wall_box_gain_per_second",
+          "match": "movable_1",
+          "id": 92,
+          "local_used": false,
+          "first": {
+            "route_m": 2.05,
+            "world": [
+              2.773,
+              -2.5
+            ],
+            "distance_m": 0.923,
+            "incidence_deg": 1.9,
+            "bearing_deg": 4.8
+          },
+          "second_if_arrived": {
+            "route_m": 1.95,
+            "world": [
+              4.327,
+              -2.441
+            ],
+            "distance_m": 1.235,
+            "incidence_deg": 92.9,
+            "bearing_deg": 28.3
+          }
+        },
+        {
+          "elapsed": 322.112,
+          "original_reason": "regional_camera_gain_per_route",
+          "match": "movable_2",
+          "id": null,
+          "local_used": false,
+          "first": {
+            "route_m": 1.3,
+            "world": [
+              -8.528,
+              -3.671
+            ]
+          },
+          "second_if_arrived": {
+            "route_m": 2.1,
+            "world": [
+              -7.761,
+              -4.975
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 730139,
+      "version": "73.9",
+      "strict": false,
+      "world_sha256": "341b6f7e7b88495f4ecf3cc0fa47f4d994c53f5d092177588ff2684ba3342238",
+      "proposals": [
+        {
+          "elapsed": 304.044,
+          "original_reason": "wall_box_gain_per_second",
+          "match": "movable_3",
+          "id": null,
+          "local_used": false,
+          "first": {
+            "route_m": 0.8,
+            "world": [
+              -7.108,
+              1.731
+            ]
+          },
+          "second_if_arrived": {
+            "route_m": 2.4,
+            "world": [
+              -5.598,
+              2.593
+            ]
+          }
+        },
+        {
+          "elapsed": 380.044,
+          "original_reason": "wall_box_gain_per_second",
+          "match": "movable_1",
+          "id": 105,
+          "local_used": false,
+          "first": {
+            "route_m": 2.05,
+            "world": [
+              -5.772,
+              0.592
+            ],
+            "distance_m": 0.852,
+            "incidence_deg": 3.3,
+            "bearing_deg": 2.9
+          },
+          "second_if_arrived": {
+            "route_m": 2.6,
+            "world": [
+              -4.253,
+              -0.516
+            ],
+            "distance_m": 1.503,
+            "incidence_deg": 105.7,
+            "bearing_deg": 27.6
+          }
+        }
+      ]
+    },
+    {
+      "seed": 730157,
+      "version": "73.11",
+      "strict": true,
+      "world_sha256": "efc3a214b43caad6df0bac271cc7abd27c98d8c1b304869f7582014d3d995950",
+      "proposals": [
+        {
+          "elapsed": 287.684,
+          "original_reason": "wall_box_gain_per_second",
+          "match": "movable_3",
+          "id": null,
+          "local_used": false,
+          "first": {
+            "route_m": 2.6,
+            "world": [
+              -2.149,
+              3.419
+            ]
+          },
+          "second_if_arrived": {
+            "route_m": 1.65,
+            "world": [
+              -3.065,
+              4.484
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 730158,
+      "version": "73.11",
+      "strict": true,
+      "world_sha256": "54e2628421ea6775786bb260469fa9c33b44b593a5e0a6ac78a96b0af3eceaeb",
+      "proposals": [
+        {
+          "elapsed": 234.94,
+          "original_reason": "wall_box_gain_per_second",
+          "match": "movable_3",
+          "id": null,
+          "local_used": false,
+          "first": {
+            "route_m": 0.85,
+            "world": [
+              2.757,
+              -4.176
+            ]
+          },
+          "second_if_arrived": {
+            "route_m": 1.7,
+            "world": [
+              3.481,
+              -5.302
+            ]
+          }
+        },
+        {
+          "elapsed": 282.94,
+          "original_reason": "wall_box_gain_per_second",
+          "match": "movable_2",
+          "id": 359,
+          "local_used": false,
+          "first": {
+            "route_m": 3.95,
+            "world": [
+              4.536,
+              2.444
+            ],
+            "distance_m": 1.493,
+            "incidence_deg": 107.0,
+            "bearing_deg": 17.1
+          },
+          "second_if_arrived": {
+            "route_m": 2.85,
+            "world": [
+              3.005,
+              3.844
+            ],
+            "distance_m": 1.072,
+            "incidence_deg": 0.2,
+            "bearing_deg": 11.1
+          }
+        }
+      ]
+    },
+    {
+      "seed": 730161,
+      "version": "73.12",
+      "strict": true,
+      "world_sha256": "1f53a136cf0776117ad3852242a4a97e08a513de725433b55cfb3f1c8c46da7d",
+      "proposals": [
+        {
+          "elapsed": 209.48,
+          "original_reason": "regional_camera_gain_per_route",
+          "match": null,
+          "id": null,
+          "local_used": true,
+          "first": {
+            "route_m": 1.05,
+            "world": [
+              5.225,
+              -3.713
+            ]
+          },
+          "second_if_arrived": {
+            "route_m": 2.3,
+            "world": [
+              4.149,
+              -5.002
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 730164,
+      "version": "73.12",
+      "strict": true,
+      "world_sha256": "8e504086ab2ef7217c15e7117faee3924c25cbd41cce14a63631cbd9e6834e3c",
+      "proposals": []
+    }
+  ]
+}
