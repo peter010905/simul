@@ -42,3 +42,21 @@ def test_continuations_require_registration_during_the_same_native_action():
     first,second=continued_actions(log,lambda t:t,{159:4.5,891:7.5})
     assert first['registered_while_active_s']==4.5 and first['outcome']=='Goal succeeded'
     assert second['outcome']=='preempted' and 'registered_while_active_s' not in second
+
+
+def test_box_choices_use_observed_pose_unique_box_and_time_of_registration():
+    from diagnose import box_surface_choices
+    def obstacle(x):
+        return dict(x=x,y=0.,sx=.8,sy=.8,yaw=0.)
+    boxes={'a':obstacle(2.),'b':obstacle(3.05)}
+    targets={0:dict(attached_to='a'),4:dict(attached_to='b'),8:dict(attached_to='wall')}
+    # 2.52 lies within 15 cm of two boxes. The last interior goal has no synchronous pose.
+    choices=[dict(elapsed=t,kind=kind,surface=[x,0.]) for t,kind,x in
+             [(1.,'interior_surface',2.),(2.,'wall_surface',2.),(3.,'interior_surface',2.4),
+              (4.,'interior_surface',2.52),(5.,'interior_surface',3.05),(7.,'interior_surface',2.)]]
+    poses=np.array([[t,0.,0.,0.] for t in (1.,2.,3.,4.,5.)])
+    decisions={row['elapsed']:dict(heading=0.,robot=np.zeros(2)) for row in choices}
+    stats=box_surface_choices(choices,decisions,poses,boxes,targets,{0:2.})
+    assert (stats['interior_goals'],stats['synchronized'],stats['unique_box_goals'])==(5,4,3)
+    assert stats['by_marker']=={'0':dict(before_registration=[1.],after_registration=[3.]),
+                                '4':dict(before_registration=[5.],after_registration=[])}

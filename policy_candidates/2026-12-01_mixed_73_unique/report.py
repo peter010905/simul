@@ -37,6 +37,13 @@ def incident_groups(scores, camera_replays):
         if r.get('max_no_navigate_s',0)>5:
             flag('goal_gap')
         info=r.get('bottlenecks',{})
+        box_audit=info.get('box_surface_choices',{})
+        if box_audit and box_audit['synchronized']==box_audit['interior_goals']:
+            for ident, views in box_audit['by_marker'].items():
+                if int(ident) not in r.get('saved_ids',()) and not views['before_registration']:
+                    flag('missing_box_goal')
+                if views['after_registration']:
+                    flag('registered_box_goal')
         if info.get('slow_metric_focus'):
             flag('metric_focus_wait')
         if any(not v.get('expected_id',True) for v in info.get('named_views',[])):

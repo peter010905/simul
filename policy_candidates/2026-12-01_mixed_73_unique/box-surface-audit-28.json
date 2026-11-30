@@ -1,0 +1,649 @@
+{
+  "method": "Dispatched interior_surface goals only. Transform each logged surface using the synchronous SLAM decision and independently observed world pose (within 0.30 simulated seconds). Attribute a goal only if the surface falls in or within 0.15 m of exactly one fixture box. Registration time comes from the native receipt. Named marker approaches, wall goals and incidental views are outside this diagnostic. Assignment uses evaluation geometry only after a run.",
+  "seeds_scored": 28,
+  "interior_goals": 131,
+  "synchronized": 131,
+  "unique_box_goals": 84,
+  "marked_before_registration": 50,
+  "marked_after_registration": 0,
+  "missing_box_markers": [
+    {
+      "seed": 730097,
+      "id": 276,
+      "direct_interior_surface_goals": 0
+    },
+    {
+      "seed": 730097,
+      "id": 374,
+      "direct_interior_surface_goals": 0
+    },
+    {
+      "seed": 730138,
+      "id": 92,
+      "direct_interior_surface_goals": 0
+    },
+    {
+      "seed": 730003,
+      "id": 983,
+      "direct_interior_surface_goals": 0
+    },
+    {
+      "seed": 730105,
+      "id": 203,
+      "direct_interior_surface_goals": 5
+    },
+    {
+      "seed": 730107,
+      "id": 321,
+      "direct_interior_surface_goals": 0
+    },
+    {
+      "seed": 730107,
+      "id": 549,
+      "direct_interior_surface_goals": 0
+    },
+    {
+      "seed": 730123,
+      "id": 697,
+      "direct_interior_surface_goals": 0
+    },
+    {
+      "seed": 730139,
+      "id": 105,
+      "direct_interior_surface_goals": 5
+    }
+  ],
+  "by_seed": {
+    "730001": {
+      "world_sha256": "ccf9c033887397134e294aa1607c87d7d4b83f4c338a7998ba851d52ae05d153",
+      "version": "73.0",
+      "missing": [],
+      "interior_goals": 2,
+      "synchronized": 2,
+      "unique_box_goals": 2,
+      "by_marker": {
+        "636": {
+          "before_registration": [
+            221.968,
+            252.468
+          ],
+          "after_registration": []
+        },
+        "242": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730002": {
+      "world_sha256": "a054c7953efe02e8dd335d511718464d61e2f3884306da56db4433a18538ae12",
+      "version": "73.0",
+      "missing": [],
+      "interior_goals": 4,
+      "synchronized": 4,
+      "unique_box_goals": 4,
+      "by_marker": {
+        "702": {
+          "before_registration": [
+            174.744,
+            367.304,
+            385.8
+          ],
+          "after_registration": []
+        },
+        "61": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730003": {
+      "world_sha256": "8b7e29d9124331c557f668a05d5f30fd96d0636de80e3c2c34cf6d11f1435e9e",
+      "version": "73.1",
+      "missing": [
+        983
+      ],
+      "interior_goals": 1,
+      "synchronized": 1,
+      "unique_box_goals": 0,
+      "by_marker": {
+        "983": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "928": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730005": {
+      "world_sha256": "4f42e0453139e6aa6b7ee213ee3285feaebd0886b3e8b60146e44c152f9b7cb5",
+      "version": "73.2",
+      "missing": [],
+      "interior_goals": 5,
+      "synchronized": 5,
+      "unique_box_goals": 4,
+      "by_marker": {
+        "552": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "95": {
+          "before_registration": [
+            270.936,
+            288.436
+          ],
+          "after_registration": []
+        }
+      }
+    },
+    "730007": {
+      "world_sha256": "b7f87d696a74d30874e4d8bceadaed7b521cb05d775571365d42af62ff38a167",
+      "version": "73.0",
+      "missing": [],
+      "interior_goals": 0,
+      "synchronized": 0,
+      "unique_box_goals": 0,
+      "by_marker": {
+        "308": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "227": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730097": {
+      "world_sha256": "218294e14528ef78882bd14f8a35943cdeacdc293001005858981589f34ceb9d",
+      "version": "73.4",
+      "missing": [
+        276,
+        374,
+        775
+      ],
+      "interior_goals": 1,
+      "synchronized": 1,
+      "unique_box_goals": 1,
+      "by_marker": {
+        "374": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "276": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730098": {
+      "world_sha256": "7185f687d165963e811ff507760ae9f23e007d4a5e3587b9cb54de230e09ebf5",
+      "version": "73.4",
+      "missing": [],
+      "interior_goals": 5,
+      "synchronized": 5,
+      "unique_box_goals": 5,
+      "by_marker": {
+        "13": {
+          "before_registration": [
+            283.428,
+            293.928
+          ],
+          "after_registration": []
+        },
+        "502": {
+          "before_registration": [
+            239.928
+          ],
+          "after_registration": []
+        }
+      }
+    },
+    "730105": {
+      "world_sha256": "0f696ce6d31cbfb4d4de5931de89a399248a8d0d9007e1eed62f78a20524491a",
+      "version": "73.5",
+      "missing": [
+        203
+      ],
+      "interior_goals": 5,
+      "synchronized": 5,
+      "unique_box_goals": 5,
+      "by_marker": {
+        "203": {
+          "before_registration": [
+            378.58,
+            397.08,
+            410.08,
+            435.104,
+            437.08
+          ],
+          "after_registration": []
+        },
+        "374": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730107": {
+      "world_sha256": "a271656ae995336dfe020c78f8b363298e3492623e9bcff9ad81bf1d741886d7",
+      "version": "73.5",
+      "missing": [
+        321,
+        549
+      ],
+      "interior_goals": 9,
+      "synchronized": 9,
+      "unique_box_goals": 0,
+      "by_marker": {
+        "549": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "321": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730113": {
+      "world_sha256": "b619718d1a43c424d4105c4f7d70b87cca0f0c26e4ea021464bd9a6481527889",
+      "version": "73.6",
+      "missing": [],
+      "interior_goals": 5,
+      "synchronized": 5,
+      "unique_box_goals": 3,
+      "by_marker": {
+        "289": {
+          "before_registration": [
+            252.668,
+            275.168,
+            290.168
+          ],
+          "after_registration": []
+        },
+        "810": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730114": {
+      "world_sha256": "76c628da439913bccf8366deb06e8e9212ef6a300d83046ba1e684d51469c4e9",
+      "version": "73.6",
+      "missing": [],
+      "interior_goals": 6,
+      "synchronized": 6,
+      "unique_box_goals": 2,
+      "by_marker": {
+        "657": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "837": {
+          "before_registration": [
+            321.572,
+            343.552
+          ],
+          "after_registration": []
+        }
+      }
+    },
+    "730116": {
+      "world_sha256": "7934323846a3aca0aa7d44947644e424668f7e9a6b11cce652cacee9fa449319",
+      "version": "73.6",
+      "missing": [],
+      "interior_goals": 10,
+      "synchronized": 10,
+      "unique_box_goals": 5,
+      "by_marker": {
+        "104": {
+          "before_registration": [
+            257.0,
+            259.0
+          ],
+          "after_registration": []
+        },
+        "568": {
+          "before_registration": [
+            357.008,
+            368.0
+          ],
+          "after_registration": []
+        }
+      }
+    },
+    "730121": {
+      "world_sha256": "95dcf7afd1afc840e98c485e00214259ad95195c0c2768dc2309fd969055dc0e",
+      "version": "73.7",
+      "missing": [],
+      "interior_goals": 3,
+      "synchronized": 3,
+      "unique_box_goals": 3,
+      "by_marker": {
+        "307": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "482": {
+          "before_registration": [
+            173.324,
+            195.132
+          ],
+          "after_registration": []
+        }
+      }
+    },
+    "730122": {
+      "world_sha256": "4830cfc626eb73114e1108e7eec8397abd6f1620aa2a48b751156321a82b2808",
+      "version": "73.7",
+      "missing": [],
+      "interior_goals": 0,
+      "synchronized": 0,
+      "unique_box_goals": 0,
+      "by_marker": {
+        "725": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "206": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730123": {
+      "world_sha256": "10516305e900b7ef7097c0bbca423baf791509cf1e221a5cf3e42299dc4f3f32",
+      "version": "73.7",
+      "missing": [
+        697
+      ],
+      "interior_goals": 3,
+      "synchronized": 3,
+      "unique_box_goals": 3,
+      "by_marker": {
+        "143": {
+          "before_registration": [
+            351.8
+          ],
+          "after_registration": []
+        },
+        "697": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730137": {
+      "world_sha256": "75c6f5042d892a43964a02a0da6dc673fce938c6ec4838ec836a40d079bdfb77",
+      "version": "73.9",
+      "missing": [],
+      "interior_goals": 5,
+      "synchronized": 5,
+      "unique_box_goals": 5,
+      "by_marker": {
+        "147": {
+          "before_registration": [
+            269.052,
+            290.052,
+            310.112
+          ],
+          "after_registration": []
+        },
+        "149": {
+          "before_registration": [
+            249.052
+          ],
+          "after_registration": []
+        }
+      }
+    },
+    "730138": {
+      "world_sha256": "d311c6a1397a12f12cacc7ce7d0123c9de413584a728ca9d11a70ad31eb31b99",
+      "version": "73.9",
+      "missing": [
+        92
+      ],
+      "interior_goals": 13,
+      "synchronized": 13,
+      "unique_box_goals": 6,
+      "by_marker": {
+        "92": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "240": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730139": {
+      "world_sha256": "341b6f7e7b88495f4ecf3cc0fa47f4d994c53f5d092177588ff2684ba3342238",
+      "version": "73.9",
+      "missing": [
+        105
+      ],
+      "interior_goals": 20,
+      "synchronized": 20,
+      "unique_box_goals": 15,
+      "by_marker": {
+        "105": {
+          "before_registration": [
+            504.044,
+            521.544,
+            522.544,
+            550.556,
+            558.544
+          ],
+          "after_registration": []
+        },
+        "619": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730145": {
+      "world_sha256": "008783720a9ed872c8b56a12a82e40360637d0b7b5e495953caa4f86d36b5a11",
+      "version": "73.10",
+      "missing": [],
+      "interior_goals": 0,
+      "synchronized": 0,
+      "unique_box_goals": 0,
+      "by_marker": {
+        "502": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "294": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730147": {
+      "world_sha256": "a091e28553b6d66384608504ff33e704205c30bdd01ad66d950e61fe6761e0d9",
+      "version": "73.10",
+      "missing": [],
+      "interior_goals": 0,
+      "synchronized": 0,
+      "unique_box_goals": 0,
+      "by_marker": {
+        "12": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "711": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730157": {
+      "world_sha256": "efc3a214b43caad6df0bac271cc7abd27c98d8c1b304869f7582014d3d995950",
+      "version": "73.11",
+      "missing": [],
+      "interior_goals": 6,
+      "synchronized": 6,
+      "unique_box_goals": 6,
+      "by_marker": {
+        "737": {
+          "before_registration": [
+            226.724,
+            254.684,
+            256.684,
+            270.184,
+            287.684,
+            311.184
+          ],
+          "after_registration": []
+        },
+        "296": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730158": {
+      "world_sha256": "54e2628421ea6775786bb260469fa9c33b44b593a5e0a6ac78a96b0af3eceaeb",
+      "version": "73.11",
+      "missing": [],
+      "interior_goals": 6,
+      "synchronized": 6,
+      "unique_box_goals": 4,
+      "by_marker": {
+        "958": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "359": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730159": {
+      "world_sha256": "826d6e53da74f17c0b2d82003731ae1f4a9dd31196e0a52606e4027ded2c5a14",
+      "version": "73.11",
+      "missing": [],
+      "interior_goals": 8,
+      "synchronized": 8,
+      "unique_box_goals": 4,
+      "by_marker": {
+        "721": {
+          "before_registration": [
+            403.168
+          ],
+          "after_registration": []
+        },
+        "649": {
+          "before_registration": [
+            367.216,
+            381.168,
+            395.168
+          ],
+          "after_registration": []
+        }
+      }
+    },
+    "730161": {
+      "world_sha256": "1f53a136cf0776117ad3852242a4a97e08a513de725433b55cfb3f1c8c46da7d",
+      "version": "73.12",
+      "missing": [],
+      "interior_goals": 4,
+      "synchronized": 4,
+      "unique_box_goals": 0,
+      "by_marker": {
+        "479": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "658": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730162": {
+      "world_sha256": "e396a8a58d8815adf51401bc2b46770502087c5b83cff50dcfe34b373992790a",
+      "version": "73.12",
+      "missing": [],
+      "interior_goals": 3,
+      "synchronized": 3,
+      "unique_box_goals": 0,
+      "by_marker": {
+        "950": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "317": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730164": {
+      "world_sha256": "8e504086ab2ef7217c15e7117faee3924c25cbd41cce14a63631cbd9e6834e3c",
+      "version": "73.12",
+      "missing": [],
+      "interior_goals": 0,
+      "synchronized": 0,
+      "unique_box_goals": 0,
+      "by_marker": {
+        "344": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "772": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730182": {
+      "world_sha256": "1cf7cf3dcfdc93124814afb8a94e3665748714622155a725b33c728a02a7048a",
+      "version": "73.14",
+      "missing": [],
+      "interior_goals": 5,
+      "synchronized": 5,
+      "unique_box_goals": 5,
+      "by_marker": {
+        "363": {
+          "before_registration": [
+            284.404,
+            335.404,
+            346.404
+          ],
+          "after_registration": []
+        },
+        "934": {
+          "before_registration": [],
+          "after_registration": []
+        }
+      }
+    },
+    "730187": {
+      "world_sha256": "8645ca9ea384816a5ca662fef89f4ff7db014c40d4ee6b0b169f81122552305b",
+      "version": "73.15",
+      "missing": [],
+      "interior_goals": 2,
+      "synchronized": 2,
+      "unique_box_goals": 2,
+      "by_marker": {
+        "889": {
+          "before_registration": [],
+          "after_registration": []
+        },
+        "495": {
+          "before_registration": [
+            230.968
+          ],
+          "after_registration": []
+        }
+      }
+    }
+  }
+}

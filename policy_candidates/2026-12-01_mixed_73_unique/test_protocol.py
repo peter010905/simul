@@ -133,3 +133,15 @@ def test_incident_counts_use_complete_camera_replay_and_keep_duplicate_ids_per_r
     assert result==dict(freeze=[3],missing_front_view=[3],unregistered_cue=[3])
     cam['missing_jpegs']=1
     assert incident_groups({'3':record},{'3':cam})==dict(freeze=[3])
+
+
+def test_missing_box_goal_requires_a_complete_matchable_trace_and_an_unsaved_id():
+    from report import incident_groups
+    views={'5':{'before_registration':[],'after_registration':[]},
+           '7':{'before_registration':[2.], 'after_registration':[30.]}}
+    def record(sync):
+        return dict(saved_ids=[7],bottlenecks=dict(box_surface_choices=dict(
+            synchronized=sync,interior_goals=3,by_marker=views)))
+    grouped=incident_groups({'1':record(3),'2':record(2)}, {})
+    assert grouped['missing_box_goal']==[1]
+    assert grouped['registered_box_goal']==[1]

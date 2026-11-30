@@ -41,6 +41,40 @@ def surface_distance(point,box):
     return float(np.linalg.norm(np.maximum(abs(p)-half,0.)))
 
 
+def box_surface_choices(choices, decisions, poses, boxes, targets, registration):
+    """Attribute explicit interior goals to unique physical boxes after the episode."""
+    # The scene generator stores its movable obstacles here. Wall-attached prints
+    # have no matching obstacle name and are outside this measurement.
+    attached = {target['attached_to']: ident for ident, target in targets.items()
+                if target['attached_to'] in boxes}
+    tally = {str(ident): {'before_registration': [], 'after_registration': []}
+             for ident in attached.values()}
+    attempted = synchronized = unique_boxes = 0
+    for row in choices:
+        if row.get('kind') != 'interior_surface' or row.get('surface') is None:
+            continue
+        attempted += 1
+        stamp = round(row['elapsed'], 3)
+        if stamp not in decisions or not len(poses):
+            continue
+        pose = poses[np.argmin(abs(poses[:, 0] - stamp))]
+        if abs(pose[0] - stamp) > .30:
+            continue
+        synchronized += 1
+        surface = transformed(decisions[stamp], row['surface'], pose)
+        matches = [name for name, box in boxes.items() if surface_distance(surface, box) <= .15]
+        if len(matches) != 1:
+            continue
+        unique_boxes += 1
+        ident = attached.get(matches[0])
+        if ident is None:
+            continue
+        phase = 'after_registration' if registration.get(ident, math.inf) < stamp else 'before_registration'
+        tally[str(ident)][phase].append(stamp)
+    return dict(interior_goals=attempted, synchronized=synchronized, unique_box_goals=unique_boxes,
+                by_marker=tally)
+
+
 def wall_runs(choices, end, registration):
     result=[]
     start=None
@@ -255,7 +289,8 @@ def diagnose(root, fixture):
     if 'Continuing active bearing goal for ranged marker' in log:
         from evaluate import clocks
         maintained = continued_actions(log,clocks(root),registration)
-    return dict(readable_frame_wakeups=log.count('Replanning after settled readable-marker frames'),
+    return dict(box_surface_choices=box_surface_choices(choices,decisions,h,boxes,targets,registration),
+                readable_frame_wakeups=log.count('Replanning after settled readable-marker frames'),
                 continued_metric_actions=maintained,contacts=contacts(fixture,h,events,zero),floor_depth=last_status.get('floor_depth'),
                 initial_rejected_decisions=rejected_start(root/'native/policy_decisions'),
                 planner_failures=dict(failures),planner_bt=planner_evidence(evidence),
