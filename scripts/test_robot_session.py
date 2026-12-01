@@ -42,6 +42,25 @@ class StartSafetyTest(unittest.TestCase):
         selected = session.launch_command(args, Path('/trial'))
         self.assertIn('allow_mid_route_wall_inspection:=true', selected)
 
+    def test_mixed_physical_launch_uses_preview_calibration_and_frozen_policy(self):
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = Path(temp)
+            hardware = workspace / 'install/osp_mission/share/osp_mission/launch/hardware72.launch.py'
+            hardware.parent.mkdir(parents=True)
+            hardware.touch()
+            nav2 = workspace / 'nav2_override.yaml'
+            nav2.touch()
+            args = SimpleNamespace(workspace=workspace, repo=Path('/repo'), duration=600., compressed_camera=True)
+            command = session.launch_command(args, Path('/trial'))
+            self.assertIn('hardware72.launch.py', command)
+            self.assertIn('use_sim_time:=false', command)
+            self.assertIn('undock:=false', command)
+            self.assertIn('camera_info_topic:=oakd/rgb/preview/camera_info', command)
+            self.assertIn('policy_file:=' + str(workspace / 'frozen-config/policy.json'), command)
+            self.assertIn('nav2_params:=' + str(nav2), command)
+            args.compressed_camera = False
+            self.assertIn('robot.launch.py', session.launch_command(args, Path('/trial')))
+
     def test_later_verified_stop_clears_stale_unverified_state(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'session.json'

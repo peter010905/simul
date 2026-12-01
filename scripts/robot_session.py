@@ -266,16 +266,29 @@ def launch_command(args, output):
         return ["ros2", "launch", "osp_project", "mission.launch.py",
                 "config:=" + str(upstream_config(args.workspace)), "output_directory:=" + str(output / "upstream"),
                 "use_sim_time:=false", "bringup:=true", "rviz:=false"]
-    command = ["ros2", "launch", "osp_mission", "robot.launch.py", "use_sim_time:=false",
+    compressed = getattr(args, "compressed_camera", False)
+    workspace = getattr(args, "workspace", None)
+    using_hardware_launch = compressed and workspace is not None and (
+        Path(workspace) / "install/osp_mission/share/osp_mission/launch/hardware72.launch.py"
+    ).is_file()
+    launch_file = "hardware72.launch.py" if using_hardware_launch else "robot.launch.py"
+    nav2_file = Path(workspace) / "nav2_override.yaml" if using_hardware_launch else None
+    if nav2_file is None or not nav2_file.is_file():
+        nav2_file = args.repo / "robot_profiles/wired_flow_v3/nav2_hardware_profile.yaml"
+    policy_file = (Path(workspace) / "frozen-config/policy.json" if using_hardware_launch else
+                   args.repo / "policy_releases/2026-11-13_face_intent_v2/policy.json")
+    command = ["ros2", "launch", "osp_mission", launch_file, "use_sim_time:=false",
             "rviz:=false", "planner:=edge", "planner_start_ignore_radius_m:=0.30",
             "navigation_flow_enabled:=true", "allow_mid_route_wall_inspection:=" +
             ("true" if getattr(args, "side_inspection", False) else "false"),
             "undock:=false", "duration:=" + str(args.duration),
-            "nav2_params:=" + str(args.repo / "robot_profiles/wired_flow_v3/nav2_hardware_profile.yaml"),
-            "policy_file:=" + str(args.repo / "policy_releases/2026-11-13_face_intent_v2/policy.json"),
+            "nav2_params:=" + str(nav2_file),
+            "policy_file:=" + str(policy_file),
             "output_dir:=" + str(output)]
-    if getattr(args, "compressed_camera", False):
+    if compressed:
         command.extend(("rgb_topic:=" + SESSION_JPEG, "rgb_compressed:=true"))
+        if using_hardware_launch:
+            command.append("camera_info_topic:=oakd/rgb/preview/camera_info")
     return command
 
 
