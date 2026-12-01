@@ -1740,7 +1740,7 @@
     "candidate": "policy_candidates/2026-12-01_mixed_74_discrete360/",
     "results": "policy_candidates/2026-12-01_mixed_74_discrete360/results.json",
     "new_tests_passed": 9,
-    "gazebo_status": "queued",
+    "gazebo_status": "guard_only_running",
     "gazebo_pairs_scored": 0,
     "paired_seeds": [
       3701,
@@ -1755,6 +1755,9 @@
       730228,
       730230
     ],
-    "physical_deployment": false
+    "physical_deployment": false,
+    "gazebo_guard_trials_scored": 1,
+    "gazebo_guard_strict_passes": 1,
+    "gazebo_guard_active_seed": 3801
   }
 }

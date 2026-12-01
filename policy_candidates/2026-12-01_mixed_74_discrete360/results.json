@@ -6,10 +6,25 @@
     {
       "seed": 3701,
       "baseline": {
-        "status": "pending"
+        "status": "canceled by user"
       },
       "guard": {
-        "status": "waiting for a Gazebo slot"
+        "status": "scored",
+        "score": {
+          "strict_pass": true,
+          "raw_strict_pass": true,
+          "elapsed_s": 306.04,
+          "distance_m": 46.49492230239,
+          "max_marker_error_m": 0.029294688894833807,
+          "freeze_pct": 12.33825643706701,
+          "max_no_navigate_s": 11.515192757579712,
+          "bumper_events": 0,
+          "unexpected_ids": [],
+          "source_hash": "90e5fc62c0afd7ef2027bcf7b5b4ae46cd0ffcbea00bae1b58dfd88e9364c65c",
+          "world_sha256": "01d4596b362d5e7b8dee4d12a33187ca99fa8c2fa991d26c352366c29d482dde",
+          "actual_start": null,
+          "seed": 3701
+        }
       },
       "matching_world": null,
       "historical": null
@@ -17,10 +32,10 @@
     {
       "seed": 3801,
       "baseline": {
-        "status": "pending"
+        "status": "not scheduled"
       },
       "guard": {
-        "status": "pending"
+        "status": "running"
       },
       "matching_world": null,
       "historical": null
@@ -28,7 +43,7 @@
     {
       "seed": 3802,
       "baseline": {
-        "status": "pending"
+        "status": "not scheduled"
       },
       "guard": {
         "status": "pending"
@@ -39,7 +54,7 @@
     {
       "seed": 730097,
       "baseline": {
-        "status": "pending"
+        "status": "not scheduled"
       },
       "guard": {
         "status": "pending"
@@ -69,7 +84,7 @@
     {
       "seed": 730178,
       "baseline": {
-        "status": "pending"
+        "status": "not scheduled"
       },
       "guard": {
         "status": "pending"
@@ -99,7 +114,7 @@
     {
       "seed": 730201,
       "baseline": {
-        "status": "pending"
+        "status": "not scheduled"
       },
       "guard": {
         "status": "pending"
@@ -129,7 +144,7 @@
     {
       "seed": 730215,
       "baseline": {
-        "status": "pending"
+        "status": "not scheduled"
       },
       "guard": {
         "status": "pending"
@@ -159,7 +174,7 @@
     {
       "seed": 730225,
       "baseline": {
-        "status": "pending"
+        "status": "not scheduled"
       },
       "guard": {
         "status": "pending"
@@ -189,7 +204,7 @@
     {
       "seed": 730226,
       "baseline": {
-        "status": "pending"
+        "status": "not scheduled"
       },
       "guard": {
         "status": "pending"
@@ -219,7 +234,7 @@
     {
       "seed": 730228,
       "baseline": {
-        "status": "pending"
+        "status": "not scheduled"
       },
       "guard": {
         "status": "pending"
@@ -249,7 +264,7 @@
     {
       "seed": 730230,
       "baseline": {
-        "status": "pending"
+        "status": "not scheduled"
       },
       "guard": {
         "status": "pending"
