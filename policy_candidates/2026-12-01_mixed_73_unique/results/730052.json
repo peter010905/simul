@@ -1,0 +1,127 @@
+{
+  "assignment": {
+    "seed": 730052,
+    "host": "vm",
+    "version": "73.20",
+    "phase": "blind",
+    "profile": "extra-chairs",
+    "start": {
+      "x": 3.6750000000000007,
+      "y": -1.4749999999999996,
+      "yaw": -1.4771133656886855
+    },
+    "world_sha256": "86d3ba687149b34d820cfbd43031df26a5d901fbaaec87dbc7ebf2f975454029",
+    "source_settings_sha256": "031c1c81f1128d232b94a8e1d6a1134fdc0fb0d67eab3ce1b3829d075aaa2b8e"
+  },
+  "policy_git_commit": "236504e5a4c5a36df6fe6152e14382fc255ccecc",
+  "receipt": {
+    "seed": 730052,
+    "host": "vm",
+    "phase": "blind",
+    "version": "73.20",
+    "profile": "extra-chairs",
+    "world_sha256": "86d3ba687149b34d820cfbd43031df26a5d901fbaaec87dbc7ebf2f975454029",
+    "source_settings_sha256": "031c1c81f1128d232b94a8e1d6a1134fdc0fb0d67eab3ce1b3829d075aaa2b8e",
+    "actual_start": [
+      3.6750110711312183,
+      -1.475992055198081,
+      -1.476112398641798
+    ],
+    "strict_pass": true,
+    "raw_strict_pass": true,
+    "evaluator_sha256": "4183d0860e5d15b8467a8ca36165163759efe8f1fb6db1c40c6a1070c65ab442",
+    "all_gates": true,
+    "elapsed_sim_s": 286.848,
+    "reason": "all_targets_found",
+    "saved_ids": [
+      38,
+      46,
+      530
+    ],
+    "unexpected_ids": [],
+    "saved_errors_m": {
+      "38": 0.022791283122419407,
+      "46": 0.034974369936335035,
+      "530": 0.04908038247878537
+    },
+    "bumper_events": 0,
+    "freeze_pct": 7.725345827755448,
+    "max_no_navigate_s": 3.8249416347610747,
+    "raw_registered_pose_witness": {
+      "46": {
+        "sim_s": 285.81600000000003,
+        "distance_m": 1.3391293694182154
+      },
+      "530": {
+        "sim_s": 186.256,
+        "distance_m": 1.4984668070831322
+      },
+      "38": {
+        "sim_s": 12.856,
+        "distance_m": 1.4883982033999175
+      }
+    },
+    "onboard_proof_s": {
+      "38": 13.356,
+      "530": 187.94000000000003,
+      "46": 286.348
+    },
+    "metrics_sha256": "0df56997f7b4fc8b20523401a454420139669b90c1ee690f03336b98d850cb05",
+    "bottlenecks": {
+      "post_backup_departures": [],
+      "short_nav_watchdog_cancels": [],
+      "unserved_fitted_goals": [],
+      "box_surface_choices": {
+        "interior_goals": 3,
+        "synchronized": 3,
+        "unique_box_goals": 3,
+        "by_marker": {
+          "46": {
+            "before_registration": [
+              226.836,
+              259.336,
+              268.34
+            ],
+            "after_registration": []
+          },
+          "530": {
+            "before_registration": [],
+            "after_registration": []
+          }
+        }
+      },
+      "readable_frame_wakeups": 0,
+      "continued_metric_actions": [],
+      "contacts": [],
+      "floor_depth": {
+        "frames": 1183,
+        "frames_with_points": 2,
+        "active_cells": 0,
+        "peak_cells": 0
+      },
+      "initial_rejected_decisions": [],
+      "planner_failures": {},
+      "planner_bt": {
+        "captured": true,
+        "transitions": 11588,
+        "confirmed_retries": 0,
+        "secondary_paths": 0,
+        "retries": []
+      },
+      "continued_metric_bearing_ids": [],
+      "checked_start_dispatches": 0,
+      "slow_metric_focus": [],
+      "named_views": [],
+      "weak_returns_near_registered": [],
+      "interior_to_wall": [],
+      "missed_strong_arrivals": [],
+      "repeated_wall_runs": [],
+      "nav_cancel_reasons": {
+        "marker_hint": 2,
+        "registered_marker": 2
+      },
+      "stationary_over_2s": 0,
+      "longest_stationary_spells": []
+    }
+  }
+}
