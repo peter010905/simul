@@ -1,0 +1,230 @@
+{
+  "assignment": {
+    "seed": 730037,
+    "host": "v100",
+    "version": "73.20",
+    "phase": "confirmation",
+    "profile": "pillars-debris",
+    "start": {
+      "x": -7.425,
+      "y": 2.0250000000000004,
+      "yaw": 0.8260531293648851
+    },
+    "world_sha256": "dfcdc0f05a209f13d1f0002eb1b72d7f6b0cda5eb72ad6d5316cbe99c0d6b619",
+    "source_settings_sha256": "031c1c81f1128d232b94a8e1d6a1134fdc0fb0d67eab3ce1b3829d075aaa2b8e"
+  },
+  "policy_git_commit": "236504e5a4c5a36df6fe6152e14382fc255ccecc",
+  "receipt": {
+    "seed": 730037,
+    "host": "v100",
+    "phase": "confirmation",
+    "version": "73.20",
+    "profile": "pillars-debris",
+    "world_sha256": "dfcdc0f05a209f13d1f0002eb1b72d7f6b0cda5eb72ad6d5316cbe99c0d6b619",
+    "source_settings_sha256": "031c1c81f1128d232b94a8e1d6a1134fdc0fb0d67eab3ce1b3829d075aaa2b8e",
+    "actual_start": [
+      -7.424186427490181,
+      2.0259410293040827,
+      0.826204712512497
+    ],
+    "strict_pass": false,
+    "raw_strict_pass": false,
+    "evaluator_sha256": "4183d0860e5d15b8467a8ca36165163759efe8f1fb6db1c40c6a1070c65ab442",
+    "all_gates": false,
+    "elapsed_sim_s": 600.0319999999999,
+    "reason": "common_time_limit",
+    "saved_ids": [
+      86,
+      961
+    ],
+    "unexpected_ids": [],
+    "saved_errors_m": {
+      "86": 0.01252291313193439,
+      "961": 0.013496004615408062
+    },
+    "bumper_events": 0,
+    "freeze_pct": 13.575942616393808,
+    "max_no_navigate_s": 5.151646431569652,
+    "raw_registered_pose_witness": {
+      "86": {
+        "sim_s": 60.096,
+        "distance_m": 1.4996857940294768
+      },
+      "961": {
+        "sim_s": 141.716,
+        "distance_m": 1.489917662983642
+      }
+    },
+    "onboard_proof_s": {
+      "86": 60.388,
+      "961": 343.964
+    },
+    "metrics_sha256": "e2a60a46daba06f6f661d6249be7ba9e97aee9c336429e5509d695e3f4406063",
+    "bottlenecks": {
+      "post_backup_departures": [],
+      "short_nav_watchdog_cancels": [],
+      "unserved_fitted_goals": [
+        {
+          "elapsed": 345.452,
+          "surface_world": [
+            -5.36,
+            -1.333
+          ],
+          "goal_world": [
+            -4.519,
+            -1.099
+          ],
+          "matched_box": "movable_2",
+          "travel_to_next_choice_m": 1.309
+        }
+      ],
+      "box_surface_choices": {
+        "interior_goals": 11,
+        "synchronized": 11,
+        "unique_box_goals": 6,
+        "by_marker": {
+          "86": {
+            "before_registration": [],
+            "after_registration": []
+          },
+          "961": {
+            "before_registration": [],
+            "after_registration": []
+          }
+        }
+      },
+      "readable_frame_wakeups": 0,
+      "continued_metric_actions": [],
+      "contacts": [],
+      "floor_depth": {
+        "frames": 2819,
+        "frames_with_points": 82,
+        "active_cells": 0,
+        "peak_cells": 9
+      },
+      "initial_rejected_decisions": [
+        {
+          "decision_s": 0.4,
+          "candidates": 22,
+          "known_free_clearance_m": 0.1803,
+          "distance_to_occupied_or_boundary_m": 1.0548,
+          "unknown_inside_departure_clearance": true
+        },
+        {
+          "decision_s": 0.908,
+          "candidates": 22,
+          "known_free_clearance_m": 0.1803,
+          "distance_to_occupied_or_boundary_m": 1.0548,
+          "unknown_inside_departure_clearance": true
+        }
+      ],
+      "planner_failures": {
+        "GridBased": 2
+      },
+      "planner_bt": {
+        "captured": true,
+        "transitions": 9082,
+        "confirmed_retries": 2,
+        "secondary_paths": 2,
+        "retries": [
+          {
+            "primary_failed_stamp_s": 598.788,
+            "secondary_stamp_s": 598.8,
+            "primary_uid": 6,
+            "secondary_uid": 10,
+            "secondary_result": "SUCCESS"
+          },
+          {
+            "primary_failed_stamp_s": 599.14,
+            "secondary_stamp_s": 599.14,
+            "primary_uid": 6,
+            "secondary_uid": 10,
+            "secondary_result": "SUCCESS"
+          }
+        ]
+      },
+      "continued_metric_bearing_ids": [],
+      "checked_start_dispatches": 1,
+      "slow_metric_focus": [],
+      "named_views": [
+        {
+          "id": 960,
+          "decision_s": 21.9,
+          "tier": "strong",
+          "pixels": 8.0,
+          "used_measured_normal": false,
+          "expected_id": false
+        },
+        {
+          "id": 342,
+          "decision_s": 23.9,
+          "tier": "strong",
+          "pixels": 5.0,
+          "used_measured_normal": false,
+          "expected_id": false
+        },
+        {
+          "id": 857,
+          "decision_s": 62.9,
+          "tier": "strong",
+          "pixels": 6.0,
+          "used_measured_normal": false,
+          "expected_id": true,
+          "goal_world": [
+            -1.697,
+            -0.513
+          ],
+          "goal_marker_distance_m": 5.679,
+          "goal_face_incidence_deg": 25.28,
+          "goal_body_bearing_deg": 0.24,
+          "actual_closest_to_goal_m": 0.179
+        },
+        {
+          "id": 960,
+          "decision_s": 423.9,
+          "tier": "archive",
+          "pixels": 6.0,
+          "used_measured_normal": false,
+          "expected_id": false
+        },
+        {
+          "id": 342,
+          "decision_s": 441.9,
+          "tier": "archive",
+          "pixels": 5.0,
+          "used_measured_normal": false,
+          "expected_id": false
+        }
+      ],
+      "weak_returns_near_registered": [],
+      "interior_to_wall": [],
+      "missed_strong_arrivals": [],
+      "repeated_wall_runs": [
+        {
+          "start": 545.4,
+          "end": 599.976,
+          "duration": 54.576,
+          "selections": 3
+        }
+      ],
+      "nav_cancel_reasons": {
+        "marker_hint": 10,
+        "registered_marker": 1,
+        "navigation_stalled": 1
+      },
+      "stationary_over_2s": 1,
+      "longest_stationary_spells": [
+        {
+          "start": 530.136,
+          "end": 540.016,
+          "duration": 9.88,
+          "world": [
+            3.808,
+            4.09
+          ],
+          "last_selected_reason": "wall_box_gain_per_second"
+        }
+      ]
+    }
+  }
+}
