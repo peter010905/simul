@@ -1,0 +1,356 @@
+{
+  "assignment": {
+    "seed": 730206,
+    "host": "vm",
+    "version": "73.17",
+    "phase": "development",
+    "profile": "more-boxes",
+    "start": {
+      "x": -3.0249999999999986,
+      "y": 4.175000000000001,
+      "yaw": -1.4875867675233456
+    },
+    "world_sha256": "8342bca9b90d169d6823826db899723a9e622fde38b333fa7de5b868cab2277f",
+    "source_settings_sha256": "097c70af4ed65bbc00b2475f316a987295d81ce333d8f8e41ebab39347dd3929"
+  },
+  "policy_git_commit": "f89b2e8db5e706bcd2e2863eddb351e43b688f9d",
+  "receipt": {
+    "seed": 730206,
+    "host": "vm",
+    "phase": "development",
+    "version": "73.17",
+    "profile": "more-boxes",
+    "world_sha256": "8342bca9b90d169d6823826db899723a9e622fde38b333fa7de5b868cab2277f",
+    "source_settings_sha256": "097c70af4ed65bbc00b2475f316a987295d81ce333d8f8e41ebab39347dd3929",
+    "actual_start": [
+      -3.024989834394462,
+      4.17400418896183,
+      -1.486554106685352
+    ],
+    "strict_pass": false,
+    "raw_strict_pass": false,
+    "evaluator_sha256": "4183d0860e5d15b8467a8ca36165163759efe8f1fb6db1c40c6a1070c65ab442",
+    "all_gates": false,
+    "elapsed_sim_s": 600.0,
+    "reason": "common_time_limit",
+    "saved_ids": [
+      453,
+      733
+    ],
+    "unexpected_ids": [],
+    "saved_errors_m": {
+      "453": 0.020569387907711893,
+      "733": 0.00967272318494494
+    },
+    "bumper_events": 0,
+    "freeze_pct": 12.453333333333376,
+    "max_no_navigate_s": 6.602636062618956,
+    "raw_registered_pose_witness": {
+      "453": {
+        "sim_s": 565.336,
+        "distance_m": 1.115629507936744
+      },
+      "733": {
+        "sim_s": 203.296,
+        "distance_m": 1.342417962618179
+      }
+    },
+    "onboard_proof_s": {
+      "733": 203.804,
+      "453": 565.784
+    },
+    "metrics_sha256": "0bea760c083a333d4839c64d48d0a268c7efacca9e6a1b4bfdbcf92441626359",
+    "bottlenecks": {
+      "post_backup_departures": [],
+      "short_nav_watchdog_cancels": [
+        {
+          "nav_begin_s": 187.942,
+          "mission_cancel_s": 188.202,
+          "active_s": 0.26,
+          "distance_in_current_action_m": 0.0,
+          "rotation_in_current_action_deg": 0.3,
+          "ten_second_max_offset_m": 0.0001
+        },
+        {
+          "nav_begin_s": 461.998,
+          "mission_cancel_s": 464.295,
+          "active_s": 2.297,
+          "distance_in_current_action_m": 0.0196,
+          "rotation_in_current_action_deg": 78.4,
+          "ten_second_max_offset_m": 0.0194
+        }
+      ],
+      "unserved_fitted_goals": [
+        {
+          "elapsed": 291.784,
+          "surface_world": [
+            -6.235,
+            -5.133
+          ],
+          "goal_world": [
+            -6.784,
+            -5.175
+          ],
+          "matched_box": null,
+          "travel_to_next_choice_m": 0.829
+        },
+        {
+          "elapsed": 434.284,
+          "surface_world": [
+            3.054,
+            2.284
+          ],
+          "goal_world": [
+            2.956,
+            3.18
+          ],
+          "matched_box": "movable_1",
+          "travel_to_next_choice_m": 0.608,
+          "id": 453,
+          "goal_marker_distance_m": 1.575,
+          "goal_incidence_deg": 161.6
+        }
+      ],
+      "box_surface_choices": {
+        "interior_goals": 16,
+        "synchronized": 16,
+        "unique_box_goals": 8,
+        "by_marker": {
+          "453": {
+            "before_registration": [
+              434.284,
+              441.784
+            ],
+            "after_registration": []
+          },
+          "951": {
+            "before_registration": [],
+            "after_registration": []
+          }
+        }
+      },
+      "readable_frame_wakeups": 0,
+      "continued_metric_actions": [
+        {
+          "id": 733,
+          "began_s": 177.525,
+          "continued_s": 177.784,
+          "ended_s": 184.779,
+          "outcome": "Goal canceled"
+        }
+      ],
+      "contacts": [],
+      "floor_depth": {
+        "frames": 2776,
+        "frames_with_points": 7,
+        "active_cells": 0,
+        "peak_cells": 0
+      },
+      "initial_rejected_decisions": [],
+      "planner_failures": {
+        "GridBased": 3
+      },
+      "planner_bt": {
+        "captured": true,
+        "transitions": 20533,
+        "confirmed_retries": 3,
+        "secondary_paths": 3,
+        "retries": [
+          {
+            "primary_failed_stamp_s": 286.792,
+            "secondary_stamp_s": 286.796,
+            "primary_uid": 6,
+            "secondary_uid": 10,
+            "secondary_result": "SUCCESS"
+          },
+          {
+            "primary_failed_stamp_s": 287.68,
+            "secondary_stamp_s": 287.68,
+            "primary_uid": 6,
+            "secondary_uid": 10,
+            "secondary_result": "SUCCESS"
+          },
+          {
+            "primary_failed_stamp_s": 287.8,
+            "secondary_stamp_s": 287.8,
+            "primary_uid": 6,
+            "secondary_uid": 10,
+            "secondary_result": "SUCCESS"
+          }
+        ]
+      },
+      "continued_metric_bearing_ids": [
+        733
+      ],
+      "checked_start_dispatches": 0,
+      "slow_metric_focus": [],
+      "named_views": [
+        {
+          "id": 951,
+          "decision_s": 5.284,
+          "tier": "strong",
+          "pixels": 6.0,
+          "used_measured_normal": false,
+          "expected_id": true,
+          "goal_world": [
+            -2.787,
+            1.23
+          ],
+          "goal_marker_distance_m": 4.872,
+          "goal_face_incidence_deg": 7.8,
+          "goal_body_bearing_deg": 0.08,
+          "actual_closest_to_goal_m": 0.05
+        },
+        {
+          "id": 733,
+          "decision_s": 177.312,
+          "tier": "strong",
+          "pixels": 14.03566837310791,
+          "used_measured_normal": false,
+          "expected_id": true,
+          "goal_world": [
+            5.269,
+            -4.808
+          ],
+          "goal_marker_distance_m": 0.759,
+          "goal_face_incidence_deg": 59.12,
+          "goal_body_bearing_deg": 1.07,
+          "actual_closest_to_goal_m": 1.349
+        },
+        {
+          "id": 453,
+          "decision_s": 453.784,
+          "tier": "archive",
+          "pixels": 8.062257766723633,
+          "used_measured_normal": false,
+          "expected_id": true,
+          "goal_world": [
+            1.414,
+            1.762
+          ],
+          "goal_marker_distance_m": 1.278,
+          "goal_face_incidence_deg": 67.74,
+          "goal_body_bearing_deg": 11.54,
+          "actual_closest_to_goal_m": 0.282
+        },
+        {
+          "id": 453,
+          "decision_s": 461.784,
+          "tier": "strong",
+          "pixels": 8.062257766723633,
+          "used_measured_normal": false,
+          "expected_id": true,
+          "goal_world": [
+            3.703,
+            1.039
+          ],
+          "goal_marker_distance_m": 1.176,
+          "goal_face_incidence_deg": 88.23,
+          "goal_body_bearing_deg": 167.48,
+          "actual_closest_to_goal_m": 2.328
+        },
+        {
+          "id": 453,
+          "decision_s": 494.812,
+          "tier": "archive",
+          "pixels": 8.062257766723633,
+          "used_measured_normal": false,
+          "expected_id": true,
+          "goal_world": [
+            1.587,
+            2.287
+          ],
+          "goal_marker_distance_m": 1.281,
+          "goal_face_incidence_deg": 92.7,
+          "goal_body_bearing_deg": 13.22,
+          "actual_closest_to_goal_m": 1.402
+        },
+        {
+          "id": 951,
+          "decision_s": 539.3,
+          "tier": "archive",
+          "pixels": 6.0,
+          "used_measured_normal": false,
+          "expected_id": true,
+          "goal_world": [
+            1.642,
+            2.336
+          ],
+          "goal_marker_distance_m": 7.173,
+          "goal_face_incidence_deg": 31.15,
+          "goal_body_bearing_deg": 0.7,
+          "actual_closest_to_goal_m": 0.043
+        },
+        {
+          "id": 453,
+          "decision_s": 553.284,
+          "tier": "archive",
+          "pixels": 8.062257766723633,
+          "used_measured_normal": false,
+          "expected_id": true,
+          "goal_world": [
+            1.423,
+            1.769
+          ],
+          "goal_marker_distance_m": 1.27,
+          "goal_face_incidence_deg": 68.08,
+          "goal_body_bearing_deg": 11.35,
+          "actual_closest_to_goal_m": 0.05
+        }
+      ],
+      "weak_returns_near_registered": [],
+      "interior_to_wall": [],
+      "missed_strong_arrivals": [],
+      "repeated_wall_runs": [],
+      "nav_cancel_reasons": {
+        "marker_hint": 7,
+        "navigation_stalled": 2,
+        "no_progress_10s": 2,
+        "near_pass_inspection": 1
+      },
+      "stationary_over_2s": 4,
+      "longest_stationary_spells": [
+        {
+          "start": 452.936,
+          "end": 462.176,
+          "duration": 9.24,
+          "world": [
+            1.548,
+            2.01
+          ],
+          "last_selected_reason": "second_side_of_arrived_object"
+        },
+        {
+          "start": 176.416,
+          "end": 179.276,
+          "duration": 2.86,
+          "world": [
+            4.141,
+            -4.067
+          ],
+          "last_selected_reason": "accepted_marker_followup"
+        },
+        {
+          "start": 17.736,
+          "end": 20.196,
+          "duration": 2.46,
+          "world": [
+            -2.757,
+            1.27
+          ],
+          "last_selected_reason": "wall_marker_evidence"
+        },
+        {
+          "start": 183.316,
+          "end": 185.696,
+          "duration": 2.38,
+          "world": [
+            4.141,
+            -4.067
+          ],
+          "last_selected_reason": "wall_marker_evidence"
+        }
+      ]
+    }
+  }
+}
