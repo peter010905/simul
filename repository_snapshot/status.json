@@ -46,7 +46,21 @@
     "unobserved_recovery_contact_seed": 730147,
     "readable_settle_challenger": "1.5.2.73.16",
     "readable_settle_evidence_seed": 730187,
-    "first_mapped_escape_strict_seed": 730187
+    "first_mapped_escape_strict_seed": 730187,
+    "fixed_validation": {
+      "version": "1.5.2.73.20",
+      "policy_hash": "031c1c81f1128d232b94a8e1d6a1134fdc0fb0d67eab3ce1b3829d075aaa2b8e",
+      "planned": 40,
+      "development": 8,
+      "confirmation": 16,
+      "blind": 16,
+      "completed_at_lock": 4,
+      "strict_passed_at_lock": 4,
+      "all_gates_at_lock": 4,
+      "automatic_challengers": false,
+      "policy_source_changed": false,
+      "physical_deployment": false
+    }
   },
   "mixed_72_2_escape": {
     "scope": "gazebo_candidate",

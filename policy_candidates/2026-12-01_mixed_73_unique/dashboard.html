@@ -22,7 +22,9 @@ for(const [id,x,y] of m.targets){c.fillStyle=t.ids.includes(id)?'#efbd46':'white
 const dec=t.decision;$('#intent').textContent=dec?'최근 선택 '+fmt(dec.t,'초')+' · '+(dec.reason||'일반 탐색'):'';
 if(dec){const [gx,gy]=dec.goal;c.save();c.strokeStyle='#7944aa';c.lineWidth=2;c.setLineDash([5,6]);c.beginPath();c.moveTo(sx(last[1]),sy(last[2]));c.lineTo(sx(gx),sy(gy));c.stroke();c.setLineDash([]);c.strokeRect(sx(gx)-6,sy(gy)-6,12,12);if(dec.surface){c.beginPath();c.moveTo(sx(gx),sy(gy));c.lineTo(sx(dec.surface[0]),sy(dec.surface[1]));c.stroke()}c.restore()}
 c.save();c.translate(sx(last[1]),sy(last[2]));c.rotate(-last[3]);c.fillStyle='#be4033';c.beginPath();c.moveTo(28,0);c.lineTo(-6,-7);c.lineTo(0,0);c.lineTo(-6,7);c.closePath();c.fill();c.restore()}
-async function update(){state=await(await fetch('status.json?t='+Date.now())).json();const s=Object.values(state.scores),finished=s.filter(r=>!r.infra_error);
+async function update(){state=await(await fetch('status.json?t='+Date.now())).json();
+if(state.frozen_policy){const version=state.frozen_policy.version;state.jobs=state.jobs.filter(j=>j.version===version);const ids=new Set(state.jobs.map(j=>String(j.seed)));state.scores=Object.fromEntries(Object.entries(state.scores).filter(([s])=>ids.has(s)));state.tracks=Object.fromEntries(Object.entries(state.tracks).filter(([s])=>ids.has(s)));state.versions=Object.fromEntries(Object.entries(state.versions).filter(([v])=>v===version));state.incidents=Object.fromEntries(Object.entries(state.incidents||{}).map(([k,a])=>[k,a.filter(s=>ids.has(String(s)))]));document.querySelector('h1').textContent='Mixed '+version+' 고정 검증';}
+const s=Object.values(state.scores),finished=s.filter(r=>!r.infra_error);
 const active=Object.values(state.hosts).flatMap(h=>h.active.map(a=>a.seed));
 $('#stats').textContent='본 평가 '+state.planned+'개 · 채점 완료 '+finished.length+' · Strict 통과 '+finished.filter(r=>r.strict_pass&&r.raw_strict_pass).length+' · 전체 기준 통과 '+finished.filter(r=>r.all_gates).length+' · 주행 중 '+active.length;
 $('#health').textContent=Object.entries(state.hosts).map(([h,v])=>h+' 갱신 '+new Date(v.updated*1000).toLocaleTimeString('ko-KR')).join('  /  ');

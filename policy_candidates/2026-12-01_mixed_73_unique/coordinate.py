@@ -165,7 +165,16 @@ def run(store,public,once=False):
             snapshots={h:json.loads((store/(h+'.json')).read_text()) for h in ROOTS if (store/(h+'.json')).exists()}
             plan=json.loads(ledger.read_text())
             scores={s:r for snap in snapshots.values() for s,r in snap['scores'].items()}
-            proposed=next_plan(plan,scores,fixtures)
+            # A user-selected frozen campaign keeps explicit assignments and
+            # never reopens earlier challengers or automatically selects a version.
+            frozen=store/'frozen-version.json'
+            if frozen.is_file():
+                lock=json.loads(frozen.read_text())
+                if any(j['version']!=lock['version'] and str(j['seed']) not in scores for j in plan):
+                    raise ValueError('Unfinished assignment violates the frozen policy version')
+                proposed=plan
+            else:
+                proposed=next_plan(plan,scores,fixtures)
             if proposed!=plan:
                 save(ledger,proposed)
                 plan=proposed
@@ -188,7 +197,10 @@ def run(store,public,once=False):
                        'saved_errors_m','version','profile','world_sha256','source_settings_sha256')} for s,r in scores.items()}
             save(public/'status.json',dict(updated=time.time(),jobs=plan,scores=small,tracks=tracks,
                 incidents=incident_groups(scores,replays),
-                hosts={h:v['live'] for h,v in snapshots.items()},camera_replays=sorted(replays),planned=8*len(by_version)+32,versions=by_version))
+                hosts={h:v['live'] for h,v in snapshots.items()},camera_replays=sorted(replays),
+                frozen_policy=lock if frozen.is_file() else None,
+                planned=sum(j['version']==lock['version'] for j in plan) if frozen.is_file() else 8*len(by_version)+32,
+                versions=by_version))
             try:
                 publish(store/'results-worktree',scores,plan,by_version)
             except Exception as exc:
