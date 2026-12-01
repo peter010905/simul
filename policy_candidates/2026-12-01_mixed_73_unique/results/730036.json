@@ -1,0 +1,23 @@
+{
+  "assignment": {
+    "seed": 730036,
+    "host": "vm",
+    "version": "73.20",
+    "phase": "confirmation",
+    "profile": "extra-chairs",
+    "start": {
+      "x": 7.225000000000001,
+      "y": 3.325000000000001,
+      "yaw": -2.646221812944969
+    },
+    "world_sha256": "5171ff265c874b021bfa8e6f64ce9aaf7b959119c599af0c9246d6ee3bd61601",
+    "source_settings_sha256": "031c1c81f1128d232b94a8e1d6a1134fdc0fb0d67eab3ce1b3829d075aaa2b8e"
+  },
+  "policy_git_commit": "236504e5a4c5a36df6fe6152e14382fc255ccecc",
+  "receipt": {
+    "seed": 730036,
+    "host": "vm",
+    "version": "73.20",
+    "infra_error": "Observer stopped without terminal metrics"
+  }
+}
