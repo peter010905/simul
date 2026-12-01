@@ -1,0 +1,160 @@
+{
+  "assignment": {
+    "seed": 730026,
+    "host": "v100",
+    "version": "73.20",
+    "phase": "confirmation",
+    "profile": "center-start",
+    "start": {
+      "x": -1.174999999999999,
+      "y": -1.4749999999999996,
+      "yaw": 1.846676061191917
+    },
+    "world_sha256": "15418386f763b55fe73072d635db4ec34a9f1d5542677d116e66957200f18b5e",
+    "source_settings_sha256": "031c1c81f1128d232b94a8e1d6a1134fdc0fb0d67eab3ce1b3829d075aaa2b8e"
+  },
+  "policy_git_commit": "236504e5a4c5a36df6fe6152e14382fc255ccecc",
+  "receipt": {
+    "seed": 730026,
+    "host": "v100",
+    "phase": "confirmation",
+    "version": "73.20",
+    "profile": "center-start",
+    "world_sha256": "15418386f763b55fe73072d635db4ec34a9f1d5542677d116e66957200f18b5e",
+    "source_settings_sha256": "031c1c81f1128d232b94a8e1d6a1134fdc0fb0d67eab3ce1b3829d075aaa2b8e",
+    "actual_start": [
+      -1.175038088644552,
+      -1.4740686725574086,
+      1.8474160118418912
+    ],
+    "strict_pass": true,
+    "raw_strict_pass": true,
+    "evaluator_sha256": "4183d0860e5d15b8467a8ca36165163759efe8f1fb6db1c40c6a1070c65ab442",
+    "all_gates": true,
+    "elapsed_sim_s": 368.27599999999995,
+    "reason": "all_targets_found",
+    "saved_ids": [
+      44,
+      285,
+      956
+    ],
+    "unexpected_ids": [],
+    "saved_errors_m": {
+      "44": 0.02023643167223491,
+      "285": 0.03388166051198654,
+      "956": 0.023316658060260724
+    },
+    "bumper_events": 0,
+    "freeze_pct": 10.655052189119035,
+    "max_no_navigate_s": 3.8484717245850106,
+    "raw_registered_pose_witness": {
+      "44": {
+        "sim_s": 367.32,
+        "distance_m": 1.2362847858043162
+      },
+      "956": {
+        "sim_s": 41.24,
+        "distance_m": 1.4978900393159356
+      },
+      "285": {
+        "sim_s": 57.980000000000004,
+        "distance_m": 1.49629461116354
+      }
+    },
+    "onboard_proof_s": {
+      "956": 41.824000000000005,
+      "285": 58.816,
+      "44": 367.816
+    },
+    "metrics_sha256": "e43b56c6a43fbd47da43c3bd1ca8dd0a9de05456d68e83f86f5756713b8fcc37",
+    "bottlenecks": {
+      "post_backup_departures": [],
+      "short_nav_watchdog_cancels": [],
+      "unserved_fitted_goals": [
+        {
+          "elapsed": 251.804,
+          "surface_world": [
+            -2.633,
+            1.521
+          ],
+          "goal_world": [
+            -3.584,
+            1.024
+          ],
+          "matched_box": "movable_2",
+          "travel_to_next_choice_m": 1.858
+        }
+      ],
+      "box_surface_choices": {
+        "interior_goals": 8,
+        "synchronized": 8,
+        "unique_box_goals": 8,
+        "by_marker": {
+          "44": {
+            "before_registration": [
+              230.332,
+              242.308,
+              349.804
+            ],
+            "after_registration": []
+          },
+          "956": {
+            "before_registration": [],
+            "after_registration": []
+          }
+        }
+      },
+      "readable_frame_wakeups": 0,
+      "continued_metric_actions": [],
+      "contacts": [],
+      "floor_depth": {
+        "frames": 1719,
+        "frames_with_points": 0,
+        "active_cells": 0,
+        "peak_cells": 0
+      },
+      "initial_rejected_decisions": [
+        {
+          "decision_s": 0.304,
+          "candidates": 33,
+          "known_free_clearance_m": 0.4472,
+          "distance_to_occupied_or_boundary_m": 0.6708,
+          "unknown_inside_departure_clearance": false
+        }
+      ],
+      "planner_failures": {},
+      "planner_bt": {
+        "captured": true,
+        "transitions": 5676,
+        "confirmed_retries": 0,
+        "secondary_paths": 0,
+        "retries": []
+      },
+      "continued_metric_bearing_ids": [],
+      "checked_start_dispatches": 0,
+      "slow_metric_focus": [],
+      "named_views": [],
+      "weak_returns_near_registered": [],
+      "interior_to_wall": [],
+      "missed_strong_arrivals": [],
+      "repeated_wall_runs": [],
+      "nav_cancel_reasons": {
+        "marker_hint": 3,
+        "registered_marker": 1
+      },
+      "stationary_over_2s": 1,
+      "longest_stationary_spells": [
+        {
+          "start": 15.68,
+          "end": 18.28,
+          "duration": 2.6,
+          "world": [
+            0.026,
+            -0.758
+          ],
+          "last_selected_reason": "quick_perimeter_pass"
+        }
+      ]
+    }
+  }
+}
