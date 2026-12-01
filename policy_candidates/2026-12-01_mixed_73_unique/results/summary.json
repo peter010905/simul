@@ -322,8 +322,8 @@
       },
       "confirmation": {
         "planned": 16,
-        "scored": 12,
-        "strict": 4,
+        "scored": 13,
+        "strict": 5,
         "pass_all": 2,
         "unadjudicated": 3
       },
