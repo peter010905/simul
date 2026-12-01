@@ -1,0 +1,357 @@
+--- a/src/osp_mission/osp_mission/bearing_advance.py
++++ b/src/osp_mission/osp_mission/bearing_advance.py
+@@ -12,6 +12,7 @@
+ 
+ import numpy as np
+ 
++from osp_mission.named_wall_relook import NamedWallRelook
+ from osp_mission.relook_timing import cue_window, motion_allowance
+ from osp_mission.r32_drive import in_map
+ 
+@@ -23,6 +24,7 @@
+ 
+ class BearingAdvance:
+     def __init__(self, tiny_limit=4, soft_limit=3):
++        self.wall = NamedWallRelook()
+         self.windows = {}
+         self.supported = {}
+         self.tiers = {}
+@@ -95,6 +97,8 @@
+             tier = 'soft'
+         else:
+             return
++        if tier == 'strong':
++            self.wall.observe(ident, row)
+         if tier == 'soft' and defer_soft and not self.banned(ident, angle):
+             self.deferred_soft[ident] = row
+         previous = self.supported.get(ident)
+@@ -247,6 +251,9 @@
+         return min(options,key=lambda row:row[:2])[2] if options else None
+ 
+     def dispatched(self, goal):
++        if goal.get('bearing_tier') == 'wall_normal':
++            self.wall.dispatched(goal)
++            return
+         if 'bearing_advance_id' in goal:
+             if goal.get('bearing_tier')=='strong_side':
+                 self.side_attempts.add(goal['bearing_advance_id'])
+--- a/src/osp_mission/osp_mission/center_wall.py
++++ b/src/osp_mission/osp_mission/center_wall.py
+@@ -216,6 +216,13 @@
+         live_strong = seeking and any(self.bearing_advance.tiers.get(i) == 'strong' and i not in targets
+                           and 0 <= self.weak_clock-row[0] <= 30.
+                           for i, row in self.bearing_advance.supported.items())
++        wall_relook = self.bearing_advance.wall
++        if not probe_only and seeking and wall_relook.available(targets, self.weak_clock):
++            goal = wall_relook.choose(self.walls, grid, costmap, reachable, nav, distances,
++                                      pose, transform, targets, self.weak_clock, duration-elapsed, veto)
++            if goal is not None:
++                self.phase, self.reason = 'wall', 'named_marker_wall_normal'
++                return goal
+         if early_lap and not live_strong and not self.continuity.suspended:
+             _, routes = box_routes(grid, costmap, nav, reachable, pose, transform, self.local_box_cost,
+                                    departure=np.isfinite(distances))
+--- a/src/osp_mission/osp_mission/mission.py
++++ b/src/osp_mission/osp_mission/mission.py
+@@ -697,7 +697,9 @@
+             self.get_logger().info('Starting through scan-checked departure corridor')
+             return True
+         flow=self.navigation_flow
+-        if (self.rear_clear and self.backup.server_is_ready() and self.now()-self.last_recovery>=15.
++        stalled = getattr(self, 'stall_recovery', None)
++        if ((stalled is None or stalled.allows_backup()) and self.rear_clear
++                and self.backup.server_is_ready() and self.now()-self.last_recovery >= 15.
+                 and (flow is None or flow.backup_allowed(self.now()))):
+             self.empty_plans=0
+             self.recovery_pending=True
+@@ -1008,6 +1010,9 @@
+             else:
+                 flow.begin_settle(self.now(),self.camera_diagnostics['accepted']);self.plan_after=self.now()
+         elif self.kind=='backup':
++            stalled = getattr(self, 'stall_recovery', None)
++            if stalled is not None:
++                stalled.backup_result(result.status)
+             flow=getattr(self,'navigation_flow',None)
+             if flow is not None:flow.backup_result(result.status,self.now())
+             self.scan_after = False
+@@ -1354,7 +1359,9 @@
+             return
+         if self.recovery_pending:
+             self.recovery_pending=False
+-            if self.rear_clear and self.backup.server_is_ready() and self.now()-self.last_recovery>=15. and (flow is None or flow.backup_allowed(self.now())):
++            if ((stalled is None or stalled.allows_backup()) and self.rear_clear
++                    and self.backup.server_is_ready() and self.now()-self.last_recovery >= 15.
++                    and (flow is None or flow.backup_allowed(self.now()))):
+                 self.last_recovery=self.now(); goal=BackUp.Goal(); goal.target.x=.20; goal.speed=.08; goal.time_allowance.sec=8
+                 self.send(self.backup,goal,'backup'); return
+         if self.scan_after and self.now()<self.spin_blocked_until: self.scan_after=False
+@@ -1491,7 +1498,9 @@
+             self.excluded=self.excluded[-5:]
+             self.empty_plans=getattr(self,'empty_plans',0)+1
+             flow = getattr(self, 'navigation_flow', None)
+-            backup_possible = (self.rear_clear and self.backup.server_is_ready()
++            stalled = getattr(self, 'stall_recovery', None)
++            backup_possible = ((stalled is None or stalled.allows_backup())
++                               and self.rear_clear and self.backup.server_is_ready()
+                                and self.now()-self.last_recovery >= 15.
+                                and (flow is None or flow.backup_allowed(self.now())))
+             if self.empty_plans>=3 and not backup_possible and self.open_escape():
+@@ -1504,9 +1513,10 @@
+             if self.empty_plans>=3:
+                 # A scan cannot reconnect an inflated start indefinitely. Try
+                 # the existing scan-checked backup recovery instead of spinning.
+-                self.empty_plans=0;self.recovery_pending=True;self.scan_after=False
+-                self.spin_blocked_until=self.now()+15.;self.plan_after=self.now()+1.
+-                self.get_logger().warning('No reachable observation goals after three scans; checking safe backup')
++                self.empty_plans=0; self.recovery_pending=backup_possible; self.scan_after=False
++                self.spin_blocked_until=self.now()+15.; self.plan_after=self.now()+1.
++                if backup_possible:
++                    self.get_logger().warning('No reachable observation goals after three scans; checking safe backup')
+                 self.zero();return
+             if self.now()>=self.spin_blocked_until:
+                 self.scan_after=True
+--- /dev/null
++++ b/src/osp_mission/osp_mission/named_wall_relook.py
+@@ -0,0 +1,116 @@
++"""Turn corroborated print bearings into reachable views of a mapped wall."""
++import math
++
++import numpy as np
++
++from osp_mission.r32_drive import in_map
++
++MAX_AGE = 120.
++MAX_LOOKS = 4
++
++
++class NamedWallRelook:
++    def __init__(self):
++        self.rays = {}
++        self.attempts = []
++
++    def observe(self, ident, row):
++        previous = self.rays.get(ident)
++        if previous is None or row[0] > previous[0]:
++            self.rays[ident] = row
++
++    def ready(self, ident, row, known, now):
++        if ident in known or not 0 <= now-row[0] <= MAX_AGE:
++            return False
++        tried = [attempt for attempt in self.attempts if attempt[0] == ident]
++        return (len(self.attempts) < MAX_LOOKS and
++                (not tried or (len(tried) == 1 and row[0] > tried[0][1]+2.
++                               and math.dist(row[1], tried[0][2]) >= .55)))
++
++    def available(self, known, now):
++        return any(self.ready(ident, row, known, now) for ident, row in self.rays.items())
++
++    def choose(self, walls, grid, cost, safe, nav, distances, pose, transform,
++               known, now, remaining, veto):
++        if not len(walls.xyz) or remaining < 16.:
++            return None
++        best = None
++        for ident, row in self.rays.items():
++            if not self.ready(ident, row, known, now):
++                continue
++            stamp, origin, angle, pixels = row
++            observer = np.asarray(in_map(('odom', *origin), transform))
++            yaw = angle - transform[2]
++            ray = np.array([math.cos(yaw), math.sin(yaw)])
++            matched = intersect_wall(walls, grid, observer, ray)
++            if matched is None:
++                continue
++            target, normal, ray_distance = matched
++            tangent = np.array([-normal[1], normal[0]])
++            front = target + normal * max(.10, 2*grid.resolution)
++            for stand in (1.40, 1.20, 1.60):
++                for offset in (0., -.35, .35, -.65, .65):
++                    point = target + stand*normal + offset*tangent
++                    cell, nc = grid.index(*point), cost.index(*point)
++                    if (not grid.inside(*cell) or not safe[cell] or not cost.inside(*nc)
++                            or not nav[nc] or cost.cells[nc] != 0):
++                        continue
++                    walk = float(distances[cell])
++                    if not .25 <= walk <= min(9., .24*(remaining-10.)):
++                        continue
++                    if not grid.line_clear(point, front):
++                        continue
++                    c, s = math.cos(transform[2]), math.sin(transform[2])
++                    relative = point - observer
++                    view = (origin[0] + c*relative[0]-s*relative[1],
++                            origin[1] + s*relative[0]+c*relative[1])
++                    if any(i == ident and math.dist(view, tried) < .45
++                           for i, _, _, tried in self.attempts):
++                        continue
++                    heading = math.atan2(target[1]-point[1], target[0]-point[0])
++                    goal = dict(x=float(point[0]), y=float(point[1]), yaw=heading,
++                                r32_kind='named_bearing_relook', face_inspection=True, stationary=False,
++                                scan_angle=math.radians(24), distance=walk, features=np.zeros(5),
++                                bearing_advance_id=ident, bearing_stamp=stamp, bearing_origin=origin,
++                                bearing_pixels=pixels, bearing_yaw=angle, bearing_tier='wall_normal',
++                                bearing_view_odom=view, dispatch_clock=now,
++                                bearing_progress_m=ray_distance-math.hypot(stand, offset),
++                                bearing_wall_range_m=ray_distance,
++                                bearing_wall_target=target.tolist(), bearing_wall_normal=normal.tolist())
++                    if veto(goal):
++                        continue
++                    rank = walk + 2.*abs(offset) + abs(stand-1.4) + .015*(now-stamp)
++                    if best is None or rank < best[0]:
++                        best = (rank, goal)
++        return best[1] if best is not None else None
++
++    def dispatched(self, goal):
++        self.attempts.append((goal['bearing_advance_id'], goal['bearing_stamp'],
++                              goal['bearing_origin'], goal['bearing_view_odom']))
++
++
++def intersect_wall(walls, grid, observer, ray):
++    points, normals = walls.xyz, walls.normals
++    incidence = -(normals @ ray)
++    facing = np.flatnonzero(incidence >= .42)
++    ranges = np.einsum('ij,ij->i', observer-points[facing], normals[facing])/incidence[facing]
++    near = (ranges >= 2.25) & (ranges <= 11.)
++    facing, ranges = facing[near], ranges[near]
++    hits = observer + ranges[:, None]*ray
++    close = np.flatnonzero(np.linalg.norm(hits-points[facing], axis=1) <= .27)
++    for match in close[np.argsort(ranges[close])]:
++        i = facing[match]
++        hit, normal = hits[match], normals[i]
++        offset = points - points[i]
++        tangent = np.array([-normal[1], normal[0]])
++        along = offset @ tangent
++        same = ((walls.owners == walls.owners[i]) & (normals @ normal >= .94)
++                & (np.abs(offset @ normal) <= .13) & (np.abs(along) <= .78))
++        if np.ptp(along[same]) < .65:
++            continue
++        # Unknown cells may be crossed by the old image ray. The new viewing
++        # corridor and the robot's route must be in observed, connected space.
++        front = hit + normal*max(.10, 2*grid.resolution)
++        if grid.line_clear(observer, front, allow_unknown=True):
++            return hit, normal, float(ranges[match])
++    return None
+--- a/src/osp_mission/osp_mission/phased_hybrid.py
++++ b/src/osp_mission/osp_mission/phased_hybrid.py
+@@ -204,7 +204,7 @@
+     def dispatched(self,owner,goal):
+         super().dispatched(owner,goal)
+         self.active_print_priority = any(k in goal for k in (
+-            'approach_id', 'focus_id', 'print_point', 'routed_approach_m'))
++            'approach_id', 'focus_id', 'print_point', 'routed_approach_m', 'bearing_wall_target'))
+         elapsed = owner.now()-owner.started
+         if owner.p('use_sim_time'):
+             self.unserved.dispatched(goal, elapsed)
+@@ -241,6 +241,9 @@
+                    batch_box=goal.get('batch_box'), marker_id=goal.get('approach_id',goal.get('focus_id')),
+                    bearing_advance_id=goal.get('bearing_advance_id'), bearing_pixels=goal.get('bearing_pixels'),
+                    bearing_progress_m=goal.get('bearing_progress_m'),
++                   bearing_wall_range_m=goal.get('bearing_wall_range_m'),
++                   bearing_wall_target=goal.get('bearing_wall_target'),
++                   bearing_wall_normal=goal.get('bearing_wall_normal'),
+                    surface=goal.get('surface_map'), fitted_face=goal.get('fitted_face'),
+                    face_aim_map=goal.get('face_aim_map'),
+                    wall_lap=self.schedule.wall_lap.report(), lap_surface_odom=goal.get('lap_surface_odom'),
+--- a/src/osp_mission/osp_mission/stall_recovery.py
++++ b/src/osp_mission/osp_mission/stall_recovery.py
+@@ -10,6 +10,8 @@
+ 
+ STEP = .45
+ FOOTPRINT_RADIUS = .22
++NEIGHBORHOOD_EXIT = .55
++BACKUP_LIMIT = 2
+ 
+ 
+ def straight_escape(scan, laser_pose, grids_and_poses):
+@@ -85,6 +87,10 @@
+         mission.create_subscription(BehaviorTreeLog, 'behavior_tree_log', self.planner_events, 50)
+         self.anchor = None
+         self.progress_at = None
++        self.site = None
++        self.backups_here = 0
++        self.post_backup = False
++        self.checked_post_backup = False
+         self.failures = 0
+         self.attempts_here = 0
+         self.last_attempt = -math.inf
+@@ -96,8 +102,21 @@
+         if self.anchor is None or math.dist(self.anchor, xy) >= .12:
+             self.anchor = xy
+             self.progress_at = now
+-            self.attempts_here = 0
++        if self.site is None or math.dist(self.site, xy) >= NEIGHBORHOOD_EXIT:
++            self.site = xy
++            self.attempts_here = self.backups_here = self.failures = 0
++            self.post_backup = self.checked_post_backup = False
++            self.last_attempt = -math.inf
+ 
++    def allows_backup(self):
++        return self.backups_here < BACKUP_LIMIT
++
++    def backup_result(self, status):
++        if status in (4, 6):
++            self.backups_here += 1
++            if not self.checked_post_backup and (status == 4 or not self.allows_backup()):
++                self.post_backup = True
++
+     def planner_events(self, msg):
+         owner = self.mission
+         if owner.state != 'running' or owner.kind != 'nav' or not (owner.goal_handle or owner.pending):
+@@ -115,8 +134,8 @@
+ 
+     def due(self, now):
+         return (self.progress_at is not None and self.attempts_here < 2
+-                and now-self.last_attempt >= 20.
+-                and (self.failures >= 4 or now-self.progress_at >= 20.))
++                and (self.post_backup or (now-self.last_attempt >= 20.
++                     and (self.failures >= 4 or now-self.progress_at >= 20.))))
+ 
+     def tick(self):
+         """Run only when the mission has no active movement or observation action."""
+@@ -131,8 +150,22 @@
+             self.clear_started = self.clear_finished = None
+             return False
+         if self.clear_started is None:
+-            if not self.due(now) or not all(client.service_is_ready() for client in self.clear):
++            if not self.due(now):
+                 return False
++            if self.post_backup:
++                for step in (.60, STEP):
++                    corridor = from_observations(m, step, .85, math.radians(20.))
++                    if corridor is not None:
++                        self.post_backup = False
++                        self.checked_post_backup = True
++                        self.last_attempt = now
++                        self.attempts_here += 1
++                        return self.send_corridor(corridor, step, 'Post-backup recovery')
++            if not all(client.service_is_ready() for client in self.clear):
++                return False
++            if self.post_backup:
++                self.post_backup = False
++                self.checked_post_backup = True
+             self.last_attempt = self.clear_started = now
+             self.attempts_here += 1
+             m.get_logger().warning(f'Stall recovery clearing costmaps ({self.failures} consecutive NavFn failures)')
+@@ -174,11 +207,7 @@
+             if candidate is None:
+                 m.get_logger().warning('Stall recovery found no scan-checked escape')
+                 return True
+-            point, heading, endpoint, cost = candidate
+-            m.escape_routes.attempts.append((endpoint, cost))
+-            m.recovery_pending = m.scan_after = False
+-            m.get_logger().info('Stall recovery dispatching a checked 0.45 m Nav2 route')
+-            return m.send_open_escape(*point, heading, use_recovery_grid=True, slow=True)
++            return self.send_corridor(candidate, STEP, 'Stall recovery')
+         client, action = (m.backup, BackUp) if step < 0. else (self.drive, self.drive_type)
+         if not client.server_is_ready():
+             return True
+@@ -190,3 +219,11 @@
+         m.get_logger().info(f'Stall recovery requesting {step:+.2f} m at 0.08 m/s')
+         m.send(client, goal, 'stall_escape')
+         return True
++
++    def send_corridor(self, corridor, step, source):
++        m = self.mission
++        point, heading, endpoint, cost = corridor
++        m.escape_routes.attempts.append((endpoint, cost))
++        m.recovery_pending = m.scan_after = False
++        m.get_logger().info(f'{source} dispatching a checked {step:.2f} m Nav2 route')
++        return m.send_open_escape(*point, heading, use_recovery_grid=True, slow=True)

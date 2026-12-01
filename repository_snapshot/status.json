@@ -75,6 +75,23 @@
       ],
       "native_result_status": "queued",
       "physical_deployment": false
+    },
+    "wall_followup_candidate": {
+      "version": "1.5.2.73.22",
+      "parent": "1.5.2.73.21",
+      "source_hash": "6cc18d472f3b72e9e7501a8a14d75fe25fd1c24d4c14ca830187e32bdfcdb91e",
+      "offline_replay": "policy_candidates/2026-12-01_mixed_73_unique/replay-73.22-followup.json",
+      "new_tests_passed": 5,
+      "legacy_tests_passed": 374,
+      "legacy_tests_failed_unchanged": 33,
+      "targeted_native_seeds": [
+        730037,
+        730032,
+        730028,
+        730232
+      ],
+      "native_result_status": "queued",
+      "physical_deployment": false
     }
   },
   "mixed_72_2_escape": {

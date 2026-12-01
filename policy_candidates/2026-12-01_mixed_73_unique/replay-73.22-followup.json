@@ -1,0 +1,56 @@
+{
+  "candidate": "1.5.2.73.22",
+  "input_version": "1.5.2.73.20",
+  "scope": "Offline replay of candidate primitives on recorded decisions. Geometric checks used sensor inputs and recorded transforms only. Additional mission veto/history and closed-loop motion were outside this replay. The initial map-to-world alignment and fixture marker positions were used only for the post-selection distances and headings.",
+  "wall_relook": [
+    {
+      "seed": 730037,
+      "id": 857,
+      "original_relook_elapsed_s": 62.9,
+      "original_registration_elapsed_s": null,
+      "original_min_distance_m": 2.356805,
+      "original_decision_replay_result": "no computed wall match",
+      "first_replayed_candidate": {
+        "snapshot": "0030.npz",
+        "elapsed_s": 345.452,
+        "bearing_stamp_s": 280.6,
+        "ray_wall_m": 3.113880,
+        "goal_map": [-39.190346, 19.381911, -0.835037],
+        "route_m": 7.2,
+        "estimated_goal_to_print_m": 1.570786,
+        "estimated_camera_heading_to_print_deg": 29.963
+      },
+      "later_candidate": {
+        "snapshot": "0032.npz",
+        "elapsed_s": 366.4,
+        "estimated_goal_to_print_m": 1.329169
+      }
+    },
+    {
+      "seed": 730028,
+      "id": 212,
+      "original_registration_elapsed_s": 558.932,
+      "first_replayed_candidate": {
+        "snapshot": "0015.npz",
+        "elapsed_s": 132.936,
+        "bearing_stamp_s": 136.3,
+        "ray_wall_m": 7.783567,
+        "goal_map": [-49.658643, 19.767574, -0.256317],
+        "route_m": 8.85,
+        "estimated_goal_to_print_m": 1.562105,
+        "estimated_camera_heading_to_print_deg": 1.911
+      }
+    }
+  ],
+  "post_backup_recovery": {
+    "seed": 730032,
+    "first_replayed_positive_snapshot_in_stall": "0034.npz",
+    "snapshot_elapsed_s": 255.992,
+    "checked_route_m": 0.6,
+    "goal_map": [-54.24, 11.07],
+    "mean_corridor_cost": 6.8,
+    "original_normal_recovery_snapshot": "0049.npz",
+    "original_normal_recovery_snapshot_elapsed_s": 290.492,
+    "original_goal_map": [-54.14, 11.39]
+  }
+}
