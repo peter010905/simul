@@ -1,0 +1,126 @@
+{
+  "assignment": {
+    "seed": 730090,
+    "host": "vm",
+    "version": "73.3",
+    "phase": "development",
+    "profile": "center-start",
+    "start": {
+      "x": -1.924999999999999,
+      "y": 0.7750000000000004,
+      "yaw": -2.4282685334344465
+    },
+    "world_sha256": "29425eba7a008f27c7a07e2f69c51239fd9bab39e4f691643a6a1cedf1c238dc",
+    "source_settings_sha256": "f0667008dd7c1313d3732012a973873b86110b214160c7bcaadf9de0e1c2acae"
+  },
+  "policy_git_commit": "25d52064e82c23af63d6f64dc1fa1ce814f59747",
+  "receipt": {
+    "seed": 730090,
+    "host": "vm",
+    "phase": "development",
+    "version": "73.3",
+    "profile": "center-start",
+    "world_sha256": "29425eba7a008f27c7a07e2f69c51239fd9bab39e4f691643a6a1cedf1c238dc",
+    "source_settings_sha256": "f0667008dd7c1313d3732012a973873b86110b214160c7bcaadf9de0e1c2acae",
+    "actual_start": [
+      -1.9260122739546475,
+      0.7742779324314927,
+      -2.428146958637972
+    ],
+    "strict_pass": true,
+    "raw_strict_pass": true,
+    "evaluator_sha256": "4183d0860e5d15b8467a8ca36165163759efe8f1fb6db1c40c6a1070c65ab442",
+    "all_gates": true,
+    "elapsed_sim_s": 293.452,
+    "reason": "all_targets_found",
+    "saved_ids": [
+      303,
+      626,
+      977
+    ],
+    "unexpected_ids": [],
+    "saved_errors_m": {
+      "303": 0.008602710877629193,
+      "626": 0.0016562120259862294,
+      "977": 0.014539079198805108
+    },
+    "bumper_events": 0,
+    "freeze_pct": 9.207638727969163,
+    "max_no_navigate_s": 3.339928066501386,
+    "raw_registered_pose_witness": {
+      "626": {
+        "sim_s": 292.41999999999996,
+        "distance_m": 1.496199961518604
+      },
+      "303": {
+        "sim_s": 4.6,
+        "distance_m": 1.454878157234037
+      },
+      "977": {
+        "sim_s": 113.04,
+        "distance_m": 1.4950098579510507
+      }
+    },
+    "onboard_proof_s": {
+      "303": 4.92,
+      "977": 115.432,
+      "626": 293.02799999999996
+    },
+    "metrics_sha256": "15a2dc9cf3eb2ba4c2fc372cf6f6275785199331271b61e523b687024ad167c2",
+    "bottlenecks": {
+      "post_backup_departures": [],
+      "short_nav_watchdog_cancels": [],
+      "unserved_fitted_goals": [],
+      "box_surface_choices": {
+        "interior_goals": 0,
+        "synchronized": 0,
+        "unique_box_goals": 0,
+        "by_marker": {
+          "626": {
+            "before_registration": [],
+            "after_registration": []
+          },
+          "303": {
+            "before_registration": [],
+            "after_registration": []
+          }
+        }
+      },
+      "readable_frame_wakeups": 0,
+      "continued_metric_actions": [],
+      "contacts": [],
+      "floor_depth": null,
+      "initial_rejected_decisions": [],
+      "planner_failures": {},
+      "planner_bt": {
+        "captured": true,
+        "transitions": 5791,
+        "confirmed_retries": 0,
+        "secondary_paths": 0,
+        "retries": []
+      },
+      "continued_metric_bearing_ids": [],
+      "checked_start_dispatches": 0,
+      "slow_metric_focus": [],
+      "named_views": [],
+      "weak_returns_near_registered": [],
+      "interior_to_wall": [],
+      "missed_strong_arrivals": [],
+      "repeated_wall_runs": [
+        {
+          "start": 115.428,
+          "end": 285.4,
+          "duration": 169.972,
+          "selections": 10
+        }
+      ],
+      "nav_cancel_reasons": {
+        "marker_hint": 2,
+        "registered_marker": 2,
+        "near_pass_inspection": 1
+      },
+      "stationary_over_2s": 0,
+      "longest_stationary_spells": []
+    }
+  }
+}
