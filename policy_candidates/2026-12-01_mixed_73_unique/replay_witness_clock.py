@@ -11,7 +11,7 @@ from types import SimpleNamespace
 SOURCE = '2c2c30ce9709c8bce29d9ef30eefa139a9ddbaa8aee0bc63408a7aa4e450be50'
 
 
-def callbacks(source):
+def callbacks(source, *, stamp_to_seconds=float):
     original = Path(source).read_bytes()
     if hashlib.sha256(original).hexdigest() != SOURCE:
         raise ValueError('Observer source differs from the one used in this panel')
@@ -25,7 +25,7 @@ def callbacks(source):
         cls = next(node for node in ast.parse(text).body if isinstance(node, ast.ClassDef) and node.name == 'Trial')
         method = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == 'truth')
         # The recorded times are already elapsed simulation seconds.
-        scope = dict(math=math, seconds=float)
+        scope = dict(math=math, seconds=stamp_to_seconds)
         exec(compile(ast.Module(body=[method], type_ignores=[]), str(source), 'exec'), scope)
         functions.append(scope['truth'])
     return functions

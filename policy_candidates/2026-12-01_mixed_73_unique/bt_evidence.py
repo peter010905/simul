@@ -5,9 +5,9 @@ from pathlib import Path
 
 def tree_records(message):
     timestamp = message.timestamp.sec + 1e-9 * message.timestamp.nanosec
-    names = {'ComputePathToPose', 'ScriptCondition', 'WouldAPlannerRecoveryHelp',
+    names = {'PrimaryNavFn', 'ComputePathToPose', 'ScriptCondition', 'WouldAPlannerRecoveryHelp',
              'ComputeOnObservedCostmap', 'NavigateWithReplanning', 'FollowPath'}
-    return [dict(stamp=timestamp, name=event.node_name, uid=event.uid, status=event.current_status)
+    return [dict(stamp=timestamp, name='ComputePathToPose' if event.node_name=='PrimaryNavFn' else event.node_name, uid=event.uid, status=event.current_status)
             for event in message.event_log if event.node_name in names]
 
 

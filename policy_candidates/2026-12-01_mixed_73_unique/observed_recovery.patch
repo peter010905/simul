@@ -1,0 +1,593 @@
+--- a/src/osp_mission/osp_mission/box_continuity.py
++++ b/src/osp_mission/osp_mission/box_continuity.py
+@@ -2,6 +2,8 @@
+ import math
+ 
+ from osp_mission.box_tour import short_tour
++from osp_mission.box_views import odom_point
++from osp_mission.r32_drive import in_map
+ from osp_mission.work_rules import RULES, same_face
+ from osp_mission.action_priority import SENSOR_REASONS
+ 
+@@ -112,10 +114,49 @@
+                 if not (self.side_swept(g)
+                         and any(math.dist(g['batch_box'], box) < RULES.same_box_m for box in fresh))]
+ 
++    def resume_fitted(self, elapsed, remaining, grid, routes, transform, veto, targets):
++        self.suspended = [(goal, stamp) for goal, stamp in self.suspended
++                          if 0 <= elapsed - stamp <= 90.]
++        for goal, _ in reversed(self.suspended):
++            if goal.get('box_view_scope') not in ('fitted_face', 'unserved_fitted_box'):
++                continue
++            if 'goal_odom' not in goal or self.side_swept(goal):
++                continue
++            anchor = goal['surface_odom']
++            yaw = goal['normal_odom']
++            normal = (math.cos(yaw), math.sin(yaw))
++            tangent = (-normal[1], normal[0])
++            width = goal.get('recovery_geometry', (None, None, .42))[2]
++            for point in targets.values():
++                xy = odom_point(point, transform)
++                delta = (xy[0] - anchor[0], xy[1] - anchor[1])
++                if (abs(sum(a*b for a, b in zip(delta, normal))) <= .18
++                        and abs(sum(a*b for a, b in zip(delta, tangent))) <= width + .08):
++                    break
++            else:
++                x, y, heading = goal['goal_odom']
++                x, y = in_map(('odom', x, y), transform)
++                row, col = grid.index(x, y)
++                if not grid.inside(row, col):
++                    continue
++                walk = float(routes[row, col])
++                if not math.isfinite(walk) or walk > min(6., .24 * (remaining - 8.)):
++                    continue
++                sx, sy = in_map(('odom', *anchor), transform)
++                normal_map = yaw - transform[2]
++                face = (sx + grid.resolution * math.cos(normal_map),
++                        sy + grid.resolution * math.sin(normal_map))
++                resumed = dict(goal, x=x, y=y, yaw=heading-transform[2],
++                               surface_map=[sx, sy], route_m=walk, distance=walk,
++                               box_face_resume=True, face_resume_count=goal.get('face_resume_count', 0)+1)
++                if grid.line_clear((x, y), face) and not veto(resumed):
++                    return resumed
++        return None
++
+     def choose(self, ranked, elapsed, remaining, grid, safe):
+         ranked = [(walk,g) for walk,g in ranked if self.available(g,elapsed)]
+         self.suspended = [(g,t) for g,t in self.suspended if 0 <= elapsed-t <= 90.]
+-        for previous, interrupted_at in self.suspended:
++        for previous, interrupted_at in reversed(self.suspended):
+             options = [(walk,g) for walk,g in ranked if same_face(previous,g)
+                        and not g.get('completed_box')
+                        and not g.get('previous_attempts') and walk <= min(3.5,.20*(remaining-8))]
+--- a/src/osp_mission/osp_mission/center_wall.py
++++ b/src/osp_mission/osp_mission/center_wall.py
+@@ -216,7 +216,7 @@
+         live_strong = seeking and any(self.bearing_advance.tiers.get(i) == 'strong' and i not in targets
+                           and 0 <= self.weak_clock-row[0] <= 30.
+                           for i, row in self.bearing_advance.supported.items())
+-        if early_lap and not live_strong:
++        if early_lap and not live_strong and not self.continuity.suspended:
+             _, routes = box_routes(grid, costmap, nav, reachable, pose, transform, self.local_box_cost,
+                                    departure=np.isfinite(distances))
+             self.exploration_routes = routes
+@@ -497,6 +497,12 @@
+                 self.phase = 'wall' if clue.get('weak_wall') else 'interior'
+                 self.reason = 'wall_marker_evidence'
+                 return clue
++            if seeking:
++                resume = self.continuity.resume_fitted(elapsed, duration-elapsed, grid,
++                                                       box_distances, transform, veto, targets)
++                if resume is not None:
++                    self.phase, self.reason = 'interior', 'resume_interrupted_fitted_box'
++                    return resume
+             if self.wall_lap.phase == 'perimeter':
+                 lap = self.wall_lap.choose(grid, box_distances, pose, transform, elapsed, duration, veto)
+                 self.walls.early = self.wall_lap.phase == 'perimeter'
+--- a/src/osp_mission/osp_mission/mission.py
++++ b/src/osp_mission/osp_mission/mission.py
+@@ -30,7 +30,7 @@
+ from slam_toolbox.srv import SerializePoseGraph
+ from std_srvs.srv import Trigger
+ from std_msgs.msg import String, Header
+-from tf2_ros import Buffer, TransformListener
++from tf2_ros import Buffer, TransformListener, TransformException
+ from osp_mission.policy import options, choose, load_policy, scan_angle
+ from osp_mission import inspection_policy, directional_policy, surface_endpoint_policy, edge_policy
+ from osp_mission.surface_coverage import SurfaceCoverage
+@@ -64,6 +64,7 @@
+ from osp_mission.r32_drive import grid_from_message
+ from osp_mission.adaptive_faces import indices
+ from osp_mission.general_route import inspectable_route
++from osp_mission.stall_recovery import StallRecovery
+ 
+ 
+ class Mission(Node):
+@@ -130,6 +131,8 @@
+         self.thin = ThinMemory(self.p('thin_obstacle_ttl_s'))
+         self.leg_speed = self.create_publisher(SpeedLimit, 'speed_limit', 10)
+         self.leg_limit = 0.
++        self.registration_hold_until = -math.inf
++        self.escape_nav_speed_limit = False
+         self.strong_interrupt_at = {}
+         self.recovery_active = False
+         self.create_subscription(Odometry, 'odom', self.on_motion, qos_profile_sensor_data)
+@@ -160,6 +163,7 @@
+         from osp_mission.phased_hybrid import PhasedHybrid as Hybrid
+         self.contact_pending=False
+         self.hybrid=Hybrid() if self.edge_mode else None
++        self.stall_recovery = StallRecovery(self) if self.p("use_sim_time") and self.hybrid is not None else None
+         if self.hybrid is not None:
+             self.hybrid.schedule.bearing_advance.tiny_limit = self.p('tiny_limit')
+             self.hybrid.schedule.bearing_advance.soft_limit = self.p('soft_limit')
+@@ -403,6 +407,8 @@
+                 hits = hits[inside][objects.legs[r[inside],c[inside]]]
+                 base = self.tf.lookup_transform(self.p('map_frame'), self.p('base_frame'), Time.from_msg(m.header.stamp)).transform.translation
+                 limit = leg_proximity_limit(hits, (base.x, base.y))
++                if getattr(self, 'escape_nav_speed_limit', False):
++                    limit = min(limit or 100., 16.)
+                 if limit != self.leg_limit:
+                     msg = SpeedLimit()
+                     msg.header = m.header
+@@ -544,6 +550,17 @@
+         previous = set(self.targets)
+         self.targets={a.id:(a.pose.position.x,a.pose.position.y) for a in m.markers if a.ns=='point'}
+         if getattr(self,'approach',None) is not None:self.approach.reconcile_targets(self.targets)
++        new_ids = set(self.targets) - previous
++        if new_ids and self.state == 'running' and not self.contact_pending:
++            try:
++                pose = self.tf.lookup_transform(self.p('map_frame'), self.p('base_frame'), Time()).transform.translation
++                if any(math.dist((pose.x, pose.y), self.targets[i]) <= 1.5 for i in new_ids):
++                    self.registration_hold_until = self.now() + .4
++                    if (self.goal_handle or self.pending) and self.kind in ('nav', 'spin', 'peek_spin'):
++                        self.cancel_action('registered_marker')
++                    self.zero()
++            except TransformException:
++                pass
+         self.registered_pending = ((getattr(self, 'registered_pending', set()) | (set(self.targets) - previous))
+                                    & set(self.targets))
+ 
+@@ -738,7 +755,7 @@
+         self.get_logger().warning(f'No reachable goal; recovery step {step:.1f} m ({best[0]:.1f} m scan clearance)')
+         return self.send_open_escape(x, y, heading)
+ 
+-    def send_open_escape(self, x, y, heading, *, use_recovery_grid=False):
++    def send_open_escape(self, x, y, heading, *, use_recovery_grid=False, slow=False):
+         self.last_open_escape = self.now()
+         self.inspection_goal = None
+         if self.navigation_flow is not None:
+@@ -751,6 +768,13 @@
+         if use_recovery_grid:
+             from ament_index_python.packages import get_package_share_directory
+             g.behavior_tree = str(Path(get_package_share_directory('osp_mission')) / 'config' / 'recovery.xml')
++        if slow:
++            self.escape_nav_speed_limit = True
++            limit = SpeedLimit()
++            limit.header.stamp = self.get_clock().now().to_msg()
++            limit.percentage, limit.speed_limit = True, 16.
++            self.leg_speed.publish(limit)
++            self.leg_limit = 16.
+         self.send(self.nav, g, 'nav')
+         return True
+     def publish_known_obstacles(self):
+@@ -832,6 +856,7 @@
+             if self.kind=='undock':self.finish('undock_request_failed')
+             return
+         if not handle.accepted:
++            self.escape_nav_speed_limit = False
+             if self.kind == 'peek_spin':
+                 self.dwell.phase = 'idle'
+                 self.zero()
+@@ -862,6 +887,7 @@
+             return
+         self.goal_handle=None
+         self.cancel_started=None
++        self.escape_nav_speed_limit = False
+         try: result=future.result()
+         except Exception as exc:
+             guard=getattr(self,'contact_inspection',None)
+@@ -873,6 +899,11 @@
+                 self.finish('undock_result_error')
+             return
+         if self.state!='running': return
++        if self.kind == 'stall_escape':
++            self.get_logger().info(f'Scan-checked escape result status={result.status}')
++            self.scan_after = False
++            self.plan_after = self.now()
++            return
+         schedule = getattr(getattr(self, 'hybrid', None), 'schedule', None)
+         if schedule is not None:
+             if self.kind == 'nav' and getattr(getattr(schedule, 'wall_lap', None), 'goal', None) is not None:
+@@ -1068,6 +1099,8 @@
+             if hasattr(self,'contact_inspection'):
+                 self.contact_inspection.position=(visit.x,visit.y)
+             self.exploration_memory.observe(visit.x,visit.y,self.now())
++            if getattr(self, 'stall_recovery', None) is not None:
++                self.stall_recovery.observe((visit.x, visit.y), self.now())
+             if self.hybrid is not None:
+                 elapsed = self.now() - self.started
+                 self.hybrid.schedule.survey.position(visit.x, visit.y, elapsed)
+@@ -1087,8 +1120,11 @@
+             except Exception as exc:
+                 self.get_logger().debug(f'Approach pose unavailable: {exc}')
+         if getattr(self,'known_obstacles',None) is not None:self.publish_known_obstacles()
+-        if getattr(self,'approach',None) is not None and self.approach.complete(self.targets): self.finish('all_targets_found'); return
+         if self.now()-self.started>=self.p('duration'): self.finish('timeout'); return
++        registration_hold = self.now() < getattr(self, 'registration_hold_until', -math.inf)
++        if not registration_hold and getattr(self,'approach',None) is not None and self.approach.complete(self.targets):
++            self.finish('all_targets_found')
++            return
+         if (self.pending or self.goal_handle) and self.cancel_started is not None:
+             if self.now()-self.cancel_started >= 8.:
+                 self.zero()
+@@ -1147,6 +1183,9 @@
+         if not self.ready():
+             if self.goal_handle or self.pending:self.cancel_action(self.last_readiness_reason)
+             self.zero(); return
++        if registration_hold and not self.contact_pending and not self.recovery_pending:
++            self.zero()
++            return
+         flow=getattr(self,'navigation_flow',None)
+         if getattr(self,'near_pass',None) is not None:self.near_pass.poll()
+         guard=getattr(self,'contact_inspection',None)
+@@ -1268,6 +1307,13 @@
+                     and not self.cancel_reason and now>=self.spin_blocked_until
+                     and (periodic_due or bearing_fresh or wall_due)):
+                 self.cancel_action('inspection_due');return
++            stalled = getattr(self, 'stall_recovery', None)
++            if (self.kind == 'nav' and stalled is not None and not self.cancel_reason
++                    and not protected and stalled.failures >= 4 and stalled.due(now)
++                    and now - stalled.progress_at >= 2.):
++                self.cancel_action('navigation_stalled')
++                self.zero()
++                return
+             if self.now()-self.action_start>65:self.cancel_action('action_timeout')
+             elif (flow is not None and self.kind=='nav' and not self.cancel_reason and (flow.stalled(self.now()) or
+                     (needs_dwell(getattr(self,'inspection_goal',None)) and flow.progress_time is not None
+@@ -1303,6 +1349,9 @@
+             return
+         if self.now()<self.plan_after: self.zero(); return
+         if flow is not None and flow.waiting_for_frames(self.now(),self.camera_diagnostics['accepted']):self.zero();return
++        stalled = getattr(self, 'stall_recovery', None)
++        if stalled is not None and stalled.tick():
++            return
+         if self.recovery_pending:
+             self.recovery_pending=False
+             if self.rear_clear and self.backup.server_is_ready() and self.now()-self.last_recovery>=15. and (flow is None or flow.backup_allowed(self.now())):
+--- a/src/osp_mission/osp_mission/phased_hybrid.py
++++ b/src/osp_mission/osp_mission/phased_hybrid.py
+@@ -53,7 +53,7 @@
+         self.schedule.objects = objects
+         low_fps = not owner.p('use_sim_time') and owner.rate.fps <= 6.5
+         self.schedule.wall_lap.spacing = 2.5
+-        self.schedule.wall_lap.look_toward_wall = math.pi / 4 if low_fps else 0.
++        self.schedule.wall_lap.look_toward_wall = math.pi / 4 if low_fps else math.radians(35.)
+ 
+         def veto(goal):
+             # .53: a band detected once is avoided until the next update confirms or drops it.
+--- /dev/null
++++ b/src/osp_mission/osp_mission/stall_recovery.py
+@@ -0,0 +1,192 @@
++"""Bounded Gazebo recovery using refreshed maps and Nav2's collision-checked actions."""
++import math
++
++import numpy as np
++
++from osp_mission.adaptive_faces import indices
++from osp_mission.escape_route import from_observations, pose_of
++from osp_mission.r32_drive import grid_from_message
++
++
++STEP = .45
++FOOTPRINT_RADIUS = .22
++
++
++def straight_escape(scan, laser_pose, grids_and_poses):
++    """Return a signed distance if a straight sweep has positive scan and map evidence."""
++    if (scan.angle_increment <= 0 or not math.isfinite(scan.angle_increment)
++            or not np.isfinite(laser_pose).all() or not grids_and_poses):
++        return None
++    ranges = np.asarray(scan.ranges, dtype=float)
++    if len(ranges) < 9:
++        return None
++    ranges = np.where(np.isposinf(ranges), scan.range_max, ranges)
++    ranges = np.where(np.isfinite(ranges) & (ranges >= scan.range_min)
++                      & (ranges <= scan.range_max), ranges, 0.)
++    angles = scan.angle_min + np.arange(len(ranges)) * scan.angle_increment + laser_pose[2]
++    hits = (laser_pose[:2] + ranges[:, None] *
++            np.column_stack((np.cos(angles), np.sin(angles))))
++    finite_hits = (ranges > 0.) & (ranges < scan.range_max)
++    hits = hits[finite_hits]
++    resolution = min(grid.resolution for grid, _ in grids_and_poses)
++    spacing = min(.02, resolution / 3.)
++    grid_axis = np.arange(-FOOTPRINT_RADIUS, FOOTPRINT_RADIUS + spacing, spacing)
++    xx, yy = np.meshgrid(grid_axis, grid_axis)
++    offsets = np.column_stack((xx.ravel(), yy.ravel()))
++    offsets = offsets[np.linalg.norm(offsets, axis=1) <= FOOTPRINT_RADIUS]
++    for sign in (-1., 1.):
++        centers = np.column_stack((sign*np.linspace(0., STEP, 25), np.zeros(25)))
++        if len(hits):
++            clearance = np.linalg.norm(centers[:, None] - hits, axis=2).min(axis=1)
++            if clearance.min() <= FOOTPRINT_RADIUS or clearance[-1] < clearance[0] + .035:
++                continue
++        footprint = (centers[:, None] + offsets).reshape(-1, 2)
++        new_area = footprint[np.linalg.norm(footprint, axis=1) > FOOTPRINT_RADIUS]
++        vectors = new_area - laser_pose[:2]
++        theta = np.arctan2(vectors[:, 1], vectors[:, 0])
++        delta = (theta - angles[0]) % math.tau
++        index = np.rint(delta / scan.angle_increment).astype(int)
++        full_circle = abs(len(ranges) * scan.angle_increment - math.tau) < 2*abs(scan.angle_increment)
++        if full_circle:
++            index %= len(ranges)
++        elif (index.min() < 1 or index.max() >= len(ranges)-1):
++            continue
++        free_range = np.minimum.reduce([ranges[(index+d) % len(ranges)] for d in (-1, 0, 1)])
++        if np.any(free_range <= np.linalg.norm(vectors, axis=1) + .02):
++            continue
++        for grid, pose in grids_and_poses:
++            c, s = math.cos(pose[2]), math.sin(pose[2])
++            points = footprint @ np.array([[c, s], [-s, c]]) + pose[:2]
++            row, col = indices(grid, points)
++            if (row.min() < 0 or col.min() < 0 or row.max() >= grid.cells.shape[0]
++                    or col.max() >= grid.cells.shape[1]):
++                break
++            values = grid.cells[row, col]
++            if np.any((values < 0) | (values >= 100)):
++                break
++        else:
++            return sign*STEP
++    return None
++
++
++class StallRecovery:
++    def __init__(self, mission):
++        from nav2_msgs.action import DriveOnHeading
++        from nav2_msgs.msg import BehaviorTreeLog
++        from nav2_msgs.srv import ClearEntireCostmap
++        from rclpy.action import ActionClient
++
++        self.mission = mission
++        self.clear_type = ClearEntireCostmap
++        self.drive_type = DriveOnHeading
++        self.drive = ActionClient(mission, DriveOnHeading, 'drive_on_heading')
++        self.clear = [mission.create_client(ClearEntireCostmap, f'{name}_costmap/clear_entirely_{name}_costmap')
++                      for name in ('global', 'local')]
++        mission.create_subscription(BehaviorTreeLog, 'behavior_tree_log', self.planner_events, 50)
++        self.anchor = None
++        self.progress_at = None
++        self.failures = 0
++        self.attempts_here = 0
++        self.last_attempt = -math.inf
++        self.clear_started = None
++        self.clear_finished = None
++        self.requests = ()
++
++    def observe(self, xy, now):
++        if self.anchor is None or math.dist(self.anchor, xy) >= .12:
++            self.anchor = xy
++            self.progress_at = now
++            self.attempts_here = 0
++
++    def planner_events(self, msg):
++        owner = self.mission
++        if owner.state != 'running' or owner.kind != 'nav' or not (owner.goal_handle or owner.pending):
++            return
++        stamp = msg.timestamp.sec + msg.timestamp.nanosec/1e9
++        if stamp < owner.action_start:
++            return
++        for event in msg.event_log:
++            if event.node_name != 'PrimaryNavFn':
++                continue
++            if event.current_status == 'SUCCESS':
++                self.failures = 0
++            elif event.current_status == 'FAILURE':
++                self.failures += 1
++
++    def due(self, now):
++        return (self.progress_at is not None and self.attempts_here < 2
++                and now-self.last_attempt >= 20.
++                and (self.failures >= 4 or now-self.progress_at >= 20.))
++
++    def tick(self):
++        """Run only when the mission has no active movement or observation action."""
++        from nav2_msgs.action import BackUp
++        from rclpy.time import Time
++        from tf2_ros import TransformException
++
++        m = self.mission
++        now = m.now()
++        guard = m.contact_inspection
++        if m.pending or m.goal_handle or m.contact_pending or guard.phase or guard.pressed:
++            self.clear_started = self.clear_finished = None
++            return False
++        if self.clear_started is None:
++            if not self.due(now) or not all(client.service_is_ready() for client in self.clear):
++                return False
++            self.last_attempt = self.clear_started = now
++            self.attempts_here += 1
++            m.get_logger().warning(f'Stall recovery clearing costmaps ({self.failures} consecutive NavFn failures)')
++            self.failures = 0
++            self.requests = [client.call_async(self.clear_type.Request()) for client in self.clear]
++        m.zero()
++        if now-self.clear_started > 4.:
++            self.clear_started = self.clear_finished = None
++            m.get_logger().warning('Stall recovery timed out waiting for fresh costmaps and scan')
++            return True
++        if not all(req.done() for req in self.requests):
++            return True
++        if self.clear_finished is None:
++            if any(req.exception() is not None for req in self.requests):
++                self.clear_started = None
++                return True
++            self.clear_finished = now
++        scan = getattr(m, 'latest_scan', None)
++        global_map, local_map = m.hybrid.drive.costmap, m.hybrid.local_cost
++        if any(msg is None for msg in (scan, global_map, local_map, m.map)):
++            return True
++        stamps = [Time.from_msg(msg.header.stamp) for msg in (scan, global_map, local_map)]
++        if any(t.nanoseconds/1e9 <= self.clear_finished for t in stamps):
++            return True
++        if any(not -.1 <= now-t.nanoseconds/1e9 <= age for t, age in zip(stamps, (1., 2., 2.))):
++            return True
++        base = m.p('base_frame')
++        try:
++            laser = pose_of(m.tf.lookup_transform(base, scan.header.frame_id, stamps[0]))
++            grids = [(grid_from_message(msg),
++                      pose_of(m.tf.lookup_transform(msg.header.frame_id, base, stamps[0])))
++                     for msg in (global_map, local_map, m.map)]
++        except TransformException:
++            return True
++        self.clear_started = self.clear_finished = None
++        step = straight_escape(scan, laser, grids)
++        if step is None:
++            candidate = from_observations(m, STEP, .85, math.radians(20.))
++            if candidate is None:
++                m.get_logger().warning('Stall recovery found no scan-checked escape')
++                return True
++            point, heading, endpoint, cost = candidate
++            m.escape_routes.attempts.append((endpoint, cost))
++            m.recovery_pending = m.scan_after = False
++            m.get_logger().info('Stall recovery dispatching a checked 0.45 m Nav2 route')
++            return m.send_open_escape(*point, heading, use_recovery_grid=True, slow=True)
++        client, action = (m.backup, BackUp) if step < 0. else (self.drive, self.drive_type)
++        if not client.server_is_ready():
++            return True
++        goal = action.Goal()
++        goal.target.x = abs(step)
++        goal.speed = .08
++        goal.time_allowance.sec = 9
++        m.recovery_pending = m.scan_after = False
++        m.get_logger().info(f'Stall recovery requesting {step:+.2f} m at 0.08 m/s')
++        m.send(client, goal, 'stall_escape')
++        return True
+--- a/src/osp_mission/osp_mission/wall_coverage_map.py
++++ b/src/osp_mission/osp_mission/wall_coverage_map.py
+@@ -104,8 +104,6 @@
+         self.early_seen = set()
+         self.keys = []
+         self.xyz = self.normals = np.empty((0, 2))
+-        self.attempts = []
+-        self.recovery_attempts = []
+         self.consecutive_wall_arrivals = 0
+         self.early = False
+         self.last_camera = -math.inf
+@@ -146,7 +144,7 @@
+             self.update(*self.pending_map, stamp)
+ 
+     def observe(self, stamp, pose, hfov, omega, grid=None):
+-        angle = math.radians(55 if self.early else 45)
++        angle = math.radians(60 if self.early else 45)
+         if stamp <= self.last_camera or not np.isfinite(omega) or abs(omega) > (.50 if self.early else .25):
+             return
+         self.last_camera = stamp
+@@ -171,19 +169,13 @@
+             self.consecutive_wall_arrivals = 0
+         if goal and goal.get('cluster_m') and 'wall_normal' in goal:
+             self.consecutive_wall_arrivals += 1
+-        if not goal or 'wall_normal' not in goal:
+-            return
+-        record = (np.asarray(goal['surface_map']), np.asarray(goal['wall_normal']))
+-        (self.recovery_attempts if self.fallback else self.attempts).append(record)
+ 
+     def eligible(self):
+-        available = np.array([self.seen.get(k, math.inf) > self.max_dist and
+-                              (self.fallback or k not in self.early_seen) for k in self.keys], bool)
+-        attempts = self.recovery_attempts if self.fallback else self.attempts
+-        for point, normal in attempts:
+-            available &= ~((np.linalg.norm(self.xyz - point, axis=1) <= 1.2 + 1e-9) &
+-                           (self.normals @ normal >= COS45 - 1e-9))
+-        return available
++        # An arrival alone is not a camera observation. Only cells with
++        # qualifying exposures are excluded, including during final recovery.
++        return np.array([self.seen.get(key, math.inf) > self.max_dist and
++                         (self.fallback or key not in self.early_seen)
++                         for key in self.keys], dtype=bool)
+ 
+     def clusters(self):
+         remaining = set(np.flatnonzero(self.eligible()))
+--- a/src/osp_mission/osp_mission/wall_lap.py
++++ b/src/osp_mission/osp_mission/wall_lap.py
+@@ -387,7 +387,7 @@
+         self.arrivals = []
+         self.failed = []
+         self.misses = 0
+-        self.look_toward_wall = 0.
++        self.look_toward_wall = math.radians(35.)
+ 
+     def expire(self, elapsed, duration):
+         self.clock = elapsed
+--- a/src/osp_mission/config/navigate_planner_fallback.xml
++++ b/src/osp_mission/config/navigate_planner_fallback.xml
+@@ -5,7 +5,7 @@
+       <PlannerSelector selected_planner="{selected_planner}" default_planner="GridBased" topic_name="planner_selector"/>
+       <RateController hz="1.0">
+         <Fallback name="ComputeOnObservedCostmap">
+-          <ComputePathToPose goal="{goal}" path="{path}" planner_id="{selected_planner}" error_code_id="{compute_path_error_code}"/>
++          <ComputePathToPose name="PrimaryNavFn" goal="{goal}" path="{path}" planner_id="{selected_planner}" error_code_id="{compute_path_error_code}"/>
+           <Sequence>
+             <ScriptCondition code="selected_planner == 'GridBased'"/>
+             <WouldAPlannerRecoveryHelp error_code="{compute_path_error_code}"/>
+--- /dev/null
++++ b/src/osp_mission/test/test_regression_recovery.py
+@@ -0,0 +1,61 @@
++import math
++from types import SimpleNamespace
++
++import numpy as np
++
++from osp_mission._r32_navigation_core import Grid
++from osp_mission.box_continuity import BoxContinuity
++from osp_mission.stall_recovery import straight_escape
++from osp_mission.wall_coverage_map import WallCoverageMap
++
++
++def grid():
++    return Grid(np.zeros((120, 120), dtype=np.int8), .05, (-3., -3., 0.))
++
++
++def test_wall_arrival_needs_a_matching_camera_exposure():
++    wall = WallCoverageMap()
++    wall.grid = grid()
++    wall.early = True
++    wall.keys = [(0, 0, 0), (4, 0, 0)]
++    wall.xyz = np.array([[1.7, 0.], [1.7, 1.1]])
++    wall.normals = np.array([[-1., 0.], [-1., 0.]])
++    wall.arrived(dict(wall_normal=(-1., 0.), surface_map=(1.7, 0.)))
++    wall.observe(1., np.array([0., 0., math.pi/2]), math.radians(72), 0.)
++    assert wall.eligible().tolist() == [True, True]
++    wall.observe(2., np.array([0., 0., math.radians(-10)]), math.radians(72), 0.)
++    assert wall.eligible().tolist() == [False, True]
++
++
++def test_resume_stored_box_after_marker_hint_and_a_map_shift():
++    box = BoxContinuity()
++    box.dispatched(dict(r32_kind='interior_surface', face_inspection=True,
++                        box_view_scope='unserved_fitted_box', surface_odom=[1.7, 0.],
++                        normal_odom=math.pi, goal_odom=(.6, 0., 0.)), elapsed=10.)
++    box.result('nav', 5, 'marker_hint', 14.)
++    world = grid()
++    routes = np.ones_like(world.cells, dtype=float)
++    transform = (.3, 0., 0.)
++    x, y = world.index(.3, 0.)
++    routes[x, y] = math.inf
++    assert box.resume_fitted(18., 90., world, routes, transform, lambda _:False, {}) is None
++    routes[x, y] = 1.
++    view = box.resume_fitted(18., 90., world, routes, transform, lambda _:False, {})
++    assert view['box_face_resume'] and math.isclose(view['x'], .3)
++    assert box.resume_fitted(18., 90., world, routes, transform, lambda _:False,
++                             {1:(1.4, 0.)}) is None
++
++
++def test_straight_retreat_requires_positive_scan_and_footprint_evidence():
++    scan = SimpleNamespace(angle_min=0., angle_increment=math.tau/720,
++                           range_min=.16, range_max=12., ranges=np.full(720, math.inf))
++    scan.ranges[0] = .3
++    world = grid()
++    pose = np.zeros(3)
++    assert straight_escape(scan, pose, [(world, pose)]) == -.45
++    row, col = world.index(-.3, 0.)
++    world.cells[row, col] = 100
++    assert straight_escape(scan, pose, [(world, pose)]) is None
++    world.cells[row, col] = 0
++    scan.ranges[360] = math.nan
++    assert straight_escape(scan, pose, [(world, pose)]) is None

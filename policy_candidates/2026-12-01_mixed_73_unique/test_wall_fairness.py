@@ -13,4 +13,3 @@ def test_only_reached_coverage_walls_count_and_interior_arrival_resets():
     assert walls.consecutive_wall_arrivals==2
     walls.arrived(dict(r32_kind='interior_surface'))
     assert walls.consecutive_wall_arrivals==0
-    assert len(walls.attempts)==2

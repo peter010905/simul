@@ -9,6 +9,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 BASE = '533135b6f2c5e620700714d527b2854aa16fe4a8c26ff5ede815ab0bf8c04149'
+FROZEN_20 = '031c1c81f1128d232b94a8e1d6a1134fdc0fb0d67eab3ce1b3829d075aaa2b8e'
 SLAM = 'f014705463cdb13688294b5db57a2b3001ca1b9ee199f9a7f0de82283931a101'
 
 
@@ -23,9 +24,10 @@ def source_hash(ws):
 
 def stage(parent, out, version):
     parent, out = parent.resolve(), out.resolve()
-    if out.exists() or parent in out.parents or source_hash(parent) != BASE:
-        raise ValueError('Expected the frozen escape parent and a new sibling workspace')
-    patches = {'1.5.2.73.1': ['roster.patch'], '1.5.2.73.2': ['roster.patch', 'fresh_focus.patch'],
+    expected = FROZEN_20 if version == '1.5.2.73.21' else BASE
+    if out.exists() or parent in out.parents or source_hash(parent) != expected:
+        raise ValueError('Expected the matching frozen parent and a new sibling workspace')
+    patches = {'1.5.2.73.21': ['observed_recovery.patch'],'1.5.2.73.1': ['roster.patch'], '1.5.2.73.2': ['roster.patch', 'fresh_focus.patch'],
                '1.5.2.73.3': ['roster.patch', 'fresh_focus.patch', 'drive_clock.patch'],
                '1.5.2.73.4': ['roster.patch', 'fresh_focus.patch', 'drive_clock.patch', 'weak_wall_cost.patch'],
                '1.5.2.73.5': ['roster.patch', 'fresh_focus.patch', 'drive_clock.patch', 'weak_wall_cost.patch',
@@ -91,9 +93,9 @@ def stage(parent, out, version):
         for name in ('detector.py', 'marker_pair.py'):
             rel = Path('src/osp_mission/osp_mission')/name
             assert (parent/rel).read_bytes() == (ws/rel).read_bytes()
-        manifest=dict(version=version,parent=BASE,
+        manifest=dict(version=version,parent=expected,
                       patches={p:hashlib.sha256((HERE/p).read_bytes()).hexdigest() for p in patches})
-        if 'planner_fallback.patch' in patches:
+        if 'planner_fallback.patch' in patches or version == '1.5.2.73.21':
             asset='src/osp_mission/config/navigate_planner_fallback.xml'
             manifest['assets']={asset:hashlib.sha256((ws/asset).read_bytes()).hexdigest()}
         (ws/'mixed_73_manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
@@ -105,6 +107,6 @@ if __name__ == '__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('parent',type=Path)
     p.add_argument('out',type=Path)
-    p.add_argument('version',choices=['1.5.2.73.1','1.5.2.73.2','1.5.2.73.3','1.5.2.73.4','1.5.2.73.5','1.5.2.73.6','1.5.2.73.7','1.5.2.73.8','1.5.2.73.9','1.5.2.73.10','1.5.2.73.11','1.5.2.73.12','1.5.2.73.13','1.5.2.73.14','1.5.2.73.15','1.5.2.73.16','1.5.2.73.17','1.5.2.73.18','1.5.2.73.19','1.5.2.73.20'])
+    p.add_argument('version',choices=['1.5.2.73.1','1.5.2.73.2','1.5.2.73.3','1.5.2.73.4','1.5.2.73.5','1.5.2.73.6','1.5.2.73.7','1.5.2.73.8','1.5.2.73.9','1.5.2.73.10','1.5.2.73.11','1.5.2.73.12','1.5.2.73.13','1.5.2.73.14','1.5.2.73.15','1.5.2.73.16','1.5.2.73.17','1.5.2.73.18','1.5.2.73.19','1.5.2.73.20','1.5.2.73.21'])
     a=p.parse_args()
     print(stage(a.parent,a.out,a.version))

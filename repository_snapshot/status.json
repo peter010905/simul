@@ -60,6 +60,21 @@
       "automatic_challengers": false,
       "policy_source_changed": false,
       "physical_deployment": false
+    },
+    "observed_recovery_candidate": {
+      "version": "1.5.2.73.21",
+      "parent": "1.5.2.73.20",
+      "source_hash": "fc65050b70d70a197dfad2917559aa22a822004a3f258ae02bc8e77d68597b6e",
+      "registration_pose_replays": 7,
+      "baseline_failed_tests": 33,
+      "targeted_native_seeds": [
+        730232,
+        730178,
+        730203,
+        730219
+      ],
+      "native_result_status": "queued",
+      "physical_deployment": false
     }
   },
   "mixed_72_2_escape": {

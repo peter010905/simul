@@ -1,0 +1,223 @@
+{
+  "observer_sha256": "2c2c30ce9709c8bce29d9ef30eefa139a9ddbaa8aee0bc63408a7aa4e450be50",
+  "scope": "recorded poses and registration stream; original receipts preserved",
+  "episodes": [
+    {
+      "seed": 730001,
+      "logged_ids": [
+        242,
+        636,
+        758
+      ],
+      "corrected_ids": [
+        242,
+        636,
+        758
+      ],
+      "changes": {
+        "242": {
+          "registered_s": 272.436,
+          "original_near_s": 272.424,
+          "first_valid_near_s": 272.504,
+          "rgb_s": 272.94399999999996
+        }
+      },
+      "original_strict_pass": false,
+      "independent_strict_pass": true,
+      "bumper_events": 0,
+      "unexpected_ids": [],
+      "saved_errors_m": {
+        "242": 0.025603471373784333,
+        "636": 0.004695147106931724,
+        "758": 0.08416890330308872
+      },
+      "metrics_sha256": "dc6b2c175f297f459c242fb63b5bb2799faf3ea1d60a48b594e1c18b5da21205"
+    },
+    {
+      "seed": 730100,
+      "logged_ids": [
+        129,
+        270,
+        833
+      ],
+      "corrected_ids": [
+        129,
+        270,
+        833
+      ],
+      "changes": {
+        "270": {
+          "registered_s": 134.408,
+          "original_near_s": 134.404,
+          "first_valid_near_s": 134.424,
+          "rgb_s": 135.02
+        }
+      },
+      "original_strict_pass": false,
+      "independent_strict_pass": true,
+      "bumper_events": 0,
+      "unexpected_ids": [],
+      "saved_errors_m": {
+        "129": 0.016855289483164577,
+        "270": 0.04741422061899884,
+        "833": 0.04759503075548714
+      },
+      "metrics_sha256": "ccd087f5326c6eaaef1fb300fa9cbc44d3cdc5b11f567be0147437593a01baa3"
+    },
+    {
+      "seed": 730114,
+      "logged_ids": [
+        311,
+        657,
+        837
+      ],
+      "corrected_ids": [
+        311,
+        657,
+        837
+      ],
+      "changes": {
+        "837": {
+          "registered_s": 351.032,
+          "original_near_s": 351.028,
+          "first_valid_near_s": 351.128,
+          "rgb_s": 351.648
+        }
+      },
+      "original_strict_pass": false,
+      "independent_strict_pass": true,
+      "bumper_events": 0,
+      "unexpected_ids": [],
+      "saved_errors_m": {
+        "311": 0.01585832526406267,
+        "657": 0.008484111114596272,
+        "837": 0.014798233628755654
+      },
+      "metrics_sha256": "8d2b1d5e9d49091a18d4402c3a3e11449ff1028d865f18b17379ab0c28b236ec"
+    },
+    {
+      "seed": 730184,
+      "logged_ids": [
+        6,
+        66,
+        163
+      ],
+      "corrected_ids": [
+        6,
+        66,
+        163
+      ],
+      "changes": {
+        "66": {
+          "registered_s": 31.536,
+          "original_near_s": 31.52,
+          "first_valid_near_s": 31.54,
+          "rgb_s": 32.036
+        }
+      },
+      "original_strict_pass": false,
+      "independent_strict_pass": true,
+      "bumper_events": 0,
+      "unexpected_ids": [],
+      "saved_errors_m": {
+        "6": 0.0612439888841849,
+        "66": 0.07326195609955803,
+        "163": 0.026462499669165408
+      },
+      "metrics_sha256": "ac1c5216684c0f96ac52cb43259d79c533f7533eb652ab543d4b8c85bc9f96f1"
+    },
+    {
+      "seed": 730194,
+      "logged_ids": [
+        611,
+        628,
+        815
+      ],
+      "corrected_ids": [
+        611,
+        628,
+        815
+      ],
+      "changes": {
+        "815": {
+          "registered_s": 273.916,
+          "original_near_s": 273.896,
+          "first_valid_near_s": 273.916,
+          "rgb_s": 273.98
+        }
+      },
+      "original_strict_pass": false,
+      "independent_strict_pass": true,
+      "bumper_events": 0,
+      "unexpected_ids": [],
+      "saved_errors_m": {
+        "611": 0.014981233241968725,
+        "628": 0.030022902122522226,
+        "815": 0.01820986931667197
+      },
+      "metrics_sha256": "93dd93aaeedf430e1bf6fb09b2e4c23016f7bdfd0ce88b84926999bccfb4024d"
+    },
+    {
+      "seed": 730214,
+      "logged_ids": [
+        597,
+        604,
+        703
+      ],
+      "corrected_ids": [
+        597,
+        604,
+        703
+      ],
+      "changes": {
+        "604": {
+          "registered_s": 378.188,
+          "original_near_s": 378.168,
+          "first_valid_near_s": 378.248,
+          "rgb_s": 378.7
+        }
+      },
+      "original_strict_pass": false,
+      "independent_strict_pass": true,
+      "bumper_events": 0,
+      "unexpected_ids": [],
+      "saved_errors_m": {
+        "597": 0.028177723248207134,
+        "604": 0.03348313978650268,
+        "703": 0.0185288096454103
+      },
+      "metrics_sha256": "553ad45c3cb10f43a9a325673b453eeedac9ba22a8feb46d6223fa9b00809025"
+    },
+    {
+      "seed": 730219,
+      "logged_ids": [
+        183,
+        715,
+        913
+      ],
+      "corrected_ids": [
+        183,
+        715,
+        913
+      ],
+      "changes": {
+        "183": {
+          "registered_s": 248.684,
+          "original_near_s": 248.664,
+          "first_valid_near_s": 248.684,
+          "rgb_s": 249.184
+        }
+      },
+      "original_strict_pass": false,
+      "independent_strict_pass": true,
+      "bumper_events": 0,
+      "unexpected_ids": [],
+      "saved_errors_m": {
+        "183": 0.039317763951461956,
+        "715": 0.01173482351492739,
+        "913": 0.06586401579981138
+      },
+      "metrics_sha256": "3a12e2eb4ada079cad8e430e92139fdcdec3977421fcd1996f75981bb36a58ae"
+    }
+  ]
+}
