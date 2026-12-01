@@ -1,0 +1,23 @@
+{
+  "assignment": {
+    "seed": 730047,
+    "host": "vm",
+    "version": "73.20",
+    "phase": "blind",
+    "profile": "floor-cables",
+    "start": {
+      "x": -4.674999999999999,
+      "y": 2.9250000000000007,
+      "yaw": 1.6946930411355623
+    },
+    "world_sha256": "03650560a3c65c833e895108d4cab0be4bde048abc232d4cc8c6c0b02ace61c1",
+    "source_settings_sha256": "031c1c81f1128d232b94a8e1d6a1134fdc0fb0d67eab3ce1b3829d075aaa2b8e"
+  },
+  "policy_git_commit": "236504e5a4c5a36df6fe6152e14382fc255ccecc",
+  "receipt": {
+    "seed": 730047,
+    "host": "vm",
+    "version": "73.20",
+    "infra_error": "Observer stopped without terminal metrics"
+  }
+}

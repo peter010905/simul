@@ -1,0 +1,23 @@
+{
+  "assignment": {
+    "seed": 730045,
+    "host": "vm",
+    "version": "73.20",
+    "phase": "blind",
+    "profile": "pillars-debris",
+    "start": {
+      "x": 6.625,
+      "y": 2.2750000000000004,
+      "yaw": -0.13447031443520915
+    },
+    "world_sha256": "afb95382a86af7dfa3ce480ac04175ac9b2971013c54386a8d097306ae25fe78",
+    "source_settings_sha256": "031c1c81f1128d232b94a8e1d6a1134fdc0fb0d67eab3ce1b3829d075aaa2b8e"
+  },
+  "policy_git_commit": "236504e5a4c5a36df6fe6152e14382fc255ccecc",
+  "receipt": {
+    "seed": 730045,
+    "host": "vm",
+    "version": "73.20",
+    "infra_error": "Observer stopped without terminal metrics"
+  }
+}
