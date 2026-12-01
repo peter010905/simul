@@ -1756,8 +1756,8 @@
       730230
     ],
     "physical_deployment": false,
-    "gazebo_guard_trials_scored": 1,
-    "gazebo_guard_strict_passes": 1,
-    "gazebo_guard_active_seed": 3801
+    "gazebo_guard_trials_scored": 3,
+    "gazebo_guard_strict_passes": 3,
+    "gazebo_guard_active_seed": 730097
   }
 }

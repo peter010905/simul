@@ -35,7 +35,22 @@
         "status": "not scheduled"
       },
       "guard": {
-        "status": "running"
+        "status": "scored",
+        "score": {
+          "strict_pass": true,
+          "raw_strict_pass": true,
+          "elapsed_s": 221.012,
+          "distance_m": 32.14952759891295,
+          "max_marker_error_m": 0.015710346186234982,
+          "freeze_pct": 10.334280491557038,
+          "max_no_navigate_s": 11.257474522981,
+          "bumper_events": 0,
+          "unexpected_ids": [],
+          "source_hash": "90e5fc62c0afd7ef2027bcf7b5b4ae46cd0ffcbea00bae1b58dfd88e9364c65c",
+          "world_sha256": "f69afde962de9d312cf9a30b7d22707e29090fbc9451e6f6b6f5031ca1e7a696",
+          "actual_start": null,
+          "seed": 3801
+        }
       },
       "matching_world": null,
       "historical": null
@@ -46,7 +61,22 @@
         "status": "not scheduled"
       },
       "guard": {
-        "status": "pending"
+        "status": "scored",
+        "score": {
+          "strict_pass": true,
+          "raw_strict_pass": true,
+          "elapsed_s": 265.74,
+          "distance_m": 37.68765073021742,
+          "max_marker_error_m": 0.03305391188999447,
+          "freeze_pct": 13.614811469857747,
+          "max_no_navigate_s": 11.583354991340457,
+          "bumper_events": 0,
+          "unexpected_ids": [],
+          "source_hash": "90e5fc62c0afd7ef2027bcf7b5b4ae46cd0ffcbea00bae1b58dfd88e9364c65c",
+          "world_sha256": "774eea6bd4308b0199d677bc915624d127ca467d592d914e506809636e6d4170",
+          "actual_start": null,
+          "seed": 3802
+        }
       },
       "matching_world": null,
       "historical": null
@@ -57,7 +87,7 @@
         "status": "not scheduled"
       },
       "guard": {
-        "status": "pending"
+        "status": "running"
       },
       "matching_world": null,
       "historical": {
