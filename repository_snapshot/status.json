@@ -1732,5 +1732,29 @@
     "long_log_wall_choices": 1,
     "long_log_first_wall_elapsed_s": 533,
     "synthetic_tests_passed": 5
+  },
+  "mixed_74_discrete360": {
+    "version": "1.5.2.74",
+    "parent": "1.5.2.73.20",
+    "source_hash": "90e5fc62c0afd7ef2027bcf7b4ae46cd0ffcbea00bae1b58dfd88e9364c65c",
+    "candidate": "policy_candidates/2026-12-01_mixed_74_discrete360/",
+    "results": "policy_candidates/2026-12-01_mixed_74_discrete360/results.json",
+    "new_tests_passed": 9,
+    "gazebo_status": "queued",
+    "gazebo_pairs_scored": 0,
+    "paired_seeds": [
+      3701,
+      3801,
+      3802,
+      730097,
+      730178,
+      730201,
+      730215,
+      730225,
+      730226,
+      730228,
+      730230
+    ],
+    "physical_deployment": false
   }
 }

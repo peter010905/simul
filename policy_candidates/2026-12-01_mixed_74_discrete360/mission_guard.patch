@@ -1,0 +1,438 @@
+--- a/src/osp_mission/osp_mission/mission.py
++++ b/src/osp_mission/osp_mission/mission.py
+@@ -75,7 +75,7 @@
+                     'wall_front_snap':True,'wall_seen_max_dist':2.2,'thin_obstacle_ttl_s':2.5,
+                     'peek_enabled':True,'peek_degrees':18.,'progress_timeout':7.,'tiny_limit':4,'soft_limit':3,
+                     'survey_reference_marker_m':.14,'survey_readable_pixels':18.,'survey_distant_enabled':True,
+-                    'undock':False,'policy_file':'','planner':'legacy','require_drive_controller':False,'planner_start_ignore_radius_m':0.,'navigation_flow_enabled':True,'allow_mid_route_wall_inspection':False}.items(): self.declare_parameter(k,v)
++                    'undock':False,'policy_file':'','planner':'legacy','require_drive_controller':False,'planner_start_ignore_radius_m':0.,'navigation_flow_enabled':True,'allow_mid_route_wall_inspection':False,'guard_raw_scan':'scan'}.items(): self.declare_parameter(k,v)
+         self.p=lambda k:self.get_parameter(k).value
+         self.tf=Buffer(); self.listener=TransformListener(self.tf,self)
+         self.inspect=self.p('planner')=='inspection'
+@@ -157,9 +157,11 @@
+         self.goal_handle=None; self.pending=False; self.excluded=[]; self.action_start=0.; self.scan_after=True
+         self.started=0.; self.save_proc=None; self.serialize_future=None; self.save_deadline=0.
+         self.policy_decisions=0
+-        from osp_mission.phased_hybrid import PhasedHybrid as Hybrid
++        from osp_mission.guard_hybrid import GuardHybrid
++        from osp_mission.guard_runtime import GuardRuntime
+         self.contact_pending=False
+-        self.hybrid=Hybrid() if self.edge_mode else None
++        self.hybrid=GuardHybrid() if self.edge_mode else None
++        self.guard_runtime = GuardRuntime(self, self.hybrid.guard) if self.hybrid is not None else None
+         if self.hybrid is not None:
+             self.hybrid.schedule.bearing_advance.tiny_limit = self.p('tiny_limit')
+             self.hybrid.schedule.bearing_advance.soft_limit = self.p('soft_limit')
+@@ -174,7 +176,7 @@
+             self.create_subscription(String, 'mission/edge_print_bearing', self.near_pass.receive_print, 5)
+             self.create_subscription(String,'mission/anonymous_print',self.on_anonymous_print,10)
+             self.create_subscription(String,'mission/anonymous_glance',self.on_anonymous_glance,10)
+-        self.create_timer(.5,self.tick)
++        self.create_timer(.25 if self.guard_runtime is not None else .5,self.tick)
+ 
+     def on_anonymous_glance(self,msg):
+         guard=self.contact_inspection
+@@ -261,14 +263,22 @@
+                     early = schedule.wall_lap.phase == 'perimeter' and self.now()-self.started < 120.
+                     tier = schedule.bearing_advance.observe(cue, clock, defer_soft=early)
+                     ident = cue['id']
+-                    if (tier == 'strong' and ident not in self.targets and self.goal_handle
+-                            and self.kind == 'nav' and not self.cancel_reason and not self.contact_pending
++                    discrete = getattr(self, 'guard_runtime', None)
++                    busy = self.goal_handle or self.pending
++                    interruptible = (getattr(self, 'kind', '') in ('nav', 'guard_spin') if discrete
++                                     else getattr(self, 'kind', '') == 'nav')
++                    if (tier == 'strong' and ident not in self.targets and (busy or discrete and discrete.sweep.active)
++                            and (not busy or interruptible) and not self.cancel_reason and not self.contact_pending
+                             and not self.recovery_pending and not self.contact_inspection.phase
+                             and not self.hybrid.active_print_priority
+                             and ident != (self.inspection_goal or {}).get('bearing_advance_id')
+                             and clock-self.strong_interrupt_at.get(ident, -math.inf) >= 12.):
+                         self.strong_interrupt_at[ident] = clock
+-                        self.cancel_action('marker_hint')
++                        if discrete is not None:
++                            discrete.interrupt_scan()
++                            self.hybrid.strong_pending_until = self.now()+3.
++                        if busy:
++                            self.cancel_action('marker_hint')
+                 except (TypeError, ValueError, KeyError, OverflowError) as exc:
+                     self.get_logger().debug(f'Invalid native print bearing: {exc}')
+             return
+@@ -355,7 +365,11 @@
+         if self.hybrid is not None:
+             grid = grid_from_message(m)
+             self.live_objects = LiveObjects(grid)
+-            self.hybrid.schedule.walls.update(grid, self.live_objects, self.clock_seconds())
++            discrete = getattr(self, 'guard_runtime', None)
++            if discrete is not None:
++                self.hybrid.guard.update(grid, self.live_objects, self.clock_seconds())
++            else:
++                self.hybrid.schedule.walls.update(grid, self.live_objects, self.clock_seconds())
+             self.publish_mask()
+ 
+     def publish_mask(self):
+@@ -487,6 +501,15 @@
+             self.last_camera_stamp=stamp.nanoseconds
+             self.camera_diagnostics['coverage_updates']+=1
+             self.pending_camera=None
++            discrete = getattr(self, 'guard_runtime', None)
++            if discrete is not None:
++                exposure = stamp.nanoseconds/1e9
++                speed, omega = self.motion.at(exposure)
++                self.hybrid.guard.width = m.width
++                self.hybrid.guard.observed(self.wall_camera_sample[1:], self.inspection_camera[1], omega, self.rate.fps)
++                if abs(speed) <= .025 and abs(omega) <= .12:
++                    discrete.frame(self.now()-max(0., self.clock_seconds()-exposure))
++                return
+             if getattr(self,'hybrid',None) is not None:
+                 views=self.hybrid.box_views
+                 exposure=stamp.nanoseconds/1e9
+@@ -546,6 +569,9 @@
+         if getattr(self,'approach',None) is not None:self.approach.reconcile_targets(self.targets)
+         self.registered_pending = ((getattr(self, 'registered_pending', set()) | (set(self.targets) - previous))
+                                    & set(self.targets))
++        discrete = getattr(self, 'guard_runtime', None)
++        if discrete is not None and self.state == 'running':
++            discrete.set_hold(set(self.targets)-previous)
+ 
+     def on_distant_hint(self, msg):
+         if self.state != 'running' or self.hybrid is None or not self.p('survey_distant_enabled'):
+@@ -623,7 +649,7 @@
+         if available:
+             self.nav2_state.unavailable_since = None
+         else:
+-            moving = getattr(self, 'kind', None) in ('nav', 'spin', 'startup_spin', 'peek_spin') and (
++            moving = getattr(self, 'kind', None) in ('nav', 'spin', 'startup_spin', 'peek_spin', 'guard_spin', 'guard_escape_turn', 'guard_escape') and (
+                 self.goal_handle or self.pending)
+             if not moving or not self.nav2_state.permits(False, True, self.now()):
+                 return 'nav2_unavailable'
+@@ -773,10 +799,10 @@
+         generation=self.action_generation
+         flow=getattr(self,'navigation_flow',None)
+         if flow is not None and kind=='nav':flow.begin_navigation()
+-        feedback={'feedback_callback':lambda m:self.spin_feedback(m,generation)} if kind in ('spin','startup_spin') else {}
++        feedback={'feedback_callback':lambda m:self.spin_feedback(m,generation)} if kind in ('spin','startup_spin','guard_spin') else {}
+         client.send_goal_async(goal,**feedback).add_done_callback(lambda result:self.accepted(result,generation))
+     def spin_feedback(self,message,generation):
+-        if generation!=self.action_generation or self.kind not in ('spin','startup_spin'):return
++        if generation!=self.action_generation or self.kind not in ('spin','startup_spin','guard_spin'):return
+         distance=float(message.feedback.angular_distance_traveled)
+         if math.isfinite(distance):self.spin_progress=distance
+     def cancel_action(self,reason):
+@@ -784,6 +810,9 @@
+         if priority(reason) <= priority(previous):
+             return
+         self.cancel_reason = reason
++        discrete = getattr(self, 'guard_runtime', None)
++        if discrete is not None and reason in ('bump_contact', 'edge_print_hazard'):
++            discrete.interrupt_scan()
+         lap = getattr(getattr(getattr(self,'hybrid',None),'schedule',None),'wall_lap',None)
+         if lap is not None and reason not in SENSOR_REASONS:
+             lap.interrupted()
+@@ -832,6 +861,12 @@
+             if self.kind=='undock':self.finish('undock_request_failed')
+             return
+         if not handle.accepted:
++            discrete = getattr(self, 'guard_runtime', None)
++            if discrete is not None and self.kind.startswith('guard_'):
++                discrete.completed(self.kind, 6, self.cancel_reason)
++                return
++            if discrete is not None and self.kind == 'nav':
++                discrete.nav_result(6, self.cancel_reason, self.inspection_goal)
+             if self.kind == 'peek_spin':
+                 self.dwell.phase = 'idle'
+                 self.zero()
+@@ -873,6 +908,22 @@
+                 self.finish('undock_result_error')
+             return
+         if self.state!='running': return
++        discrete = getattr(self, 'guard_runtime', None)
++        if discrete is not None and self.kind.startswith('guard_'):
++            if (self.kind == 'guard_spin' and result.status == 5 and self.cancel_reason in SENSOR_REASONS
++                    and discrete.sweep.active):
++                goal = copy.deepcopy(self.active_goal)
++                left = max(0., abs(goal.target_yaw)-abs(self.spin_progress))
++                if left > .02:
++                    goal.target_yaw = math.copysign(left, goal.target_yaw)
++                    self.resume_action = ('guard_spin', goal)
++                else:
++                    discrete.completed(self.kind, 4, '')
++            else:
++                discrete.completed(self.kind, result.status, self.cancel_reason)
++            return
++        if discrete is not None and self.kind == 'nav':
++            discrete.nav_result(result.status, self.cancel_reason, self.inspection_goal)
+         schedule = getattr(getattr(self, 'hybrid', None), 'schedule', None)
+         if schedule is not None:
+             if self.kind == 'nav' and getattr(getattr(schedule, 'wall_lap', None), 'goal', None) is not None:
+@@ -951,7 +1002,7 @@
+             if getattr(self,'exploration_memory',None) is not None:self.exploration_memory.completed(result.status==4,self.now())
+             lap = getattr(schedule,'wall_lap',None)
+             # Successful observations are remembered with orientation, never banned.
+-            self.scan_after = result.status==4 and not (lap is not None and lap.last_was_lap)
++            self.scan_after = discrete is None and result.status==4 and not (lap is not None and lap.last_was_lap)
+             inspection = getattr(self, 'inspection_goal', None)
+             approach = getattr(self, 'approach', None)
+             if approach is not None and inspection and 'routed_offset' in inspection:
+@@ -1062,9 +1113,13 @@
+         if self.state=='saving': self.save_tick(); return
+         if self.state=='done': self.zero(); return
+         if self.state!='running': return
++        discrete = getattr(self, 'guard_runtime', None)
+         try:
+             pose=self.tf.lookup_transform('odom',self.p('base_frame'),Time()).transform
+             visit=pose.translation
++            if discrete is not None:
++                self.guard_odom = (visit.x, visit.y)
++                discrete.position(self.guard_odom, self.now())
+             if hasattr(self,'contact_inspection'):
+                 self.contact_inspection.position=(visit.x,visit.y)
+             self.exploration_memory.observe(visit.x,visit.y,self.now())
+@@ -1087,7 +1142,9 @@
+             except Exception as exc:
+                 self.get_logger().debug(f'Approach pose unavailable: {exc}')
+         if getattr(self,'known_obstacles',None) is not None:self.publish_known_obstacles()
+-        if getattr(self,'approach',None) is not None and self.approach.complete(self.targets): self.finish('all_targets_found'); return
++        if (getattr(self,'approach',None) is not None and self.approach.complete(self.targets)
++                and not (discrete and discrete.hold.active)):
++            self.finish('all_targets_found'); return
+         if self.now()-self.started>=self.p('duration'): self.finish('timeout'); return
+         if (self.pending or self.goal_handle) and self.cancel_started is not None:
+             if self.now()-self.cancel_started >= 8.:
+@@ -1110,10 +1167,13 @@
+                 if flow is not None and getattr(self, 'kind', '') == 'nav':
+                     flow.record_navigation_result(6, 'cancel_unconfirmed', self.now())
+                 return
++        if (discrete and not self.contact_pending and not self.contact_inspection.phase
++                and not self.contact_inspection.pressed and discrete.hold_tick(self.now())):
++            return
+         # .53: no progress while driving. If the robot moves less than 0.10 m over 10 s
+         # while navigation goals are active (goals may be replaced meanwhile), cancel and
+         # run the existing scan-checked backup at once. Stationary looks and spins reset it.
+-        if getattr(self, 'kind', '') == 'nav' and (self.goal_handle or self.pending) and not self.recovery_pending:
++        if discrete is None and getattr(self, 'kind', '') == 'nav' and (self.goal_handle or self.pending) and not self.recovery_pending:
+             try:
+                 tr = self.tf.lookup_transform(self.p('map_frame'), self.p('base_frame'), Time())
+                 xy = (tr.transform.translation.x, tr.transform.translation.y)
+@@ -1148,7 +1208,7 @@
+             if self.goal_handle or self.pending:self.cancel_action(self.last_readiness_reason)
+             self.zero(); return
+         flow=getattr(self,'navigation_flow',None)
+-        if getattr(self,'near_pass',None) is not None:self.near_pass.poll()
++        if discrete is None and getattr(self,'near_pass',None) is not None:self.near_pass.poll()
+         guard=getattr(self,'contact_inspection',None)
+         now=self.now()
+         if hasattr(self,'recovery_active') and self.hybrid is not None and not self.recovery_active and recovery_due(now-self.started,len(self.targets)):
+@@ -1157,6 +1217,9 @@
+             self.hybrid.schedule.walls.fallback = True
+             self.hybrid.schedule.walls.max_dist = 1.4
+             self.hybrid.schedule.orbit.set_range(1.4)
++            if discrete is not None:
++                self.hybrid.guard.fallback = True
++                discrete.interrupt_scan()
+             if (self.goal_handle and self.kind == 'nav' and not self.cancel_reason and not self.contact_pending
+                     and not self.recovery_pending and not (guard and guard.phase)
+                     and not getattr(self.hybrid, 'active_print_priority', False)):
+@@ -1235,13 +1298,13 @@
+         focus = getattr(self, 'marker_focus', None)
+         if focus and Mission.interrupt_for_hint(self, focus.hints, deferred=True):
+             return
+-        if getattr(self, 'near_pass', None) is not None and self.near_pass.request_print():
++        if discrete is None and getattr(self, 'near_pass', None) is not None and self.near_pass.request_print():
+             return
+-        bearing_fresh=guard is not None and guard.bearing is not None and now-guard.bearing[0]<=2.
++        bearing_fresh=discrete is None and guard is not None and guard.bearing is not None and now-guard.bearing[0]<=2.
+         protected=any(getattr(getattr(self,name,None),'pending',None) is not None for name in ('marker_look','face_look'))
+         active_motion = bool(self.goal_handle or self.pending)
+         lap = getattr(getattr(getattr(self,'hybrid',None),'schedule',None),'wall_lap',None)
+-        can_pause_for_survey = ((lap is None or lap.phase != 'perimeter')
++        can_pause_for_survey = (discrete is None and (lap is None or lap.phase != 'perimeter')
+                                and (not active_motion or flow is None or flow.allow_mid_route_wall_inspection))
+         periodic_due = bool(guard is not None and can_pause_for_survey and guard.due(now))
+         wall=getattr(self,'wall_look',None)
+@@ -1255,6 +1318,10 @@
+                 self.get_logger().info('Planning connected departure before anonymous post-backup survey')
+             periodic_due = wall_due = False
+         if self.goal_handle or self.pending:
++            if discrete is not None and self.kind == 'guard_escape' and not discrete.front_clear(.30):
++                self.cancel_action('guard_lidar_stop')
++                self.zero()
++                return
+             hybrid=getattr(self,'hybrid',None)
+             if (hybrid is not None and self.kind=='nav' and not self.cancel_reason
+                     and (not protected or hybrid.has_fresh_print(self))
+@@ -1269,7 +1336,9 @@
+                     and (periodic_due or bearing_fresh or wall_due)):
+                 self.cancel_action('inspection_due');return
+             if self.now()-self.action_start>65:self.cancel_action('action_timeout')
+-            elif (flow is not None and self.kind=='nav' and not self.cancel_reason and (flow.stalled(self.now()) or
++            elif (flow is not None and self.kind=='nav' and not self.cancel_reason
++                    and not (discrete is not None and 'guard_mode' in (self.inspection_goal or {}))
++                    and (flow.stalled(self.now()) or
+                     (needs_dwell(getattr(self,'inspection_goal',None)) and flow.progress_time is not None
+                      and now-flow.progress_time >= self.p('progress_timeout')))):
+                 flow.stalls_cancelled+=1;self.cancel_action('navigation_stalled');self.zero()
+@@ -1297,12 +1366,19 @@
+         if (not completed_peek and guard is not None and not protected and now >= self.spin_blocked_until
+                 and (periodic_due or bearing_fresh or wall_due)):
+             self.scan_after=True
+-        if getattr(self,'near_pass',None) is not None and self.near_pass.tick():return
++        if discrete is None and getattr(self,'near_pass',None) is not None and self.near_pass.tick():return
+         if getattr(self,'resume_action',None) is not None:
+             self.resume_after_sensors(flow)
+             return
+         if self.now()<self.plan_after: self.zero(); return
+         if flow is not None and flow.waiting_for_frames(self.now(),self.camera_diagnostics['accepted']):self.zero();return
++        if discrete is not None:
++            self.recovery_pending = self.scan_after = False
++            if not discrete.sweep.active and not discrete.startup and discrete.recover():
++                return
++            if (now >= self.hybrid.strong_pending_until and not getattr(self, 'registered_pending', None)
++                    and getattr(self, 'guard_odom', None) is not None and discrete.scan_tick(self.guard_odom)):
++                return
+         if self.recovery_pending:
+             self.recovery_pending=False
+             if self.rear_clear and self.backup.server_is_ready() and self.now()-self.last_recovery>=15. and (flow is None or flow.backup_allowed(self.now())):
+@@ -1366,8 +1442,11 @@
+             option_settings['start_ignore_radius']=getattr(self,'planner_start_ignore_radius_m',0.)
+         if self.edge_mode and getattr(self,'wall_look',None) is not None:
+             option_settings['return_paths']=True
+-        choices,previous=self.policy_options(data,m.info.resolution,(m.info.origin.position.x,m.info.origin.position.y),
+-                           (tr.transform.translation.x,tr.transform.translation.y),heading,self.excluded,viewed,**option_settings)
++        if discrete is None or self.marker_focus.hints or (self.targets and not self.approach.complete(self.targets)):
++            choices,previous=self.policy_options(data,m.info.resolution,(m.info.origin.position.x,m.info.origin.position.y),
++                               (tr.transform.translation.x,tr.transform.translation.y),heading,self.excluded,viewed,**option_settings)
++        else:
++            choices, previous = [], None
+         memory_transform=None
+         if self.edge_mode:
+             try:
+@@ -1375,7 +1454,7 @@
+                 mq=mt.rotation
+                 memory_transform=(mt.translation.x,mt.translation.y,math.atan2(2*(mq.w*mq.z+mq.x*mq.y),1-2*(mq.y*mq.y+mq.z*mq.z)))
+                 choices=self.exploration_memory.filter(choices,memory_transform,self.now())
+-                if getattr(self,'wall_look',None) is not None:
++                if previous is not None and getattr(self,'wall_look',None) is not None:
+                     penalize_routes(choices,previous,data.shape,m.info.resolution,
+                         (m.info.origin.position.x,m.info.origin.position.y),memory_transform,self.exploration_memory.cells)
+             except Exception as exc:self.get_logger().debug(f'Exploration memory TF unavailable: {exc}')
+@@ -1417,7 +1496,11 @@
+                     choices.append(combined)
+                     selected=combined
+             except Exception as exc:
+-                self.get_logger().warning(f'Hybrid proposal unavailable, using Flow choice: {exc}')
++                if discrete is not None:
++                    selected = selected if selected and ('approach_id' in selected or 'focus_id' in selected) else None
++                    self.get_logger().warning(f'Guard proposal unavailable: {exc}')
++                else:
++                    self.get_logger().warning(f'Hybrid proposal unavailable, using Flow choice: {exc}')
+         try:
+             save_policy_audit(self.p('output_dir'), self.policy_decisions, self.now()-self.started,
+                 self.p('planner'), data, m.info.resolution,
+@@ -1429,6 +1512,10 @@
+             self.get_logger().warning(f'Could not save policy input audit: {exc}')
+         if selected is None or selected.get('stationary'):
+             self.stall_departure_until = 0.
++        if selected is None and discrete is not None:
++            self.plan_after = self.now()+.5
++            self.zero()
++            return
+         if selected is None:
+             lap = getattr(getattr(hybrid, 'schedule', None), 'wall_lap', None)
+             if Mission.start_departure(self, lap, getattr(getattr(hybrid,'schedule',None),'exploration_routes',None)):
+@@ -1486,6 +1573,9 @@
+             self.near_pass.inspectable_route=False  # The phase scheduler owns surface observations.
+         if flow is not None:flow.selected(selected,memory_transform)
+         self.inspection_goal = selected
++        if discrete is not None and selected.get('stationary') and (
++                'approach_id' in selected or 'focus_id' in selected):
++            selected['face_inspection'] = True
+         if needs_dwell(selected) and selected.get('stationary'):
+             # Send the orientation to Nav2 even at the present XY before dwelling.
+             selected = dict(selected, stationary=False)
+--- a/src/osp_mission/osp_mission/action_priority.py
++++ b/src/osp_mission/osp_mission/action_priority.py
+@@ -1,11 +1,11 @@
+ """Keep Nav2 cancellation ownership with the strongest current reason."""
+ 
+-CONTACT_REASONS = {'bump_contact', 'scan_stale_during_undock', 'edge_print_hazard'}
++CONTACT_REASONS = {'bump_contact', 'scan_stale_during_undock', 'edge_print_hazard', 'guard_lidar_stop'}
+ SENSOR_REASONS = {
+     'processed_camera_stale', 'scan_stale', 'map_unavailable',
+     'map_to_base_tf_unavailable', 'nav2_unavailable', 'drive_unavailable',
+ }
+-PROGRESS_REASONS = {'navigation_stalled', 'action_timeout', 'undock_timeout'}
++PROGRESS_REASONS = {'navigation_stalled', 'action_timeout', 'undock_timeout', 'guard_no_progress'}
+ 
+ 
+ def priority(reason):
+--- a/src/osp_mission/osp_mission/live_obstacles.py
++++ b/src/osp_mission/osp_mission/live_obstacles.py
+@@ -12,6 +12,23 @@
+     return x*x + y*y <= (radius/resolution+1e-8)**2
+ 
+ 
++def chair_virtual_wall(dense, resolution):
++    """The same two disk operations on a bounded crop, using exact Euclidean distances."""
++    occupied = np.argwhere(dense)
++    virtual = np.zeros_like(dense)
++    if not len(occupied):
++        return virtual
++    halo = math.ceil((.12+2*.40)/resolution)+2
++    lo = np.maximum(0, occupied.min(axis=0)-halo)
++    hi = np.minimum(dense.shape, occupied.max(axis=0)+halo+1)
++    tile = np.s_[lo[0]:hi[0], lo[1]:hi[1]]
++    seeds = ndimage.distance_transform_edt(~dense[tile]) * resolution <= .12+1e-8
++    expanded = ndimage.distance_transform_edt(~seeds) * resolution <= .40+1e-8
++    shrunk = ndimage.distance_transform_edt(np.pad(expanded, 1))[1:-1,1:-1] * resolution > .40+1e-8
++    virtual[tile] = ndimage.binary_fill_holes(shrunk | seeds)
++    return virtual
++
++
+ class LiveObjects:
+     def __init__(self, grid):
+         self.grid = grid
+@@ -39,13 +56,7 @@
+         self.surface = classes[labels] == 1
+         self.legs = classes[labels] == 2
+         dense = classes[labels] == 3
+-        self.virtual = np.zeros_like(dense)
+-        if dense.any():
+-            # Give point returns a physical footprint before the 40 cm closing;
+-            # otherwise erosion can collapse a single row back into points.
+-            seeds = ndimage.binary_dilation(dense, structure=disk(.12, grid.resolution))
+-            self.virtual = ndimage.binary_closing(seeds, structure=disk(.40, grid.resolution)) | seeds
+-            self.virtual = ndimage.binary_fill_holes(self.virtual)
++        self.virtual = chair_virtual_wall(dense, grid.resolution)
+         self.chair_distance = (ndimage.distance_transform_edt(~self.virtual)*grid.resolution
+                                if dense.any() else np.full(dense.shape, np.inf))
+ 
+--- a/src/osp_mission/launch/robot.launch.py
++++ b/src/osp_mission/launch/robot.launch.py
+@@ -98,7 +98,7 @@
+         slam_action=GroupAction([SetEnvironmentVariable('FASTDDS_BUILTIN_TRANSPORTS','UDPv4'),slam_action])
+     actions=[PushRosNamespace(value('namespace')),SetRemap('/tf','tf'),SetRemap('/tf_static','tf_static'),
+         *filter_actions,slam_action,
+-        Node(package='osp_mission',executable='detector',output='screen',additional_env=image_environment(pkg) if sim else {},parameters=[{'use_sim_time':sim,
++        Node(package='osp_mission',executable='guard_detector' if value('planner')=='edge' else 'detector',output='screen',additional_env=image_environment(pkg) if sim else {},parameters=[{'use_sim_time':sim,
+             'survey_distant_enabled':value('survey_distant_enabled')=='true','rgb_topic':value('rgb_topic'),'rgb_compressed':value('rgb_compressed')=='true','depth_topic':value('depth_topic'),
+             'camera_info_topic':value('camera_info_topic'),'scan_topic':planning_scan}]),
+         Node(package='osp_mission',executable='mission',output='screen',parameters=[str(pkg/'config/gazebo72.yaml'),{'use_sim_time':sim,
+@@ -111,7 +111,7 @@
+             'planner_start_ignore_radius_m':float(value('planner_start_ignore_radius_m')),
+             'navigation_flow_enabled':value('navigation_flow_enabled')=='true',
+             'allow_mid_route_wall_inspection':value('allow_mid_route_wall_inspection')=='true',
+-            'base_frame':value('base_frame'),'scan_topic':planning_scan,'policy_file':value('policy_file'),'planner':value('planner')}])]
++            'base_frame':value('base_frame'),'scan_topic':planning_scan,'guard_raw_scan':raw_scan,'policy_file':value('policy_file'),'planner':value('planner')}])]
+ 
+     if guarded:
+         guard=Node(package='osp_mission',executable='startup_guard',output='screen',parameters=[{
+--- a/src/osp_mission/setup.py
++++ b/src/osp_mission/setup.py
+@@ -8,5 +8,6 @@
+       install_requires=['setuptools'], tests_require=['pytest'], zip_safe=True,
+       entry_points={'console_scripts': [
+           'body_scan_filter = osp_mission.body_scan_filter:main', 'mission = osp_mission.mission:main', 'detector = osp_mission.detector:main',
++          'guard_detector = osp_mission.guard_detector:main',
+           'record_video = osp_mission.record_video:main','startup_guard = osp_mission.startup_guard:main','calibrated_wheel_twist = osp_mission.calibrated_wheel_twist:main',
+           'generate_assignment_scenarios = osp_mission.assignment_scenarios:main','generate_world = osp_mission.world:main','generate_scenarios = osp_mission.scenarios:main','train_policy = osp_mission.train:main','training_dashboard = osp_mission.dashboard:main','continual_train = osp_mission.continual:main','gazebo_eval = osp_mission.gazebo_eval:main']})
