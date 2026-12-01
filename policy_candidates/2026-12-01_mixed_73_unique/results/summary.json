@@ -107,8 +107,8 @@
     "phases": {
       "development": {
         "planned": 8,
-        "scored": 3,
-        "strict": 3,
+        "scored": 4,
+        "strict": 4,
         "pass_all": 3,
         "unadjudicated": 0
       },
