@@ -329,8 +329,8 @@
       },
       "blind": {
         "planned": 16,
-        "scored": 2,
-        "strict": 0,
+        "scored": 3,
+        "strict": 1,
         "pass_all": 0,
         "unadjudicated": 1
       }
