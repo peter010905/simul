@@ -23,6 +23,8 @@ CONFLICTS = {"mission", "aruco_detector", "slam_toolbox", "controller_server",
              "collision_monitor", "velocity_smoother", "body_scan_filter"}
 CANCEL_ACTIONS = ("navigate_to_pose", "backup", "spin", "drive_on_heading", "dock", "undock")
 REQUIRED = ("scan", "camera", "camera_info", "odom", "hazards", "dock")
+ROBOT_RGB = "/oakd/rgb/preview/image_raw"
+SESSION_JPEG = "/osp_vm/oakd/rgb/session_image/compressed"
 
 
 @dataclass
@@ -143,7 +145,7 @@ class StartGate:
 
 
 class RobotIO:
-    def __init__(self, domain, runtime="flow"):
+    def __init__(self, domain, runtime="flow", compressed_camera=False, relay_camera=False):
         import rclpy
         from action_msgs.srv import CancelGoal
         from geometry_msgs.msg import TwistStamped
@@ -151,7 +153,7 @@ class RobotIO:
         from nav_msgs.msg import Odometry
         from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
         from rclpy.signals import SignalHandlerOptions
-        from sensor_msgs.msg import CameraInfo, Image, LaserScan
+        from sensor_msgs.msg import CameraInfo, CompressedImage, Image, LaserScan
         from std_msgs.msg import String
         from std_srvs.srv import Trigger
         self.rclpy = rclpy
@@ -173,9 +175,18 @@ class RobotIO:
         def stamped(name, msg, value=None):
             stamp = msg.header.stamp
             self.sensors.update(name, time.monotonic(), stamp.sec + stamp.nanosec / 1e9, value)
+        rgb_topic = ROBOT_RGB + "/compressed" if compressed_camera else ROBOT_RGB
+        rgb_type = CompressedImage if compressed_camera else Image
+        relay = self.node.create_publisher(CompressedImage, SESSION_JPEG, qos_profile_sensor_data) if relay_camera else None
+
+        def camera(msg):
+            stamped("camera", msg)
+            if relay is not None and relay.get_subscription_count():
+                relay.publish(msg)
+
         self.subscriptions = [
             self.node.create_subscription(LaserScan, "/scan", lambda m: stamped("scan", m), qos_profile_sensor_data),
-            self.node.create_subscription(Image, "/oakd/rgb/preview/image_raw", lambda m: stamped("camera", m), qos_profile_sensor_data),
+            self.node.create_subscription(rgb_type, rgb_topic, camera, qos_profile_sensor_data),
             self.node.create_subscription(CameraInfo, "/oakd/rgb/preview/camera_info", lambda m: stamped("camera_info", m), qos_profile_sensor_data),
             self.node.create_subscription(Odometry, "/odom", lambda m: stamped("odom", m, (m.twist.twist.linear.x, m.twist.twist.angular.z)), qos_profile_sensor_data),
             self.node.create_subscription(HazardDetectionVector, "/hazard_detection", lambda m: self.sensors.update("hazards", time.monotonic(), value=[v.type for v in m.detections]), qos_profile_sensor_data),
@@ -255,7 +266,7 @@ def launch_command(args, output):
         return ["ros2", "launch", "osp_project", "mission.launch.py",
                 "config:=" + str(upstream_config(args.workspace)), "output_directory:=" + str(output / "upstream"),
                 "use_sim_time:=false", "bringup:=true", "rviz:=false"]
-    return ["ros2", "launch", "osp_mission", "robot.launch.py", "use_sim_time:=false",
+    command = ["ros2", "launch", "osp_mission", "robot.launch.py", "use_sim_time:=false",
             "rviz:=false", "planner:=edge", "planner_start_ignore_radius_m:=0.30",
             "navigation_flow_enabled:=true", "allow_mid_route_wall_inspection:=" +
             ("true" if getattr(args, "side_inspection", False) else "false"),
@@ -263,6 +274,9 @@ def launch_command(args, output):
             "nav2_params:=" + str(args.repo / "robot_profiles/wired_flow_v3/nav2_hardware_profile.yaml"),
             "policy_file:=" + str(args.repo / "policy_releases/2026-11-13_face_intent_v2/policy.json"),
             "output_dir:=" + str(output)]
+    if getattr(args, "compressed_camera", False):
+        command.extend(("rgb_topic:=" + SESSION_JPEG, "rgb_compressed:=true"))
+    return command
 
 
 def identity(pid):
@@ -567,6 +581,7 @@ def main():
     parser.add_argument("action", choices=("start", "stop", "check", "status", "dry-run"))
     parser.add_argument("--runtime", choices=("flow", "upstream-r32"), default="flow")
     parser.add_argument("--side-inspection", action="store_true")
+    parser.add_argument("--compressed-camera", action="store_true", help="Relay the wired JPEG preview to the Flow detector")
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--workspace", type=Path, default=Path.home() / "face_intent_flow_v4r2_ws")
     parser.add_argument("--domain", type=int, default=int(os.environ.get("ROS_DOMAIN_ID", "4")))
@@ -574,6 +589,8 @@ def main():
     parser.add_argument("--duration", type=float, default=600.0)
     parser.add_argument("--timeout", type=float, default=60.0)
     args = parser.parse_args()
+    if args.compressed_camera and args.runtime != "flow":
+        parser.error("The compressed preview requires the Flow runtime")
     if not 0 <= args.domain <= 232 or not all(math.isfinite(v) and v > 0 for v in (args.duration, args.timeout)):
         parser.error("Valid ROS domain and positive finite duration/timeout required")
     if args.action == "dry-run":
@@ -598,7 +615,8 @@ def main():
     try:
         if args.action == "stop":
             args.runtime = read_state(state_path).get("runtime", "flow")
-        io = RobotIO(args.domain, args.runtime)
+        io = RobotIO(args.domain, args.runtime, compressed_camera=args.compressed_camera,
+                     relay_camera=args.compressed_camera and args.action == "start")
         if args.action == "start":
             return start(args, io, flag, state_path)
         if args.action == "stop":

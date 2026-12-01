@@ -19,6 +19,8 @@ START_WORKSPACES = {
     "start-r32": "r32_drive_original18_ws",
     "start-v3-mppi": "face_intent_v3_sweep_ws",
     "start-mixed": "flow_v3_r32_full_box_ws",
+    "start-mixed74": "mixed74_physical_ws",
+    "start-mixed72": "mixed72_physical3",
     "start-thorough": "flow_v3_r32_thorough_ws",
     "start-corner": "flow_v3_r32_corner_ws",
     "start-side": "flow_v3_r32_side_ws",
@@ -27,6 +29,8 @@ START_WORKSPACES = {
     "start-upstream-r32": "r32_upstream_b1ed300_ws",
 }
 LABELS = {"start": "Flow v4", "start-r32": "R32 주행 혼합 (이전)",
+          "start-mixed74": "Mixed v1.5.2.74 · 360° 경로 검사 (실험)",
+          "start-mixed72": "Mixed v1.5.2.72 · 벽 마커 재관찰 (실험)",
           "start-v3-mppi": "기존 · Flow v3", "start-mixed": "Mixed · 상자 전면 관찰",
           "start-thorough": "Mixed · 꼼꼼 탐색",
           "start-corner": "Mixed · 각진 구조 우선",
@@ -34,6 +38,7 @@ LABELS = {"start": "Flow v4", "start-r32": "R32 주행 혼합 (이전)",
           "start-general": "Mixed · 일반 장애물 집중 탐색",
           "start-center": "Mixed · 가운데 장애물 → 벽",
           "start-upstream-r32": "원본 · R32"}
+COMPRESSED_CAMERA_ACTIONS = {"start-mixed74", "start-mixed72"}
 
 
 def valid_request(headers, token):
@@ -92,6 +97,7 @@ class BoardControl:
 
     def command(self, action):
         workspace = self.workspace
+        compressed_camera = action in COMPRESSED_CAMERA_ACTIONS
         native = action == "start-upstream-r32"
         side_inspection = action in ("start-side", "start-general")
         if START_WORKSPACES.get(action):
@@ -103,6 +109,8 @@ class BoardControl:
                    "--duration", str(self.duration)]
         if side_inspection:
             command.append("--side-inspection")
+        if compressed_camera:
+            command.append("--compressed-camera")
         if native:
             return ["bash", "-c", 'source /opt/ros/jazzy/setup.bash && source "$1/install/setup.bash" && shift && exec "$@"',
                     "r32-board", str(workspace), *command, "--runtime", "upstream-r32"]
