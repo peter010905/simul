@@ -1163,7 +1163,7 @@
         "hardware_validated": false
       }
     ],
-    "captured_utc": "2026-12-02T08:30:32.902994+00:00",
+    "captured_utc": "2026-12-02T09:00:33.096078+00:00",
     "synthetic_stress_is_real_robot_calibration": false,
     "automation_scope": "local systemd timer: summary and finished-video publication only"
   },
