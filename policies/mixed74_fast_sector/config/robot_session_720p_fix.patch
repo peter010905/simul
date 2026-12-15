@@ -1,0 +1,63 @@
+--- /home/ubuntu/simul/scripts/robot_session.py.bak_before_720p	2026-12-01 18:36:48.689433958 +0900
++++ /home/ubuntu/simul/scripts/robot_session.py	2026-12-04 00:15:52.197774767 +0900
+@@ -184,6 +184,22 @@
+             self.sensors.update(name, time.monotonic(), stamp.sec + stamp.nanosec / 1e9, value)
+         rgb_type = CompressedImage if compressed_camera else Image
+         rgb_suffix = "/compressed" if compressed_camera else ""
++        rgb_topic = ROBOT_RGB + rgb_suffix
++        info_topic = "/oakd/rgb/preview/camera_info"
++        if compressed_camera:
++            deadline = time.monotonic() + 3.0
++            while time.monotonic() < deadline:
++                if (
++                    self.node.count_publishers("/oakd/rgb/image_raw/compressed") > 0
++                    and self.node.count_publishers("/oakd/rgb/camera_info") > 0
++                ):
++                    rgb_topic = "/oakd/rgb/image_raw/compressed"
++                    info_topic = "/oakd/rgb/camera_info"
++                    break
++                rclpy.spin_once(self.node, timeout_sec=0.05)
++        self.rgb_topic = rgb_topic
++        self.camera_info_topic = info_topic.lstrip("/")
++        print(f"[robot_session] camera selected: rgb={rgb_topic} info={info_topic}", flush=True)
+         rgb_relay = (
+             self.node.create_publisher(rgb_type, SESSION_RGB + rgb_suffix, qos_profile_sensor_data)
+             if share_camera else None
+@@ -197,8 +213,8 @@
+         self.subscriptions = [
+             self.node.create_subscription(CameraInfo, "/mission/processed_camera", lambda m: stamped("processed_camera", m), qos_profile_sensor_data),
+             self.node.create_subscription(LaserScan, "/scan", lambda m: stamped("scan", m), qos_profile_sensor_data),
+-            self.node.create_subscription(rgb_type, ROBOT_RGB + rgb_suffix, camera, qos_profile_sensor_data),
+-            self.node.create_subscription(CameraInfo, "/oakd/rgb/preview/camera_info", lambda m: stamped("camera_info", m), qos_profile_sensor_data),
++            self.node.create_subscription(rgb_type, rgb_topic, camera, qos_profile_sensor_data),
++            self.node.create_subscription(CameraInfo, info_topic, lambda m: self.sensors.update("camera_info", time.monotonic(), (m.header.stamp.sec + m.header.stamp.nanosec / 1e9) or (time.time() if m.width > 0 and m.k[0] > 0 else 0.0)), qos_profile_sensor_data),
+             self.node.create_subscription(Odometry, "/odom", lambda m: stamped("odom", m, (m.twist.twist.linear.x, m.twist.twist.angular.z)), qos_profile_sensor_data),
+             self.node.create_subscription(HazardDetectionVector, "/hazard_detection", lambda m: self.sensors.update("hazards", time.monotonic(), value=[v.type for v in m.detections]), qos_profile_sensor_data),
+             self.node.create_subscription(DockStatus, "/dock_status", lambda m: self.sensors.update("dock", time.monotonic(), value=m.is_docked), qos_profile_sensor_data),
+@@ -323,7 +339,7 @@
+         raise RuntimeError("Expected wired rmw_fastrtps_cpp configuration")
+ 
+ 
+-def launch_command(args, output):
++def launch_command(args, output, camera_info_topic=None):
+     if getattr(args, "runtime", "flow") == "upstream-r32":
+         return ["ros2", "launch", "osp_project", "mission.launch.py",
+                 "config:=" + str(upstream_config(args.workspace)), "output_directory:=" + str(output / "upstream"),
+@@ -347,7 +363,7 @@
+     if compressed:
+         command.extend(("rgb_topic:=" + SESSION_RGB + "/compressed", "rgb_compressed:=true"))
+         if using_hardware_launch:
+-            command.append("camera_info_topic:=oakd/rgb/preview/camera_info")
++            command.append("camera_info_topic:=" + (camera_info_topic or "oakd/rgb/preview/camera_info"))
+     elif getattr(args, "share_camera", False):
+         command.append("rgb_topic:=" + SESSION_RGB)
+     if getattr(args, "forward_045", False):
+@@ -635,7 +651,7 @@
+         report("preflight_passed")
+         if flag.stopped:
+             raise InterruptedError("operator_stop")
+-        process = subprocess.Popen(launch_command(args, output), start_new_session=True)
++        process = subprocess.Popen(launch_command(args, output, camera_info_topic=getattr(io, "camera_info_topic", None)), start_new_session=True)
+         state.update(phase="starting", launch_pid=process.pid, launch_start=identity(process.pid))
+         save(state_path, state)
+         report("launch_started")

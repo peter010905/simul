@@ -1,0 +1,16 @@
+/**:
+  ros__parameters:
+    rgb.i_fps: 5.0
+    rgb.i_resolution: '1080'
+    rgb.i_set_isp_scale: true
+    rgb.i_isp_num: 2
+    rgb.i_isp_den: 3
+    rgb.i_width: 1280
+    rgb.i_height: 720
+    rgb.i_low_bandwidth: true
+    rgb.i_low_bandwidth_quality: 85
+    rgb.i_publish_compressed: true
+    rgb.r_set_autoexposure_limit: true
+    rgb.r_auto_exposure_limit: 9000
+    rgb.r_set_man_focus: false
+    rgb.r_focus: 130

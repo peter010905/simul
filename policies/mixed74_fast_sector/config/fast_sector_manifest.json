@@ -1,0 +1,27 @@
+{
+  "version": "1.5.2.74s-fast-sector-v17b",
+  "workspace": "/home/ubuntu/mixed74_fast_sector_ws",
+  "copied": [
+    "src/osp_mission/osp_mission/discrete360.py",
+    "src/osp_mission/osp_mission/guard_geometry.py",
+    "src/osp_mission/osp_mission/guard_runtime.py",
+    "src/osp_mission/osp_mission/guard_hybrid.py",
+    "src/osp_mission/osp_mission/landmark_reacquisition.py"
+  ],
+  "patched": {
+    "hardware72.launch.py": [],
+    "robot.launch.py": [],
+    "detector.py": [],
+    "nav2_hardware_profile.yaml": []
+  },
+  "hashes": {
+    "src/osp_mission/osp_mission/discrete360.py": "3f1d041a1126d76e5c38c0da8311c15a1d25122e37275ba336dd9cb41c727b64",
+    "src/osp_mission/osp_mission/guard_geometry.py": "ae1e6ad192687b3ac0b0b2c9016cc397ba522e82d2f216d2c6cd202aad18ad5f",
+    "src/osp_mission/osp_mission/guard_runtime.py": "733db1081371d8e200b72d7726f84213d28eeff8a8dcbd1cd254dd4b5a9d53f9",
+    "src/osp_mission/osp_mission/guard_hybrid.py": "2ca210a2748ce4e99466b5db0f0776a5e1a14db970a1c86a581e9a14017c5639",
+    "src/osp_mission/osp_mission/landmark_reacquisition.py": "a1c11cb8cb8ca2b20bb2539aeab3f48eabb052c2484de6159eea72a85ed5872f",
+    "src/osp_mission/launch/hardware72.launch.py": "5edb8226f0b1da72db5b65352ec708ea7cdae595dff72aa6c4aa63ec2411a114",
+    "src/osp_mission/launch/robot.launch.py": "751f489aae93c1906d09c38ee4da4abe9b82a09fbb2fb7742024a170e2a6422d",
+    "src/osp_mission/osp_mission/detector.py": "72f7238f5d8ff45bc2df39b3275808b23244f8422a83b7fec6174019267a943f"
+  }
+}

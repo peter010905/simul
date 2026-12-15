@@ -1,0 +1,321 @@
+[
+  {
+    "seed": 730001,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 366.4,
+    "bumper_events": 0,
+    "path_length_m": 63.6,
+    "max_error_cm": 2.7,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      242,
+      636,
+      758
+    ]
+  },
+  {
+    "seed": 730002,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 227.5,
+    "bumper_events": 0,
+    "path_length_m": 47.8,
+    "max_error_cm": 2.3,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      61,
+      702,
+      778
+    ]
+  },
+  {
+    "seed": 730003,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 191.2,
+    "bumper_events": 0,
+    "path_length_m": 35.1,
+    "max_error_cm": 1.0,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      873,
+      928,
+      983
+    ]
+  },
+  {
+    "seed": 730004,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 118.8,
+    "bumper_events": 0,
+    "path_length_m": 22.6,
+    "max_error_cm": 1.5,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      200,
+      271,
+      571
+    ]
+  },
+  {
+    "seed": 730005,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 190.7,
+    "bumper_events": 0,
+    "path_length_m": 32.3,
+    "max_error_cm": 4.6,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      95,
+      552,
+      871
+    ]
+  },
+  {
+    "seed": 730006,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 213.5,
+    "bumper_events": 0,
+    "path_length_m": 28.6,
+    "max_error_cm": 2.2,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      639,
+      762,
+      941
+    ]
+  },
+  {
+    "seed": 730007,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 118.1,
+    "bumper_events": 0,
+    "path_length_m": 20.9,
+    "max_error_cm": 5.9,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      227,
+      308,
+      861
+    ]
+  },
+  {
+    "seed": 730008,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 88.6,
+    "bumper_events": 0,
+    "path_length_m": 13.7,
+    "max_error_cm": 2.9,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      57,
+      98,
+      108
+    ]
+  },
+  {
+    "seed": 730009,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 236.7,
+    "bumper_events": 0,
+    "path_length_m": 40.9,
+    "max_error_cm": 1.9,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      255,
+      347,
+      430
+    ]
+  },
+  {
+    "seed": 730010,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 198.4,
+    "bumper_events": 0,
+    "path_length_m": 33.5,
+    "max_error_cm": 1.3,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      146,
+      257,
+      484
+    ]
+  },
+  {
+    "seed": 730011,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 122.8,
+    "bumper_events": 0,
+    "path_length_m": 20.5,
+    "max_error_cm": 1.9,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      66,
+      395,
+      694
+    ]
+  },
+  {
+    "seed": 730012,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 229.7,
+    "bumper_events": 0,
+    "path_length_m": 37.8,
+    "max_error_cm": 2.6,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      216,
+      566,
+      687
+    ]
+  },
+  {
+    "seed": 730013,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 175.8,
+    "bumper_events": 0,
+    "path_length_m": 28.9,
+    "max_error_cm": 2.4,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      442,
+      849,
+      998
+    ]
+  },
+  {
+    "seed": 730014,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 136.1,
+    "bumper_events": 0,
+    "path_length_m": 21.9,
+    "max_error_cm": 1.9,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      91,
+      886,
+      893
+    ]
+  },
+  {
+    "seed": 730015,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 364.9,
+    "bumper_events": 0,
+    "path_length_m": 64.3,
+    "max_error_cm": 4.3,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      120,
+      292,
+      386
+    ]
+  },
+  {
+    "seed": 730016,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 204.4,
+    "bumper_events": 0,
+    "path_length_m": 31.1,
+    "max_error_cm": 8.1,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      46,
+      64,
+      373
+    ]
+  },
+  {
+    "seed": 730055,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 173.8,
+    "bumper_events": 0,
+    "path_length_m": 28.7,
+    "max_error_cm": 3.8,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      144,
+      205,
+      362
+    ]
+  },
+  {
+    "seed": 730069,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 202.2,
+    "bumper_events": 0,
+    "path_length_m": 31.2,
+    "max_error_cm": 14.8,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      323,
+      468,
+      505
+    ]
+  },
+  {
+    "seed": 730145,
+    "strict_success": true,
+    "reason": "all_targets_found",
+    "elapsed_sim_s": 133.1,
+    "bumper_events": 0,
+    "path_length_m": 23.3,
+    "max_error_cm": 4.2,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      131,
+      294,
+      502
+    ]
+  },
+  {
+    "seed": 730222,
+    "strict_success": false,
+    "reason": "common_time_limit",
+    "elapsed_sim_s": 600.0,
+    "bumper_events": 0,
+    "path_length_m": 107.5,
+    "max_error_cm": 2.3,
+    "unexpected_ids": [],
+    "inconsistent": 0,
+    "found_ids": [
+      700,
+      920
+    ]
+  }
+]

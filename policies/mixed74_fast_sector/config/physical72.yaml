@@ -1,0 +1,20 @@
+/**:
+  ros__parameters:
+    wall_front_snap: true
+    wall_seen_max_dist: 2.2
+    thin_obstacle_ttl_s: 2.5
+    peek_enabled: true
+    peek_degrees: 18.0
+    progress_timeout: 7.0
+    tiny_limit: 4
+    soft_limit: 3
+    # Physical TurtleBot4 bottleneck fixes (2026-12-01)
+    camera_max_age_s: 1.5
+    camera_scan_max_dt_s: 0.6
+    camera_tf_fallback: true
+    observation_settle_min_s: 0.35
+    observation_settle_max_s: 0.8
+    observation_fresh_frames: 2
+    failed_goal_cooldown_s: 30.0
+    contact_max_spin_failures: 2
+    contact_spin_blacklist_s: 15.0
