@@ -2,9 +2,14 @@
 
 Autonomous unknown-environment exploration, ArUco marker detection, close-range verification, and SLAM map registration for **TurtleBot4 Standard (Create 3 + RPLIDAR A1 + OAK-D Pro)** on **ROS 2 Jazzy + Gazebo Harmonic + SLAM Toolbox + Nav2**.
 
+> 🏆 **1st place — final physical competition (2026-12-15)**: TurtleBot4 found and confirmed all **3 / 3 ArUco markers in `4m 36s`** (ID 2 `0:46` → ID 3 `1:27` → ID 1 `4:36`) · `47.2 m` driven · mean `0.16 m/s`
+>
+> [![Final run timelapse (4×)](docs/media/final_run_2026-12-15_thumb.jpg)](https://github.com/peter010905/simul/releases/download/final-run-video-2026-12-15/final_run_2026-12-15_timelapse_4x_mosaic.mp4)
+> *Final run, 4× timelapse — click to play. Left: onboard camera (pixelated for bystander privacy) · Right: live SLAM map with trajectory and confirmed markers.*
+
 > **Champion Policy (`Mixed v1.5.2.74s · Fast-Sector v17b / v17c`)**
 > - **Gazebo Realistic Classroom Benchmark (`v17b`)**: **`32 / 32 (100.0%)` pass** *(24/24 chair-walled + 8/8 open)* · **`0` collisions** (`1,654 m` total) · **`0` timeouts / `0` stalls** · **Avg `284.3 s` (`4m 44s`)** · **Median marker error `3.2 cm`**
-> - **Physical TurtleBot4 Validation (`v17c`)**: **3 / 3 markers verified in `4m 30s`** (with `5m 30s` remaining) · `1920×1080 @ 12 fps` MJPEG + native OpenCV ArUco decode · up to **`8.24 m`** long-range detection · **`0` collisions** · **4/4-face independent box completion lock**
+> - **Physical TurtleBot4 Validation (`v17c`)**: **3 / 3 markers verified in `4m 36s`** (with `5m 24s` remaining) · `1920×1080 @ 12 fps` MJPEG + native OpenCV ArUco decode · up to **`8.24 m`** long-range detection · **`0` collisions** · **4/4-face independent box completion lock**
 
 ---
 
@@ -90,7 +95,7 @@ flowchart TD
 | **`v17b` (Clean 32)** | Gazebo realistic classroom (`24` chair-walled + `8` open) | **`32 / 32 (100%)`** | `284.3 s` | `51.7 m` | `0` | `3.2 cm` | [summary_v17b_clean32.json](policies/mixed74_fast_sector/benchmarks/summary_v17b_clean32.json) |
 | **`v16d` (Realistic 20)** | Gazebo realistic classroom (`20` seeds) | `20 / 20 (100%)` | — | — | `0` | — | [summary_v16d_realistic20.json](policies/mixed74_fast_sector/benchmarks/summary_v16d_realistic20.json) |
 | **`v14` (20 Seeds)** | Gazebo realistic classroom (`20` seeds) | `19 / 20 (95%)` | — | — | — | — | [summary_v14_20seeds.json](policies/mixed74_fast_sector/benchmarks/summary_v14_20seeds.json) |
-| **`v17c` (Physical Demo)** | Real classroom (3 box-mounted markers) | **`3 / 3 (100%)`** | `270.0 s` (`4m 30s`) | — | `0` | Verified `< 2 m` | [docs/v17c_policy_report.md](docs/v17c_policy_report.md) |
+| **`v17c` (Physical Demo)** | Real classroom (3 box-mounted markers) | **`3 / 3 (100%)`** | `275.9 s` (`4m 36s`) | — | `0` | Verified `< 2 m` | [docs/v17c_policy_report.md](docs/v17c_policy_report.md) |
 
 ---
 
