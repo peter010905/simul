@@ -4,8 +4,9 @@ Autonomous unknown-environment exploration, ArUco marker detection, close-range 
 
 > 🏆 **1st place — final physical competition (2026-12-15)**: TurtleBot4 found and confirmed all **3 / 3 ArUco markers in `4m 36s`** (ID 2 `0:46` → ID 3 `1:27` → ID 1 `4:36`) · `47.2 m` driven · mean `0.16 m/s`
 >
-> [![Final run timelapse (4×)](docs/media/final_run_2026-12-15_thumb.jpg)](https://github.com/peter010905/simul/releases/download/final-run-video-2026-12-15/final_run_2026-12-15_timelapse_4x_mosaic.mp4)
-> *Final run, 4× timelapse — click to play. Left: onboard camera (pixelated for bystander privacy) · Right: live SLAM map with trajectory and confirmed markers.*
+> https://github.com/user-attachments/assets/e5f3722f-8517-42fd-967d-3f69c40a2150
+>
+> *Final run, 4× timelapse. Left: onboard camera (bystander faces pixelated) · Right: live SLAM map with trajectory and confirmed markers. [Download MP4](https://github.com/peter010905/simul/releases/download/final-run-video-2026-12-15/final_run_2026-12-15_timelapse_4x_faceblur.mp4)*
 
 > **Champion Policy (`Mixed v1.5.2.74s · Fast-Sector v17b / v17c`)**
 > - **Gazebo Realistic Classroom Benchmark (`v17b`)**: **`32 / 32 (100.0%)` pass** *(24/24 chair-walled + 8/8 open)* · **`0` collisions** (`1,654 m` total) · **`0` timeouts / `0` stalls** · **Avg `284.3 s` (`4m 44s`)** · **Median marker error `3.2 cm`**
